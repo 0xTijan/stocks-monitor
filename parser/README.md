@@ -39,6 +39,11 @@ FILTER(items=[stocks], conditions=[country=si AND market_cap <= 1000000000])
     & GROUP(conditions=[MA(36) > MA(58)], name="bull trend")
     & GROUP(conditions=[MA(36) < MA(58)], name="bear trend")
     & CHART(items=["bull trend"], from=2024-01-01, to=today)
+
+// takes all stocks and filters them (must be slovenian and in uptrend), sorts the result by ratio of MA(36) to MA(58) and charts them
+FILTER(items=[stocks], conditions=[MA(36) < MA(58) AND country = si])
+    & SORT(property=(MA(36) / MA(58)), dir=desc)
+    & CHART(from=2019-01-01, to=today)
 ```
 
 #### Defaults:

@@ -1,9 +1,261 @@
 {
-  "timestamp": "2025-10-14T18:57:30.081911+02:00",
+  "timestamp": "2025-11-24T16:59:26.85478+01:00",
   "mic": "XZAG",
   "symbol": "CBX",
   "isin": "HRZB00ICBEX6",
   "history": [
+    {
+      "date": "2025-11-24",
+      "open_value": "3732.10",
+      "high_value": "3762.18",
+      "low_value": "3732.10",
+      "last_value": "3760.92",
+      "change_prev_close_percentage": "0.77",
+      "turnover": "1133053.60"
+    },
+    {
+      "date": "2025-11-21",
+      "open_value": "3764.14",
+      "high_value": "3764.31",
+      "low_value": "3723.16",
+      "last_value": "3732.10",
+      "change_prev_close_percentage": "-0.82",
+      "turnover": "2290205.48"
+    },
+    {
+      "date": "2025-11-20",
+      "open_value": "3766.80",
+      "high_value": "3773.85",
+      "low_value": "3758.20",
+      "last_value": "3762.92",
+      "change_prev_close_percentage": "-0.05",
+      "turnover": "1125670.90"
+    },
+    {
+      "date": "2025-11-19",
+      "open_value": "3782.11",
+      "high_value": "3782.11",
+      "low_value": "3753.50",
+      "last_value": "3764.67",
+      "change_prev_close_percentage": "-0.46",
+      "turnover": "1440514.49"
+    },
+    {
+      "date": "2025-11-17",
+      "open_value": "3776.90",
+      "high_value": "3783.03",
+      "low_value": "3760.04",
+      "last_value": "3782.11",
+      "change_prev_close_percentage": "0.12",
+      "turnover": "754362.72"
+    },
+    {
+      "date": "2025-11-14",
+      "open_value": "3786.76",
+      "high_value": "3793.76",
+      "low_value": "3774.81",
+      "last_value": "3777.45",
+      "change_prev_close_percentage": "-0.15",
+      "turnover": "1014402.02"
+    },
+    {
+      "date": "2025-11-13",
+      "open_value": "3785.64",
+      "high_value": "3795.91",
+      "low_value": "3772.71",
+      "last_value": "3783.10",
+      "change_prev_close_percentage": "-0.07",
+      "turnover": "1651662.94"
+    },
+    {
+      "date": "2025-11-12",
+      "open_value": "3767.34",
+      "high_value": "3787.32",
+      "low_value": "3765.94",
+      "last_value": "3785.64",
+      "change_prev_close_percentage": "0.49",
+      "turnover": "1361752.20"
+    },
+    {
+      "date": "2025-11-11",
+      "open_value": "3774.16",
+      "high_value": "3779.72",
+      "low_value": "3766.45",
+      "last_value": "3767.34",
+      "change_prev_close_percentage": "-0.20",
+      "turnover": "1585475.46"
+    },
+    {
+      "date": "2025-11-10",
+      "open_value": "3745.16",
+      "high_value": "3774.71",
+      "low_value": "3740.67",
+      "last_value": "3774.71",
+      "change_prev_close_percentage": "0.77",
+      "turnover": "1177086.23"
+    },
+    {
+      "date": "2025-11-07",
+      "open_value": "3765.23",
+      "high_value": "3765.23",
+      "low_value": "3740.90",
+      "last_value": "3745.87",
+      "change_prev_close_percentage": "-0.51",
+      "turnover": "2492044.14"
+    },
+    {
+      "date": "2025-11-06",
+      "open_value": "3769.09",
+      "high_value": "3773.62",
+      "low_value": "3754.75",
+      "last_value": "3765.23",
+      "change_prev_close_percentage": "-0.23",
+      "turnover": "1127332.95"
+    },
+    {
+      "date": "2025-11-05",
+      "open_value": "3787.96",
+      "high_value": "3787.96",
+      "low_value": "3759.08",
+      "last_value": "3773.96",
+      "change_prev_close_percentage": "-0.34",
+      "turnover": "1246592.49"
+    },
+    {
+      "date": "2025-11-04",
+      "open_value": "3804.32",
+      "high_value": "3804.32",
+      "low_value": "3779.45",
+      "last_value": "3786.70",
+      "change_prev_close_percentage": "-0.48",
+      "turnover": "1904615.55"
+    },
+    {
+      "date": "2025-11-03",
+      "open_value": "3815.21",
+      "high_value": "3826.78",
+      "low_value": "3804.81",
+      "last_value": "3804.87",
+      "change_prev_close_percentage": "-0.26",
+      "turnover": "1702558.03"
+    },
+    {
+      "date": "2025-10-31",
+      "open_value": "3807.63",
+      "high_value": "3818.08",
+      "low_value": "3797.26",
+      "last_value": "3814.92",
+      "change_prev_close_percentage": "0.21",
+      "turnover": "2605209.07"
+    },
+    {
+      "date": "2025-10-30",
+      "open_value": "3813.68",
+      "high_value": "3826.99",
+      "low_value": "3802.74",
+      "last_value": "3807.02",
+      "change_prev_close_percentage": "-0.17",
+      "turnover": "1752281.26"
+    },
+    {
+      "date": "2025-10-29",
+      "open_value": "3823.30",
+      "high_value": "3829.80",
+      "low_value": "3794.84",
+      "last_value": "3813.68",
+      "change_prev_close_percentage": "-0.26",
+      "turnover": "3924525.11"
+    },
+    {
+      "date": "2025-10-28",
+      "open_value": "3830.41",
+      "high_value": "3836.46",
+      "low_value": "3812.39",
+      "last_value": "3823.70",
+      "change_prev_close_percentage": "-0.18",
+      "turnover": "2863148.39"
+    },
+    {
+      "date": "2025-10-27",
+      "open_value": "3842.83",
+      "high_value": "3869.10",
+      "low_value": "3825.71",
+      "last_value": "3830.41",
+      "change_prev_close_percentage": "-0.32",
+      "turnover": "3072345.79"
+    },
+    {
+      "date": "2025-10-24",
+      "open_value": "3838.16",
+      "high_value": "3853.28",
+      "low_value": "3830.84",
+      "last_value": "3842.83",
+      "change_prev_close_percentage": "0.06",
+      "turnover": "1883666.86"
+    },
+    {
+      "date": "2025-10-23",
+      "open_value": "3818.19",
+      "high_value": "3850.18",
+      "low_value": "3815.07",
+      "last_value": "3840.53",
+      "change_prev_close_percentage": "0.68",
+      "turnover": "1851849.67"
+    },
+    {
+      "date": "2025-10-22",
+      "open_value": "3802.70",
+      "high_value": "3823.43",
+      "low_value": "3802.55",
+      "last_value": "3814.54",
+      "change_prev_close_percentage": "0.44",
+      "turnover": "1238575.54"
+    },
+    {
+      "date": "2025-10-21",
+      "open_value": "3790.54",
+      "high_value": "3801.49",
+      "low_value": "3786.98",
+      "last_value": "3797.68",
+      "change_prev_close_percentage": "0.21",
+      "turnover": "2082031.70"
+    },
+    {
+      "date": "2025-10-20",
+      "open_value": "3784.04",
+      "high_value": "3790.69",
+      "low_value": "3772.92",
+      "last_value": "3789.62",
+      "change_prev_close_percentage": "0.20",
+      "turnover": "1056281.92"
+    },
+    {
+      "date": "2025-10-17",
+      "open_value": "3783.20",
+      "high_value": "3783.20",
+      "low_value": "3760.83",
+      "last_value": "3781.91",
+      "change_prev_close_percentage": "-0.03",
+      "turnover": "1371803.98"
+    },
+    {
+      "date": "2025-10-16",
+      "open_value": "3752.78",
+      "high_value": "3783.20",
+      "low_value": "3752.78",
+      "last_value": "3783.20",
+      "change_prev_close_percentage": "0.74",
+      "turnover": "1151260.89"
+    },
+    {
+      "date": "2025-10-15",
+      "open_value": "3747.50",
+      "high_value": "3758.26",
+      "low_value": "3745.22",
+      "last_value": "3755.29",
+      "change_prev_close_percentage": "0.16",
+      "turnover": "943691.44"
+    },
     {
       "date": "2025-10-14",
       "open_value": "3757.52",

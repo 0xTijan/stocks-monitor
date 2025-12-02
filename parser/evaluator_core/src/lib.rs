@@ -11,6 +11,7 @@ pub mod functions;
 pub mod eval_sort;
 pub mod eval_filter;
 pub mod eval_plot;
+pub mod eval_group;
 use crate::response_types::Response;
 use evaluator::evaluate_input;
 use console_error_panic_hook;

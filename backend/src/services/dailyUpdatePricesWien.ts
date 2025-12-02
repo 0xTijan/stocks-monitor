@@ -78,7 +78,7 @@ export const updatePricesAt = async() => {
             const web_id = stock.web_id;
             if (isin.startsWith("AT")) {
                 const DATE_TILL = getFormattedDate(0);
-                const DATE_FROM = getFormattedDate(0);
+                const DATE_FROM = getFormattedDate(1);
                 const DATE_TO_SAVE = getFormattedDateToSave(0);
                 console.log(web_id)
                 const url = `https://www.wienerborse.at/en/stock-prime-market/${web_id}/historical-data/?c48840%5BDOWNLOAD%5D=csv&c48840%5BDATETIME_TZ_END_RANGE%5D=${DATE_TILL}&c48840%5BDATETIME_TZ_START_RANGE%5D=${DATE_FROM}`;
@@ -86,7 +86,9 @@ export const updatePricesAt = async() => {
                 try {
                     const response = await axios.get(url);
                     const record = csvToRecord(response.data);
-                    if (record) {
+                    console.log("Record:", record);
+                    console.log(`Record Open: ${record.open}`);
+                    if (record && record.open) {
                         console.log(`Saving data for ISIN: ${isin}`);
                         // insert or update daily prices
                         await conn.execute(`
@@ -211,11 +213,11 @@ export const updatePricesAt = async() => {
         }*/
 
         await conn.end();
-        await sendSuccessEmail();
+        // await sendSuccessEmail();
         console.log('Task completed successfully.');
     } catch (error) {
         console.error('Error occurred:', error);
-        await sendErrorEmail(error);
+        // await sendErrorEmail(error);
         process.exit(1);
     }
 }

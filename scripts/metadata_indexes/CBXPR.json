@@ -4,32 +4,32 @@
     {
       "isin": "HRADPLRA0006",
       "freeFloatFactor": "0.70",
-      "weight": "2.57 %"
+      "weight": "2.76 %"
     },
     {
       "isin": "HRARNTRA0004",
       "freeFloatFactor": "0.35",
-      "weight": "3.40 %"
+      "weight": "3.24 %"
     },
     {
       "isin": "HRATGRRA0003",
       "freeFloatFactor": "0.45",
-      "weight": "12.50 %"
+      "weight": "12.15 %"
     },
     {
       "isin": "HRHT00RA0005",
       "freeFloatFactor": "0.40",
-      "weight": "30.00 %"
+      "weight": "29.01 %"
     },
     {
       "isin": "HRPODRRA0004",
       "freeFloatFactor": "0.80",
-      "weight": "30.23 %"
+      "weight": "31.09 %"
     },
     {
       "isin": "HRRIVPRA0000",
       "freeFloatFactor": "0.55",
-      "weight": "21.29 %"
+      "weight": "21.75 %"
     }
   ],
   "id": "HRZB00ICBPR4"

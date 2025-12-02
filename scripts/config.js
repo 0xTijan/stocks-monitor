@@ -23,7 +23,7 @@ exports.STOCK_IDS = [
 
 exports.AT_STOCK_IDS = [
     // PRIME MARKET
-    {
+    /*{
         type: "stock-prime-market",
         ids:[
             "addiko-bank-ag-AT000ADDIKO0", "agrana-beteiligungs-ag-AT000AGRANA3", "amag-austria-metall-ag-AT00000AMAG3",
@@ -40,7 +40,7 @@ exports.AT_STOCK_IDS = [
             "uniqa-insurance-group-ag-AT0000821103", "verbund-ag-kat-a-AT0000746409", "vienna-insurance-group-ag-AT0000908504", 
             "voestalpine-ag-AT0000937503", "wienerberger-ag-AT0000831706", "zumtobel-group-ag-AT0000837307"
         ]
-    },
+    },*/
     /*
     // STANDARD MARKET
     {

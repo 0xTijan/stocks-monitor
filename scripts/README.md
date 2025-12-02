@@ -39,6 +39,28 @@ SET
 WHERE
     stock_isin = 'SI0031110453' AND
     date < '2025-06-02';
+
+
+UPDATE daily_prices
+SET
+    open_price = open_price / 10,
+    high_price = high_price / 10,
+    low_price = low_price / 10,
+    last_price = last_price / 10
+WHERE
+    stock_isin = 'SI0031103805' AND
+    date < '2022-08-12';
+
+
+UPDATE daily_prices
+SET
+    open_price = open_price / 19.6,
+    high_price = high_price / 19.6,
+    low_price = low_price / 19.6,
+    last_price = last_price / 19.6
+WHERE
+    stock_isin = 'SI0031102153' AND
+    date < '2022-11-01';
 ```
 
 SQL schema after which the scripts are formulated is in `/sql`.

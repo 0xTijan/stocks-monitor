@@ -158,11 +158,10 @@ export const updatePrices = async() => {
         }
 
         await conn.end();
-        await sendSuccessEmail();
         console.log('Task completed successfully.');
     } catch (error) {
         console.error('Error occurred:', error);
-        await sendErrorEmail(error);
+        // await sendErrorEmail(error);
         process.exit(1);
     }
 }

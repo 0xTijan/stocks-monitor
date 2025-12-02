@@ -1,6 +1,7 @@
 use parser_core::ast::*;
 use crate::eval_filter::filter_eval;
 use crate::eval_plot::plot_eval;
+use crate::eval_group::group_eval;
 use crate::response_types::{ItemType, Response, TrackedItem};
 use crate::helpers::{create_function_id, expr_to_id, get_today, number_series_with_dates};
 use crate::context::*;
@@ -49,6 +50,7 @@ async fn evaluate_group(ctx: &mut EvalContext, args: &Vec<NamedArg>, is_first: b
     if is_first {
         evaluate_first(ctx, args).await;
     }
+    group_eval(ctx, args).await;
 }
 
 async fn evaluate_plot(ctx: &mut EvalContext, args: &Vec<NamedArg>, is_first: bool) {
