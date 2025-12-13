@@ -17,6 +17,7 @@ pub async fn evaluate_input(program: &Program) -> Response {
     let mut context = EvalContext::init();
     let mut has_plot = false;
     let mut has_backtest = false;
+    let mut has_group = false;
 
     // set date range first
     for command in &program.commands {
@@ -26,18 +27,28 @@ pub async fn evaluate_input(program: &Program) -> Response {
                 has_plot = true;
             },
             Command::Backtest(_) => has_backtest = true,
+            Command::Group(_) => has_group = true,
             _ => {}
         }
     }
+
+    let len = program.commands.len() - 1;
+    let mut count: usize = 0;
 
     for command in &program.commands {
         match command {
             Command::Filter(args) => evaluate_filter(&mut context, args, is_first).await,
             Command::Sort(args) => evaluate_sort(&mut context, args, is_first).await,
             Command::Backtest(args) => evaluate_backtest(&mut context, args, is_first).await,
-            Command::Plot(args) => evaluate_plot(&mut context, args, is_first).await,
             Command::Group(args) => evaluate_group(&mut context, args, is_first).await,
+            Command::Plot(args) => {
+                evaluate_plot(&mut context, args, is_first).await;
+                if count != len {
+                    panic!("Plot command must be the last command in the program.");
+                }
+            },
         }
+        count += 1;
         is_first = false;
     }
 
@@ -281,5 +292,87 @@ fn safe_div(a: f64, b: f64) -> f64 {
         a / b
     } else {
         0.0
+    }
+}
+
+// evaluates items property for all non-first commands
+pub async fn evaluate_items(ctx: &mut EvalContext, items_arg: &NamedArg) {
+    // check if items includes "prev" - if it does do not clear the context tracked items, otherwise clear
+    let mut clear_previous_tracked = true;
+    match &items_arg.value {
+        Value::List(items) => {
+            for item in items {
+                match item {
+                    Value::Ident(symbol) => {
+                        println!("Ident found: {}", symbol);
+                        match symbol.as_str() {
+                            "prev" => {
+                                // use previous tracked items - dont clear
+                                clear_previous_tracked = false;
+                            }
+                            _ => {}
+                        }
+                    },
+                    _ => {}
+                }
+            }
+        }
+        _ => {},
+    }
+    // clear if no "prev" is used
+    if clear_previous_tracked {
+        ctx.tracked_items.clear();
+        ctx.derived_series.clear();
+    }
+
+    match &items_arg.value {
+        Value::List(items) => {
+            for item in items {
+                match item {
+                    Value::FunctionCall(func_call) => {
+                        evaluate_function_call(ctx, func_call).await;
+                    }
+                    Value::ArithmeticExpr(expr) => {
+                        // Await async computation of expression series
+                        let series = compute_expr_series(ctx, expr, None).await;
+                        let id = expr_to_id(expr, None);
+                        ctx.tracked_items.push(TrackedItem {
+                            id: id.clone(),
+                            item_type: ItemType::Derived,
+                        });
+                        ctx.derived_series.insert(id, series);
+                    }
+                    Value::Ident(symbol) => {
+                        println!("Ident found: {}", symbol);
+                        match symbol.as_str() {
+                            "stocks" => {
+                                ctx.add_all_stocks_to_tracked().await;
+                            },
+                            "indexes" => {
+                                ctx.add_all_indexes_to_tracked().await;
+                            },
+                            "all" => {
+                                ctx.add_all_stocks_to_tracked().await;
+                                ctx.add_all_indexes_to_tracked().await;
+                            },
+                            "prev" => {
+                                // use previous tracked items + any additional items
+                            },
+                            _ => {
+                                ctx.get_item_prices(symbol, true).await;
+                            }
+                        }
+                    }
+                    Value::String(s) => {
+                        // group name
+                        ctx.add_group_to_tracked(s);
+                    }
+                    _ => {},
+                }
+            }
+        }
+        _ => {
+            // use default tracked items
+        },
     }
 }

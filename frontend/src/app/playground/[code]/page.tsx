@@ -20,6 +20,7 @@ export default function PlaygroundQueryPage() {
   const [series, setSeries] = useState<GenericSeries[]>([]);
   const [ogSeries, setOgSeries] = useState<GenericSeries[]>([]);
   const [hasChart, setHasChart] = useState(false); 
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof code === "string") {
@@ -37,11 +38,18 @@ export default function PlaygroundQueryPage() {
       const wasm = await import("../../../../public/wasm/evaluator_core.js");
 
       await wasm.default();
-
-      const res1 = await wasm.evaluate_script_wasm(decodedQuery);
-      console.log(res1);
-      if (res1) {
-        setResponse(res1);
+      try {
+        const res1 = await wasm.evaluate_script_wasm(decodedQuery);
+        console.log(res1);
+        if (res1) {
+          setResponse(res1);
+        }
+        setError(null);
+      } catch(err) {
+        const e: any = err;
+        console.log("Error")
+        console.log(e);
+        setError(e.toString());
       }
     }
 
@@ -200,7 +208,7 @@ export default function PlaygroundQueryPage() {
 
   return (
     <>
-      <main className=" bg-black text-white border-b border-neutral-800">
+      <main className=" bg-black text-white border-b border-neutral-800 sticky top-0 z-10">
         <div className="flex justify-between font-bold py-3">
           <div className="flex">
             <p className="px-4">STOCKS &gt;&gt;</p>
@@ -279,19 +287,22 @@ export default function PlaygroundQueryPage() {
           </div>
         ):null}
 
-        <div className="w-full px-4 py-8 border-t border-neutral-800 max-h-4/12 overflow-y-auto">
+        <div className="w-full px-4 py-8 border-t border-neutral-800 max-h-4/12 overflow-y-auto pb-44">
           {/* Replace with your table component if needed */}
           <div className="w-full rounded-xl">
             {response ? <MatchingItemsTable response={response} /> : null}
           </div>
+          {error ? <div className="text-red-500 mt-4">Error: {error}</div> : null}
         </div>
 
-        {/* Bottom section: Textarea + Buttons */}
-        <QueryInput
-          editableText={editableText}
-          decodedQuery={decodedQuery}
-          setEditableText={setEditableText}
-        />
+        <div className='fixed bottom-0 w-full bg-black'>
+          {/* Bottom section: Textarea + Buttons */}
+          <QueryInput
+            editableText={editableText}
+            decodedQuery={decodedQuery}
+            setEditableText={setEditableText}
+          />
+        </div>
       </div>
     </>
   );

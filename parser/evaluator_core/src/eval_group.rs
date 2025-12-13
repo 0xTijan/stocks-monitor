@@ -1,5 +1,5 @@
 use parser_core::ast::{LogicalExpr, NamedArg, Value};
-use crate::{context::EvalContext, eval_filter::evaluate_condition, response_types::ExtraValue};
+use crate::{context::EvalContext, eval_filter::evaluate_condition, response_types::{ExtraValue, TrackedItem}};
 
 
 /**
@@ -30,13 +30,17 @@ pub async fn group_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
     if let Some(name) = name {
         if let Some(expr) = conditions {
             let tracked_items = ctx.tracked_items.clone();
+            let mut new_group_items: Vec<TrackedItem> = Vec::new();
             for tracked_item in tracked_items {
                 let eval = evaluate_condition(ctx, &expr, &tracked_item).await;
                 if eval {
                     // add group name to extra data
                     ctx.save_extra_data(&tracked_item.id, "group", ExtraValue::Text(name.clone()));
+                    new_group_items.push(tracked_item);
                 }
             }
+            // add group items to context (in hashmap)
+            ctx.group_items.insert(name, new_group_items);
         } else {
             panic!("No group conditions provided");
         }

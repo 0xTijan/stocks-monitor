@@ -21,6 +21,7 @@ pub struct EvalContext {
     // === Metadata / Settings ===
     pub date_range: (String, String),
     pub tracked_items: Vec<TrackedItem>,
+    pub group_items: HashMap<String, Vec<TrackedItem>>,
     pub tracked_ids: HashSet<String>,
     pub rebase: Option<f64>,
     pub extra_data: HashMap<String, HashMap<String, ExtraValue>>,
@@ -40,6 +41,7 @@ impl EvalContext {
             tracked_ids: HashSet::new(),
             rebase: None,
             extra_data: HashMap::new(),
+            group_items: HashMap::new(),
         }
     }
 
@@ -225,6 +227,17 @@ impl EvalContext {
             },
             Err(err) => {
                 eprintln!("Failed to fetch all stocks: {}", err);
+            }
+        }
+    }
+
+    // copies items from group items to tracked items
+    pub fn add_group_to_tracked(&mut self, group_name: &str) {
+        if let Some(group_items) = self.group_items.get(group_name) {
+            for item in group_items {
+                if self.tracked_ids.insert(item.id.clone()) {
+                    self.tracked_items.push(item.clone());
+                }
             }
         }
     }

@@ -14,6 +14,12 @@ export const presets: Preset[] = [
     code: `CHART(items=[SBITOP, RSI(14), RSIMA(14, 14), MA(36), MA(58)])`,
   },
   {
+    id: "performance-chart-slo-sorted",
+    title: "Sorted SLO Performance",
+    description: "Slovenian stocks performance in comparison to SBITOP, sorted by market cap.",
+    code: `FILTER(items=[stocks, SBITOP], conditions=[country=si]) & SORT(property=market_cap, dir=desc) & CHART(from=2025-09-01, rebase=100)`,
+  },
+  {
     id: "most-volatile-stocks",
     title: "Most Volatile Stocks",
     description: "All stocks sorted by current volatility levels.",
