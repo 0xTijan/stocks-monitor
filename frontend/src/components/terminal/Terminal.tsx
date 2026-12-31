@@ -262,7 +262,6 @@ export default function Terminal() {
 
   // Companies found by the last screen; they stay in color on the market line
   const [matches, setMatches] = useState<string[] | null>(null);
-  const stockSymbols = useMemo(() => new Set(instruments.filter((i) => i.kind === "stock").map((i) => i.symbol)), [instruments]);
   const group = useMemo(() => {
     const id = panels.watchlist;
     if (id === "all" || id === "indexes" || (id === MATCHES && !matches)) return null;
@@ -442,7 +441,7 @@ export default function Terminal() {
 
   const instrument = instruments.find((i) => i.symbol === config.symbol && !script);
   const current = script ? "" : config.symbol;
-  const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stats={stats} stockSymbols={stockSymbols} />;
+  const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stat={stats.get(instrument.symbol)} />;
   const nameOf = (symbol: string) => instruments.find((i) => i.symbol === symbol)?.name ?? symbol;
   const setRange = (range: Range) => {
     setWork((w) => ({ ...w, range }));
