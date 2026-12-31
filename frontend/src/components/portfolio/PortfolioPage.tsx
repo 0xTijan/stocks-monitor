@@ -1,26 +1,31 @@
 "use client";
 
-import { t, Text } from "@/lib/language";
+import { capital, t, Text } from "@/lib/language";
 import { FormEvent, ReactNode, useMemo, useState } from "react";
 import { createEntry, createPortfolio, deleteEntry, deletePortfolio, Instrument, updatePortfolio } from "@/lib/api";
 import { changeColor, countShares, formatDate, formatMoney, formatPercent, formatShares } from "@/lib/format";
 import {
-  dayGain, Entry, EntryType, holdingValue, indexReturns, Issue, PERIODS, Period, periodStart, Portfolio, PortfolioData, returns, splitsFor, sum, track, yearlyReturn,
+  CandleSize, candles, dayGain, Entry, EntryType, holdingValue, indexReturns, Issue, PERIODS, Period, periodStart, Portfolio, PortfolioData, returns, splitsFor, sum, track, yearlyReturn,
 } from "@/lib/portfolio";
 import { shortName } from "@/lib/market";
 import { slotColor, Theme } from "@/lib/theme";
 import Brand from "../terminal/Brand";
 import Credit from "../terminal/Credit";
-import { Button, Dialog, Icon, IconButton, inputClass, Menu, MenuItem, PrimaryButton } from "../terminal/ui";
+import { Button, Dialog, enterFullScreen, FullScreen, Icon, IconButton, inputClass, Menu, MenuItem, PrimaryButton } from "../terminal/ui";
 import EntryDialog, { EntryStart } from "./EntryDialog";
 import History from "./History";
 import Holdings, { Money } from "./Holdings";
 import { Allocation, Contributions, Dividends, Months, Risk, Section } from "./Insights";
 import PerformanceChart, { Line } from "./PerformanceChart";
 
+type Style = "area" | "line" | "candles";
+const STYLES: Style[] = ["area", "line", "candles"];
+const CANDLE_SIZES: CandleSize[] = ["day", "week", "month"];
+const CANDLE_NAMES: Record<CandleSize, Text> = { day: "one day", week: "one week", month: "one month" };
+
 /** What the page remembers. `shown` is a portfolio, or null for all of them together. */
-export interface PortfolioView { shown: number | null; period: Period; mode: "value" | "return"; index: string; hideMoney: boolean }
-export const START_VIEW: PortfolioView = { shown: null, period: "All", mode: "value", index: "SBITOP", hideMoney: false };
+export interface PortfolioView { shown: number | null; period: Period; mode: "value" | "return"; index: string; hideMoney: boolean; style: { value: Style; return: Style }; candle: CandleSize }
+export const START_VIEW: PortfolioView = { shown: null, period: "All", mode: "value", index: "SBITOP", hideMoney: false, style: { value: "area", return: "line" }, candle: "week" };
 
 const PERIOD_NAMES: Record<Period, Text> = { "1M": "Last month", "3M": "Last 3 months", YTD: "This year", "1Y": "Last year", "3Y": "Last 3 years", "5Y": "Last 5 years", All: "Since the first entry" };
 const INDEX_NAMES: Record<string, Text> = { SBITOP: "SBITOP", SBITR: "SBITOP with dividends", CBX: "CROBEX", CBXTR: "CROBEX with dividends" };
@@ -75,6 +80,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   onNotice: (text: string) => void;
   onUndo: (text: string, run: () => void) => void;
 }) {
+  const [full, setFull] = useState(false);
   const [editing, setEditing] = useState<Portfolio | "new" | null>(null);
 
   const chosen = data?.portfolios.find((p) => p.id === view.shown);
@@ -89,21 +95,29 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   const indexes = Object.keys(INDEX_NAMES).filter((i) => data?.indexes[i]);
   const indexId = indexes.includes(view.index) ? view.index : indexes[0];
   const index = useMemo(() => (all && data && indexId ? indexReturns(data.indexes[indexId], all.dates, start) : null), [all, data, indexId, start]);
+  const style = view.style[view.mode];
+  const money: Money = useMemo(() => (view.hideMoney ? () => HIDDEN : formatMoney), [view.hideMoney]);
   const lines = useMemo((): Line[] => {
     if (!all) return [];
     if (view.mode === "return") return [
-      { name: t("You"), color: theme.ink, values: own, look: "line" },
+      { name: t("You"), color: theme.ink, values: own, ...(style === "candles"
+        ? { look: "line", candles: candles(dates, own, 0, view.candle), gain: (c) => formatPercent(((1 + c.close / 100) / (1 + c.open / 100) - 1) * 100) }
+        : { look: style }) },
       ...(index ? [{ name: t(INDEX_NAMES[indexId]), color: slotColor(3, theme), values: index, look: "line" as const }] : []),
     ];
     let put = 0;
     const paid = all.flows.map((f) => (put += f));
     return [
-      { name: t("Value"), color: theme.ink, values: all.values.slice(start + 1), look: "area" },
+      { name: t("Value"), color: theme.ink, values: all.values.slice(start + 1), ...(style === "candles"
+        ? {
+          look: "line", gain: (c) => money(c.close - c.open, true),
+          candles: candles(dates, all.values.slice(start + 1), start < 0 ? 0 : all.values[start], view.candle, all.flows.map((f, i) => f + all.gifts[i]).slice(start + 1)),
+        }
+        : { look: style }) },
       { name: t("Money you put in"), color: theme.muted, values: paid.slice(start + 1), look: "steps" },
     ];
-  }, [all, own, index, indexId, view.mode, start, theme]);
+  }, [all, own, index, indexId, view.mode, view.candle, style, money, dates, start, theme]);
 
-  const money: Money = useMemo(() => (view.hideMoney ? () => HIDDEN : formatMoney), [view.hideMoney]);
   const chartMoney = useMemo(() => (v: number) => money(v), [money]);
   const names = useMemo(() => new Map([
     ...(data?.companies.map((c) => [c.symbol, shortName(c.name)] as const) ?? []), ...instruments.map((i) => [i.symbol, i.name] as const),
@@ -167,8 +181,47 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
     const splits = splitsFor(data, entries).filter((s) => all.holdings.some((h) => h.symbol === s.symbol && (h.values[all.dates.indexOf(s.date) - 1] ?? 0) > 0));
     const late = view.mode === "return" && !index && indexId ? data.indexes[indexId]?.dates[0] : null;
 
+    const chart = (
+          <Section className="flex flex-col" title={view.mode === "value" ? t("Value over time") : t("Compared with an index")}
+            about={<><span className={`text-sm tabular-nums ${changeColor(gain)}`}>{money(gain, true)} <span className="font-semibold">{formatPercent(own[own.length - 1] ?? 0)}</span></span> <span className="text-sm">{t(PERIOD_NAMES[view.period]).toLowerCase()}</span></>}
+            actions={(
+              <div className="flex flex-wrap items-center gap-1">
+                <div role="group" aria-label={t("Chart shows")} className="flex"><Button active={view.mode === "value"} onClick={() => onView({ mode: "value" })}>{t("Value")}</Button><Button active={view.mode === "return"} onClick={() => onView({ mode: "return" })}>{t("Against an index")}</Button></div>
+                <Menu label={t("Chart style")} align="right" button={<><Icon name={style} /><Icon name="down" size={16} /></>}>
+                  {(close) => (
+                    <>
+                      {STYLES.map((s) => <MenuItem key={s} active={s === style} onClick={() => { onView({ style: { ...view.style, [view.mode]: s } }); close(); }}><Icon name={s} />{capital(t(s))}</MenuItem>)}
+                      {style === "candles" && (
+                        <div className="border-t border-line pt-1.5">
+                          <p className="px-3 text-xs text-muted">{t("One candle is")}</p>
+                          {CANDLE_SIZES.map((s) => <MenuItem key={s} active={s === view.candle} onClick={() => { onView({ candle: s }); close(); }}>{t(CANDLE_NAMES[s])}</MenuItem>)}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </Menu>
+                <IconButton icon={full ? "shrink" : "expand"} label={full ? t("Leave full screen") : t("Full screen")} onClick={() => (full ? setFull(false) : enterFullScreen().then(() => setFull(true)))} />
+                {view.mode === "return" && indexes.length > 0 && (
+                  <Menu label={t("Index")} align="right" button={<>{t(INDEX_NAMES[indexId])}<Icon name="down" size={16} /></>}>
+                    {(close) => indexes.map((i) => <MenuItem key={i} active={i === indexId} onClick={() => { onView({ index: i }); close(); }}>{t(INDEX_NAMES[i])}</MenuItem>)}
+                  </Menu>
+                )}
+              </div>
+            )}>
+            {dates.length > 1 && lines.length > 0
+              ? <PerformanceChart dates={dates} lines={lines} format={view.mode === "value" ? chartMoney : percent} theme={theme} label={view.mode === "value" ? t("Value of the portfolio over time") : t("Return of the portfolio and the index")} />
+              : <p className="py-16 text-center text-sm text-muted">{t("The chart starts on the second trading day.")}</p>}
+            {late && <p className="mt-2 text-sm text-muted">{t("The saved values of {index} start on {date}. Choose a shorter time to compare.", { index: t(INDEX_NAMES[indexId]), date: formatDate(late) })}</p>}
+            {view.mode === "return" && index && !indexId.endsWith("TR") && sum(all.holdings.map((h) => h.dividends)) > 0 && <p className="mt-2 text-xs text-muted">{t("Your return includes dividends, this index does not. The version with dividends is the fairer comparison.")}</p>}
+            <div role="group" aria-label={t("Period")} className="mt-2 flex flex-wrap">
+              {PERIODS.map((p) => <Button key={p} active={p === view.period} aria-label={t(PERIOD_NAMES[p])} onClick={() => onView({ period: p })}>{t(p)}</Button>)}
+            </div>
+          </Section>
+    );
+
     content = (
       <>
+        {full && <FullScreen label={t("Chart")} onClose={() => setFull(false)}>{chart}</FullScreen>}
         {all.issues.map((issue, i) => <Problem key={i} issue={issue} data={data} nameOf={nameOf} money={money}
           onFix={() => (issue.kind === "cash" ? onEntry({ type: "deposit", date: issue.date, amount: Number(issue.amount.toFixed(2)), inPortfolio: issue.portfolio }) : onEntry({ entry: issue.entry }))} />)}
 
@@ -186,27 +239,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
         </section>
 
         <div className="grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Section className="flex flex-col" title={view.mode === "value" ? t("Value over time") : t("Compared with an index")}
-            about={<><span className={`text-sm tabular-nums ${changeColor(gain)}`}>{money(gain, true)} <span className="font-semibold">{formatPercent(own[own.length - 1] ?? 0)}</span></span> <span className="text-sm">{t(PERIOD_NAMES[view.period]).toLowerCase()}</span></>}
-            actions={(
-              <div className="flex flex-wrap items-center gap-1">
-                <div role="group" aria-label={t("Chart shows")} className="flex"><Button active={view.mode === "value"} onClick={() => onView({ mode: "value" })}>{t("Value")}</Button><Button active={view.mode === "return"} onClick={() => onView({ mode: "return" })}>{t("Against an index")}</Button></div>
-                {view.mode === "return" && indexes.length > 0 && (
-                  <Menu label={t("Index")} align="right" button={<>{t(INDEX_NAMES[indexId])}<Icon name="down" size={16} /></>}>
-                    {(close) => indexes.map((i) => <MenuItem key={i} active={i === indexId} onClick={() => { onView({ index: i }); close(); }}>{t(INDEX_NAMES[i])}</MenuItem>)}
-                  </Menu>
-                )}
-              </div>
-            )}>
-            {dates.length > 1 && lines.length > 0
-              ? <PerformanceChart dates={dates} lines={lines} format={view.mode === "value" ? chartMoney : percent} theme={theme} label={view.mode === "value" ? t("Value of the portfolio over time") : t("Return of the portfolio and the index")} />
-              : <p className="py-16 text-center text-sm text-muted">{t("The chart starts on the second trading day.")}</p>}
-            {late && <p className="mt-2 text-sm text-muted">{t("The saved values of {index} start on {date}. Choose a shorter time to compare.", { index: t(INDEX_NAMES[indexId]), date: formatDate(late) })}</p>}
-            {view.mode === "return" && index && !indexId.endsWith("TR") && sum(all.holdings.map((h) => h.dividends)) > 0 && <p className="mt-2 text-xs text-muted">{t("Your return includes dividends, this index does not. The version with dividends is the fairer comparison.")}</p>}
-            <div role="group" aria-label={t("Period")} className="mt-2 flex flex-wrap">
-              {PERIODS.map((p) => <Button key={p} active={p === view.period} aria-label={t(PERIOD_NAMES[p])} onClick={() => onView({ period: p })}>{t(p)}</Button>)}
-            </div>
-          </Section>
+          {full ? <div className="surface min-h-112 rounded-2xl bg-panel" /> : chart}
           <Allocation track={all} companies={data.companies} nameOf={nameOf} money={money} theme={theme} />
         </div>
 

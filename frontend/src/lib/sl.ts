@@ -124,6 +124,8 @@ export const SL = {
   "Could not load the stocks. Is the backend running?": "Delnic ni bilo mogoče naložiti. Ali zaledje aplikacije teče?",
   "Could not load the portfolio. Is the backend running?": "Portfelja ni bilo mogoče naložiti. Ali zaledje aplikacije teče?",
   "No new prices for {names}. The reason is in the window where the app runs.": "Ni novih cen za {names}. Razlog je v oknu, v katerem teče aplikacija.",
+  "Full screen": "Celozaslonsko", "Leave full screen": "Zapri celozaslonski prikaz", "One candle is": "Ena sveča je",
+  "one day": "en dan", "one week": "en teden",
   "your last trade": "vaš zadnji posel",
   "The exchange has not sent prices for this company yet, so the price of your last trade is used.": "Borza še ni poslala cen za to podjetje, zato je uporabljena cena vašega zadnjega posla.",
   "No new prices for {n} symbols. Check your internet connection.": "Brez novih cen, število simbolov: {n}. Preverite internetno povezavo.",

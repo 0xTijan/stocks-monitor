@@ -153,6 +153,8 @@ button:disabled {
     box-shadow: var(--edge), 0 24px 60px -16px rgb(0 0 0 / 0.5);
   }
   dialog { border: 0; border-radius: 2rem; }
+  dialog.full { border-radius: 0; background: var(--solid-panel); backdrop-filter: none; box-shadow: none; }
+  dialog.full .surface { background: none; box-shadow: none; }
   dialog::backdrop { background: color-mix(in srgb, var(--solid-page) 35%, transparent); }
   [role="menu"] { border: 0; border-radius: 1.4rem; padding: 0.5rem; }
   [role="menuitem"] { border-radius: 1rem; }

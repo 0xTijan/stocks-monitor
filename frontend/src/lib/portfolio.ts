@@ -284,6 +284,40 @@ export function returns(t: Track, start: number): number[] {
   });
 }
 
+export type CandleSize = "day" | "week" | "month";
+export interface Candle { time: string; open: number; high: number; low: number; close: number }
+
+const candleOf = (date: string, size: CandleSize) => {
+  if (size === "day") return date;
+  if (size === "month") return date.slice(0, 7);
+  const day = Date.parse(date) / DAY;
+  return String(day - ((day + 3) % 7)); // the Monday; 1 January 1970 was a Thursday
+};
+
+/**
+ * Candles from one value per day. Money that came from outside moves a candle up as a whole instead of making it
+ * longer, so its body is what was really gained or lost.
+ */
+export function candles(dates: string[], values: number[], before: number, size: CandleSize, outside?: number[]): Candle[] {
+  const all: Candle[] = [];
+  let open = before;
+  for (let from = 0, to; from < dates.length; from = to) {
+    to = from + 1;
+    while (to < dates.length && candleOf(dates[to], size) === candleOf(dates[from], size)) to++;
+    const close = values[to - 1];
+    let [high, low, later] = [close, close, 0];
+    for (let i = to - 1; i >= from; i--) {
+      high = Math.max(high, values[i] + later);
+      low = Math.min(low, values[i] + later);
+      later += outside?.[i] ?? 0;
+    }
+    open += later;
+    all.push({ time: dates[to - 1], open, high: Math.max(high, open), low: Math.min(low, open), close });
+    open = close;
+  }
+  return all;
+}
+
 /** Return of an index over the same days; null when its prices start later */
 export function indexReturns(series: Series | undefined, dates: string[], start: number): number[] | null {
   if (!series || series.dates.length === 0) return null;

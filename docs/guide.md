@@ -49,6 +49,7 @@ In the Market layout, every underlined word of the sentence opens a menu. In the
 Open it with the **Portfolio** button. Type in what you bought, sold and received, and the app follows the value with the saved prices.
 
 - **Several portfolios:** make one for each broker or family member. "All portfolios" adds them together.
+- **The chart:** choose an area, a line or candles, and open it full screen. A candle covers a day, a week or a month of the value at the end of each day. Deposits and withdrawals show as a gap between candles, so a candle is what you really gained or lost.
 - **Cash:** with **Track cash** on, enter deposits and withdrawals too. The app tells you when a deposit seems to be missing. With it off, only the companies count.
 - **How it is split:** the pie shows companies, sectors or countries. With more than eight, the smallest share one slice, and the list still has each of them.
 - **Average price:** every purchase and its fees go into one average. The profit of a sale is measured against it.

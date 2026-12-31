@@ -49,6 +49,7 @@ V postavitvi Trg vsaka podčrtana beseda stavka odpre meni. V klasični postavit
 Odprete ga z gumbom **Portfelj**. Vpišete, kaj ste kupili, prodali in prejeli, aplikacija pa s shranjenimi cenami spremlja vrednost.
 
 - **Več portfeljev:** naredite po enega za vsakega posrednika ali družinskega člana. »Vsi portfelji« jih sešteje.
+- **Graf:** izberite ploskev, črto ali sveče in ga odprite čez cel zaslon. Sveča zajame en dan, teden ali mesec vrednosti ob koncu vsakega dne. Pologi in dvigi so vidni kot presledek med svečami, zato sveča kaže, kaj ste zares pridobili ali izgubili.
 - **Denar:** z vključeno možnostjo **Spremljaj denar** vpisujte tudi pologe in dvige. Aplikacija vas opozori, če kakšen polog verjetno manjka. Brez te možnosti štejejo samo podjetja.
 - **Razdelitev:** tortni diagram kaže podjetja, dejavnosti ali države. Če jih je več kot osem, si najmanjši delijo en kos, na seznamu pa so še vedno vsi.
 - **Povprečna cena:** vsi nakupi s stroški tvorijo eno povprečje. Dobiček prodaje se meri glede nanj.
