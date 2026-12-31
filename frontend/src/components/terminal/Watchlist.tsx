@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Instrument } from "@/lib/api";
 import { changeColor, formatPercent, formatPrice } from "@/lib/format";
 import { newId } from "@/lib/script";
+import Logo from "./Logo";
 import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
 
 export interface WatchlistData { id: string; name: string; symbols: string[] }
@@ -111,19 +112,20 @@ export default function Watchlist({ instruments, lists, active, current, onActiv
       </div>
       <div className="flex px-3 pb-1 text-xs text-muted">
         {header("symbol", "Symbol", "flex-1 text-left")}
-        {header("price", "Last", "w-20 text-right")}
-        {header("change", "Change", "w-20 text-right")}
+        {header("price", "Last", "w-[4.5rem] text-right")}
+        {header("change", "Change", "w-[4.5rem] text-right")}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {rows.map((i) => (
           <div key={i.symbol} className={`group flex items-center ${i.symbol === current ? "bg-accent/15" : "hover:bg-raised"}`}>
             <button type="button" onClick={() => onPick(i.symbol)} className="flex min-w-0 flex-1 items-center py-1.5 pl-3 pr-3 text-left text-sm">
+              <span className="mr-2.5"><Logo symbol={i.symbol} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{i.symbol}</span>
                 <span className="block truncate text-xs text-muted">{i.name}</span>
               </span>
-              <span className="w-20 text-right tabular-nums">{i.price === null ? "–" : formatPrice(i.price)}</span>
-              <span className={`w-20 text-right tabular-nums ${changeColor(i.change)}`}>{i.change === null ? "–" : formatPercent(i.change)}</span>
+              <span className="w-[4.5rem] text-right tabular-nums">{i.price === null ? "–" : formatPrice(i.price)}</span>
+              <span className={`w-[4.5rem] text-right tabular-nums ${changeColor(i.change)}`}>{i.change === null ? "–" : formatPercent(i.change)}</span>
             </button>
             {own && (
               <button type="button" aria-label={`Remove ${i.symbol} from ${own.name}`} title="Remove from list"

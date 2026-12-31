@@ -12,7 +12,6 @@ export interface Instrument {
   sector?: string;
   description?: string;
   website?: string;
-  logo?: string;
 }
 
 const COUNTRIES: Record<string, Instrument["country"]> = { XZAG: "Croatia", XWBO: "Austria" };
@@ -45,7 +44,6 @@ export function toInstrument(item: { Stock: Stock } | { Index: Index }): Instrum
       sector: s.sector_name || undefined,
       description: s.description || undefined,
       website: s.website_url || undefined,
-      logo: s.logo_url || undefined,
     };
   }
   const i = item.Index;
@@ -92,6 +90,9 @@ export async function loadCloses(symbol: string): Promise<{ date: string; close:
 
 export const downloadNewPrices = () =>
   getJson<{ updated: number; upToDate: number; failed: string[] }>("/daily-update");
+
+/** ISINs that have a logo; `loading` while the backend is still downloading some */
+export const loadLogos = () => getJson<{ isins: string[]; loading: boolean }>("/api/logos");
 
 export const loadUserData = () => getJson<Record<string, unknown>>("/api/user-data");
 

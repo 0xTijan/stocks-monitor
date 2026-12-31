@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { toInstrument } from "@/lib/api";
 import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
+import Logo from "./Logo";
 import { Item } from "@/types/types";
 
 type Cell = string | number | null;
@@ -89,7 +90,7 @@ export default function ResultsTable({ items, current, onPick }: { items: Item[]
                     ${k === "name" ? "max-w-60 truncate" : ""}
                     ${k === "symbol" ? `sticky left-0 font-medium ${r.id === current ? "bg-[#1b2740]" : "bg-panel group-hover:bg-raised"}` : ""}`}>
                     {k === "symbol"
-                      ? <button type="button" className="hover:underline" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{r.id}</button>
+                      ? <button type="button" className="flex items-center gap-2 hover:underline" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{!r.id.includes("/") && <Logo symbol={r.id} size={22} />}{r.id}</button>
                       : show(k, r.cells[k])}
                   </td>
                 ))}

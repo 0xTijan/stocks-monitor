@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Instrument, loadCloses } from "@/lib/api";
+import Logo from "./Logo";
 import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
 
 const PERIODS: { label: string; start: (d: Date) => void }[] = [
@@ -48,7 +49,8 @@ export default function SymbolDetails({ instrument, refresh }: { instrument: Ins
 
   return (
     <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-line p-3 text-sm">
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
+        <Logo symbol={instrument.symbol} size={44} />
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">{instrument.name}</h2>
           <p className="tabular-nums">
@@ -56,8 +58,6 @@ export default function SymbolDetails({ instrument, refresh }: { instrument: Ins
             {instrument.change !== null && <span className={changeColor(instrument.change)}>{formatPercent(instrument.change)}</span>}
           </p>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {instrument.logo && <img src={instrument.logo} alt="" className="max-h-9 max-w-20 rounded bg-white p-1" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
       </div>
 
       <dl className="mt-3 grid grid-cols-3 gap-1">

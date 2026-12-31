@@ -2,7 +2,7 @@
 
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range, RANGES } from "@/components/chart/PriceChart";
-import { downloadNewPrices, Instrument, loadInstruments, loadUserData, saveUserData } from "@/lib/api";
+import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadUserData, saveUserData } from "@/lib/api";
 import { ChartModel, configModel, ModelLine, PALETTE, scriptModel } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate } from "@/lib/evaluator";
@@ -14,6 +14,7 @@ import { DrawingBar, SelectedDrawing } from "./DrawingTools";
 import { IndicatorPicker, IndicatorSettings } from "./IndicatorDialogs";
 import LayoutMenu, { NamedLayout } from "./LayoutMenu";
 import Legend from "./Legend";
+import { Logos } from "./Logo";
 import ResultsTable from "./ResultsTable";
 import ScriptEditor from "./ScriptEditor";
 import SymbolDetails from "./SymbolDetails";
@@ -174,6 +175,29 @@ export default function Terminal() {
     })();
     updatePrices(false);
   }, [updatePrices]);
+
+  // Logos arrive one by one while the backend downloads them for the first time
+  const [logoIsins, setLogoIsins] = useState<string[]>([]);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let active = true;
+    const load = async () => {
+      try {
+        const { isins, loading } = await loadLogos();
+        if (!active) return;
+        setLogoIsins((old) => (old.length === isins.length ? old : isins));
+        if (loading) timer = setTimeout(load, 3000);
+      } catch {
+        // letters are shown instead
+      }
+    };
+    load();
+    return () => { active = false; clearTimeout(timer); };
+  }, []);
+  const logos = useMemo(() => {
+    const available = new Set(logoIsins);
+    return new Map(instruments.filter((i) => available.has(i.isin)).map((i) => [i.symbol, `/api/logos/${i.isin}`]));
+  }, [instruments, logoIsins]);
 
   const canSave = useRef(false);
   const save = useCallback((key: string, value: unknown) => {
@@ -348,6 +372,7 @@ export default function Terminal() {
   if (!ready) return <main className="flex h-dvh items-center justify-center text-muted">Loading…</main>;
 
   return (
+    <Logos.Provider value={logos}>
     <main className="flex h-dvh flex-col overflow-hidden bg-line text-ink">
       {/* Toolbar */}
       <header className={`h-11 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-panel px-1.5 ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
@@ -521,6 +546,7 @@ export default function Terminal() {
         </div>
       )}
     </main>
+    </Logos.Provider>
   );
 }
 

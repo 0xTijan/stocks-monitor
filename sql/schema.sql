@@ -89,3 +89,12 @@ CREATE TABLE IF NOT EXISTS user_data (
     key TEXT PRIMARY KEY,
     value JSONB NOT NULL
 );
+
+
+-- Table: logos (company logos, downloaded once)
+CREATE TABLE IF NOT EXISTS logos (
+    isin CHAR(12) PRIMARY KEY REFERENCES stocks(isin) ON DELETE CASCADE,
+    image BYTEA,                 -- empty if no logo was found
+    type TEXT,                   -- e.g. image/png
+    checked_at BIGINT NOT NULL   -- time of the last download, unix ms
+);

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Instrument } from "@/lib/api";
 import { changeColor, formatPercent } from "@/lib/format";
+import Logo from "./Logo";
 import { Dialog, inputClass } from "./ui";
 
 export default function SymbolSearch({ title, instruments, initial = "", allowRatio, onPick, onClose }: {
@@ -54,7 +55,8 @@ export default function SymbolSearch({ title, instruments, initial = "", allowRa
         {options.map((o, i) => (
           <button key={o.symbol} id={`option-${i}`} type="button" onClick={() => onPick(o.symbol)} onMouseMove={() => setIndex(i)}
             className={`flex w-full items-center gap-3 px-4 py-2 text-left text-sm ${i === index ? "bg-raised" : ""}`}>
-            <span className="w-20 shrink-0 font-semibold">{o.symbol}</span>
+            {o.name !== "Ratio" && <Logo symbol={o.symbol} size={24} />}
+            <span className={`shrink-0 font-semibold ${o.name === "Ratio" ? "" : "w-16"}`}>{o.symbol}</span>
             <span className="min-w-0 flex-1 truncate">{o.name}</span>
             <span className="hidden text-xs text-muted sm:block">{o.detail}</span>
             {o.change !== null && <span className={`w-16 text-right tabular-nums ${changeColor(o.change)}`}>{formatPercent(o.change)}</span>}

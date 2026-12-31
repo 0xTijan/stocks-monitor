@@ -1,6 +1,7 @@
 import app from './app';
 import { DB_NAME, DB_SERVER } from './config/db';
 import { initDatabase } from './services/initDatabase';
+import { syncLogos } from './services/logoService';
 import { syncPrices } from './services/syncPrices';
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -26,6 +27,7 @@ const main = async () => {
         }
         console.log(`Server listening on http://${HOST}:${PORT}`);
         sync();
+        syncLogos();
         setInterval(sync, SYNC_INTERVAL_MS);
     });
 };

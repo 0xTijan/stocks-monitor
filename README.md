@@ -21,6 +21,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 ## What you can do
 - **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the symbol.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
+- **Logos:** taken once from the companies' websites and the exchanges, then kept in the database.
 - **Watchlists and layouts:** your own lists, and saved chart setups.
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The toolbar and the script stay in step.
 

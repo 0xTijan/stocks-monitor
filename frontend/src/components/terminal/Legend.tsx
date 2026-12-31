@@ -4,6 +4,7 @@ import { useState } from "react";
 import { candleAt } from "@/components/chart/PriceChart";
 import { ChartModel, ModelLine } from "@/lib/chartModel";
 import { changeColor, formatCompact, formatDate, formatPercent, formatPrice } from "@/lib/format";
+import Logo from "./Logo";
 import { Icon, IconName } from "./ui";
 
 interface Props {
@@ -54,7 +55,8 @@ export default function Legend({ model, pane, time, name, hidden, onToggle, onHi
   return (
     <div className="flex flex-col items-start gap-0.5 text-xs">
       {price && (
-        <div className="flex flex-wrap items-baseline gap-x-2.5 rounded bg-panel/80 px-1 tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-2.5 rounded bg-panel/80 px-1 tabular-nums">
+          {name && <Logo symbol={price.label} size={20} />}
           <span className="text-sm font-semibold">{price.label}</span>
           {name && <span className="hidden text-muted sm:inline">{name}</span>}
           {at && (
