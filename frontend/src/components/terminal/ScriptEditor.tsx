@@ -1,22 +1,22 @@
 "use client";
 
 import { CSSProperties, useState } from "react";
-import { INDICATORS, PRESETS } from "@/lib/script";
+import { Country, INDICATORS, presetsFor } from "@/lib/script";
 import Credit from "./Credit";
 import Splitter from "./Splitter";
 import { Icon, Menu, MenuItem, PrimaryButton } from "./ui";
 
-const HELP: [string, string][] = [
-  ["FILTER(items=[stocks], conditions=[RSI(14) < 30 AND country = si])", "Find items. Use stocks, indexes, all, or symbols. Conditions can use price, change, market_cap, country (si, hr) and any indicator."],
+const help = (only: Country | null): [string, string][] => [
+  [`FILTER(items=[stocks], conditions=[RSI(14) < 30 AND ${only ? "price > 10" : "country = si"}])`, `Find items. Use stocks, indexes, all, or symbols. Conditions can use price, change, market_cap${only ? "" : ", country (si, hr)"} and any indicator.`],
   ["SORT(property=market_cap, dir=desc, limit=10)", "Order the results by a value, an indicator, or a ratio such as MA(36) / MA(58)."],
   ["GROUP(conditions=[MA(36) > MA(58)], name=\"Bull trend\")", "Give matching results a name. Chart one group with CHART(items=[\"Bull trend\"])."],
-  ["CHART(items=[KRKG, RSI(14)], timeframe=1w)", "Draw a chart. Optional: from=2024-01-01, to=today, rebase=100. Without items it draws the results so far."],
+  [`CHART(items=[${only === "hr" ? "KOEI" : "KRKG"}, RSI(14)], timeframe=1w)`, "Draw a chart. Optional: from=2024-01-01, to=today, rebase=100. Without items it draws the results so far."],
 ];
 
-export default function ScriptEditor({ value, running, error, helpWidth, onHelpWidth, onChange, onRun }: {
-  value: string; running: boolean; error: string | null; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
+export default function ScriptEditor({ value, only, running, error, helpWidth, onHelpWidth, onChange, onRun }: {
+  value: string; only: Country | null; running: boolean; error: string | null; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
 }) {
-  const [help, setHelp] = useState(false);
+  const [showHelp, setHelp] = useState(false);
   const [helpHeight, setHelpHeight] = useState<number>(); // on a phone it is below the script
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -25,7 +25,7 @@ export default function ScriptEditor({ value, running, error, helpWidth, onHelpW
           <Icon name="play" size={14} filled />{running ? "Running…" : "Run"}
         </PrimaryButton>
         <Menu label="Examples" button={<>Examples<Icon name="down" size={16} /></>}>
-          {(close) => PRESETS.map(({ group, items }) => (
+          {(close) => presetsFor(only).map(({ group, items }) => (
             <div key={group}>
               <p className="px-3 pb-1 pt-2 text-xs text-muted">{group}</p>
               {items.map((p) => (
@@ -36,7 +36,7 @@ export default function ScriptEditor({ value, running, error, helpWidth, onHelpW
             </div>
           ))}
         </Menu>
-        <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className={`h-9 rounded-full px-2.5 text-sm hover:bg-ink/8 ${help ? "text-accent" : ""}`}>Help</button>
+        <button type="button" onClick={() => setHelp(!showHelp)} aria-expanded={showHelp} className={`h-9 rounded-full px-2.5 text-sm hover:bg-ink/8 ${showHelp ? "text-accent" : ""}`}>Help</button>
         <span className="ml-auto hidden text-xs text-muted sm:block">Shift + Enter to run</span>
       </div>
       {error && <p role="alert" className="mx-2 mb-1.5 rounded border border-down/50 bg-down/10 px-3 py-2 text-sm">{error}</p>}
@@ -57,13 +57,13 @@ export default function ScriptEditor({ value, running, error, helpWidth, onHelpW
           }}
           className="min-h-24 min-w-0 flex-1 resize-none bg-transparent p-3 font-mono text-base leading-relaxed focus:outline-none md:text-sm"
         />
-        {help && <Splitter label="Width of the help" direction="x" target="after" min={200} minOther={240} className="max-md:hidden" onResize={onHelpWidth} onReset={() => onHelpWidth(undefined)} />}
-        {help && <Splitter label="Height of the help" direction="y" target="after" min={80} minOther={100} className="md:hidden" onResize={setHelpHeight} onReset={() => setHelpHeight(undefined)} />}
-        {help && (
+        {showHelp && <Splitter label="Width of the help" direction="x" target="after" min={200} minOther={240} className="max-md:hidden" onResize={onHelpWidth} onReset={() => onHelpWidth(undefined)} />}
+        {showHelp && <Splitter label="Height of the help" direction="y" target="after" min={80} minOther={100} className="md:hidden" onResize={setHelpHeight} onReset={() => setHelpHeight(undefined)} />}
+        {showHelp && (
           <div style={{ "--width": helpWidth === undefined ? "45%" : `${helpWidth}px`, "--height": helpHeight === undefined ? "50%" : `${helpHeight}px` } as CSSProperties}
             className="shrink-0 overflow-y-auto p-3 text-sm max-md:h-[var(--height)] md:w-[var(--width)] md:max-w-[75%]">
             <p className="text-muted">Join commands with &amp;. Each one works on the results of the previous one.</p>
-            {HELP.map(([code, about]) => (
+            {help(only).map(([code, about]) => (
               <div key={code} className="mt-3">
                 <code className="block break-words font-mono text-xs text-accent">{code}</code>
                 <p className="mt-0.5 text-muted">{about}</p>

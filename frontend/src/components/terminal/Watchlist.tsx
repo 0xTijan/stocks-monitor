@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Instrument } from "@/lib/api";
+import { Instrument, onlyCountry } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { formatLens, Lens, lensColor, Stat } from "@/lib/market";
 import { newId } from "@/lib/script";
@@ -16,6 +16,8 @@ const BUILT_IN: { id: string; name: string; test: (i: Instrument) => boolean }[]
   { id: "hr", name: "Croatia", test: (i) => i.kind === "stock" && i.country === "Croatia" },
   { id: "indexes", name: "Indexes", test: (i) => i.kind === "index" },
 ];
+
+export const COUNTRY_LISTS = ["si", "hr"];
 
 /** Id of the list that holds the companies found by the last script */
 export const MATCHES = "matches";
@@ -65,6 +67,8 @@ export default function Watchlist({ instruments, lists, matches, active, current
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState(false);
 
+  // with a single country, its list would be the same as all companies
+  const builtIn = onlyCountry(instruments) ? BUILT_IN.filter((l) => !COUNTRY_LISTS.includes(l.id)) : BUILT_IN;
   const own = lists.find((l) => l.id === active);
   const isMatches = active === MATCHES && matches !== null;
   const name = listName(active, lists, matches);
@@ -102,8 +106,8 @@ export default function Watchlist({ instruments, lists, matches, active, current
           {(close) => (
             <>
               {matches && <MenuItem active={isMatches} onClick={() => { onActive(MATCHES); close(); }}>Script matches ({matches.length})</MenuItem>}
-              {[...BUILT_IN, ...lists].map((l, i) => (
-                <div key={l.id} className={i === BUILT_IN.length ? "border-t border-line" : ""}>
+              {[...builtIn, ...lists].map((l, i) => (
+                <div key={l.id} className={i === builtIn.length ? "border-t border-line" : ""}>
                   <MenuItem active={l.name === name} onClick={() => { onActive(l.id); setDeleting(false); close(); }}>{l.name}</MenuItem>
                 </div>
               ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Instrument } from "@/lib/api";
+import { Instrument, onlyCountry } from "@/lib/api";
 import { changeColor, formatPercent } from "@/lib/format";
 import Logo from "./Logo";
 import { Dialog, inputClass } from "./ui";
@@ -38,7 +38,7 @@ export default function SymbolSearch({ title, instruments, initial = "", allowRa
           className={inputClass}
           value={query}
           aria-label="Search by symbol or name"
-          placeholder={allowRatio ? "Symbol, name, or a ratio like SBITOP / CBX" : "Symbol or name"}
+          placeholder={allowRatio ? `Symbol, name, or a ratio like ${{ si: "KRKG / SBITOP", hr: "KOEI / CBX", both: "SBITOP / CBX" }[onlyCountry(instruments) ?? "both"]}` : "Symbol or name"}
           onChange={(e) => { setQuery(e.target.value); setIndex(0); }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {

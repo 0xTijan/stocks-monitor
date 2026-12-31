@@ -202,13 +202,15 @@ export function parseScript(script: string, paletteSize: number): ChartConfig | 
 }
 
 const yearStart = () => `${new Date().getFullYear()}-01-01`;
+export type Country = "si" | "hr";
+
 const yearsAgo = (n: number) => {
   const d = new Date();
   d.setFullYear(d.getFullYear() - n);
   return d.toISOString().slice(0, 10);
 };
 
-export interface Preset { title: string; about: string; code: () => string }
+export interface Preset { title: string; about: string; code: () => string; countries?: Country[] }
 
 export const PRESETS: { group: string; items: Preset[] }[] = [
   {
@@ -217,20 +219,25 @@ export const PRESETS: { group: string; items: Preset[] }[] = [
       { title: "All stocks", about: "Sorted by market cap", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & SORT(property=market_cap, dir=desc)" },
       { title: "Uptrend", about: "MA 36 above MA 58, lowest RSI first", code: () => "FILTER(items=[stocks], conditions=[MA(36) > MA(58)])\n  & SORT(property=RSI(14), dir=asc)" },
       { title: "Oversold", about: "RSI below 30", code: () => "FILTER(items=[stocks], conditions=[RSI(14) < 30])\n  & SORT(property=RSI(14), dir=asc)" },
-      { title: "Quiet Slovenian stocks", about: "Lowest volatility first, often before a move", code: () => "FILTER(items=[stocks], conditions=[country = si])\n  & SORT(property=BBWP(13, 252), dir=asc)" },
-      { title: "Bull and bear", about: "Two groups by trend", code: () => "FILTER(items=[stocks], conditions=[country = si])\n  & GROUP(conditions=[MA(36) > MA(58)], name=\"Bull trend\")\n  & GROUP(conditions=[MA(36) <= MA(58)], name=\"Bear trend\")" },
+      { title: "Quiet Slovenian stocks", about: "Lowest volatility first, often before a move", code: () => "FILTER(items=[stocks], conditions=[country = si])\n  & SORT(property=BBWP(13, 252), dir=asc)", countries: ["si"] },
+      { title: "Quiet stocks", about: "Lowest volatility first, often before a move", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & SORT(property=BBWP(13, 252), dir=asc)", countries: ["hr"] },
+      { title: "Bull and bear", about: "Two groups by trend", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & GROUP(conditions=[MA(36) > MA(58)], name=\"Bull trend\")\n  & GROUP(conditions=[MA(36) <= MA(58)], name=\"Bear trend\")" },
     ],
   },
   {
     group: "Charts",
     items: [
-      { title: "Slovenia this year", about: "Largest stocks and SBITOP, start = 100", code: () => `FILTER(items=[stocks, SBITOP], conditions=[country = si])\n  & SORT(property=market_cap, dir=desc, limit=8)\n  & CHART(from=${yearStart()}, rebase=100)` },
-      { title: "Croatia this year", about: "Largest stocks, start = 100", code: () => `FILTER(items=[stocks], conditions=[country = hr])\n  & SORT(property=market_cap, dir=desc, limit=8)\n  & CHART(from=${yearStart()}, rebase=100)` },
+      { title: "Slovenia this year", about: "Largest stocks and SBITOP, start = 100", code: () => `FILTER(items=[stocks, SBITOP], conditions=[country = si])\n  & SORT(property=market_cap, dir=desc, limit=8)\n  & CHART(from=${yearStart()}, rebase=100)`, countries: ["si"] },
+      { title: "Croatia this year", about: "Largest stocks, start = 100", code: () => `FILTER(items=[stocks], conditions=[country = hr])\n  & SORT(property=market_cap, dir=desc, limit=8)\n  & CHART(from=${yearStart()}, rebase=100)`, countries: ["hr"] },
       { title: "Indexes, 3 years", about: "All indexes, start = 100", code: () => `CHART(items=[indexes], from=${yearsAgo(3)}, rebase=100)` },
-      { title: "Slovenia / Croatia", about: "Ratio of the main indexes", code: () => "CHART(items=[SBITOP / CBX], timeframe=1w)" },
+      { title: "Slovenia / Croatia", about: "Ratio of the main indexes", code: () => "CHART(items=[SBITOP / CBX], timeframe=1w)", countries: ["si", "hr"] },
     ],
   },
 ];
+
+/** Presets that make sense with the countries on the website */
+export const presetsFor = (only: Country | null) =>
+  PRESETS.map((g) => ({ ...g, items: g.items.filter((p) => (only ? !p.countries || p.countries.join() === only : p.title !== "Quiet stocks")) }));
 
 /** Changes the candle length of a script's chart */
 export function withTimeframe(script: string, timeframe: string): string {

@@ -1,5 +1,6 @@
 import { Index, Stock } from "@/types/types";
 import { shortName, Stat } from "./market";
+import { Country } from "./script";
 
 export interface Instrument {
   symbol: string;
@@ -58,6 +59,12 @@ export function toInstrument(item: { Stock: Stock } | { Index: Index }): Instrum
     change: toNumber(i.change_prev_close_percentage),
     marketCap: null,
   };
+}
+
+/** The country, when the backend shows only one (SHOW_ONLY in backend/.env) */
+export function onlyCountry(instruments: Instrument[]): Country | null {
+  const countries = new Set(instruments.map((i) => i.country));
+  return countries.size !== 1 ? null : countries.has("Slovenia") ? "si" : countries.has("Croatia") ? "hr" : null;
 }
 
 async function getJson<T>(url: string): Promise<T> {

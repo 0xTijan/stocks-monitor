@@ -18,6 +18,9 @@ if you already have the latest ones. While the app stays open it checks again ev
 To update, close the app and start it again. If the update fails, for example without internet, the version you have starts.
 With `npm start` you run `git pull` yourself.
 
+To see only one country, put `SHOW_ONLY=si` (Slovenia) or `SHOW_ONLY=hr` (Croatia) in `backend/.env` and start the app again.
+Prices of both countries are still downloaded and saved, so nothing is lost when you remove the line.
+
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
 ## What you can do
@@ -26,7 +29,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
 - **Lists and layouts:** your own lists of companies, and saved chart setups.
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The chart and the script stay in step.
-- **Settings:** two page layouts (Market and Classic), eight color themes, and the documentation. Drag the lines between the parts of the page to resize them.
+- **Settings:** two page layouts (Market and Classic), eight color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
 
 More in the [guide](docs/guide.md), which is also in the app at http://localhost:3000/docs.
 

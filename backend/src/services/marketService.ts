@@ -1,3 +1,4 @@
+import { VISIBLE } from '../config/country';
 import { pool } from '../config/db';
 
 const DAYS = 400; // a year and some room for days without trading
@@ -25,11 +26,11 @@ export const marketOverview = async () => {
     const { rows } = await pool.query<Row>(
         `SELECT s.symbol, p.date, p.last_price::float8 AS close
          FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin
-         WHERE p.date > CURRENT_DATE - $1::int AND p.last_price > 0
+         WHERE p.date > CURRENT_DATE - $1::int AND p.last_price > 0 AND ${VISIBLE}
          UNION ALL
          SELECT i.symbol, v.date, v.last_value::float8
          FROM index_values v JOIN indexes i ON i.isin = v.index_isin
-         WHERE v.date > CURRENT_DATE - $1::int AND v.last_value > 0
+         WHERE v.date > CURRENT_DATE - $1::int AND v.last_value > 0 AND ${VISIBLE}
          ORDER BY symbol, date`,
         [DAYS],
     );
@@ -46,10 +47,10 @@ export const marketOverview = async () => {
          )
          SELECT s.symbol, MAX(p.last_price / COALESCE(
              (SELECT EXP(SUM(LN(x.ratio))) FROM splits x WHERE x.stock_isin = p.stock_isin AND x.date > p.date), 1))::float8 AS peak
-         FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin WHERE p.last_price > 0 GROUP BY s.symbol
+         FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin WHERE p.last_price > 0 AND ${VISIBLE} GROUP BY s.symbol
          UNION ALL
          SELECT i.symbol, MAX(v.last_value)::float8
-         FROM index_values v JOIN indexes i ON i.isin = v.index_isin GROUP BY i.symbol`,
+         FROM index_values v JOIN indexes i ON i.isin = v.index_isin WHERE ${VISIBLE} GROUP BY i.symbol`,
     );
     const peakOf = new Map(peaks.map(p => [p.symbol, p.peak]));
 

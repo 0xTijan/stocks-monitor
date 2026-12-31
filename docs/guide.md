@@ -28,7 +28,7 @@ Every logo is a company. Its place shows how it is doing, by the order you choos
 - Low volatility uses `BBWP(13, 252)`, from 0 to 100. The quietest companies are on the right, and first in the list.
 - Companies outside the chosen list fade. After a screen, only the matches stay in color.
 - A few extreme values wait at the edge of the line. Point at a logo for its exact value.
-- `SBITOP` and `CBX` mark how the two main indexes are doing.
+- The small marks below the line show how the main indexes are doing.
 
 ## The chart
 In the Market layout, every underlined word of the sentence opens a menu. In the Classic layout the same choices are in the toolbar.
@@ -36,7 +36,7 @@ In the Market layout, every underlined word of the sentence opens a menu. In the
 - Hollow candles rise, solid candles fall. Their colors depend on the theme.
 - Drag the window in the strip below the chart to move through the years. Drag its edges to zoom.
 - **Compare** draws the companies as lines, with the change in percent since the first visible day. Your indicators and chart style are hidden meanwhile, and return when you remove the comparison.
-- For a ratio, search for two symbols with a slash: `SBITOP / CBX`.
+- For a ratio, search for two symbols with a slash: `KRKG / SBITOP`.
 - **Draw** has lines, rectangles, Fibonacci levels, text and a measuring tool. Drawings are saved per symbol.
 
 ## Lists and saved charts

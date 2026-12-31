@@ -2,7 +2,7 @@
 
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
-import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, saveUserData } from "@/lib/api";
+import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveUserData } from "@/lib/api";
 import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate } from "@/lib/evaluator";
@@ -29,7 +29,7 @@ import Toolbar, { RangeButtons } from "./Toolbar";
 import { ThemeContext } from "./theme-context";
 import Credit from "./Credit";
 import { Button, Dialog, Icon, IconButton, IconName } from "./ui";
-import Watchlist, { listName, listSymbols, MATCHES, WatchlistData } from "./Watchlist";
+import Watchlist, { listName, listSymbols, MATCHES, COUNTRY_LISTS, WatchlistData } from "./Watchlist";
 
 /** Everything a layout remembers */
 interface Workspace {
@@ -78,6 +78,10 @@ const TABS: { tab: Tab; label: string; icon: IconName }[] = [
 type Popup =
   | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" }
   | { kind: "settings"; indicator: string };
+
+/** Are all companies of a chart on the website? Not so when it was saved before SHOW_ONLY was set. */
+const isKnown = ({ config }: Workspace, instruments: Instrument[]) =>
+  [...config.symbol.split("/"), ...config.compare].every((s) => instruments.some((i) => i.symbol === s.trim()));
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -184,7 +188,13 @@ export default function Terminal() {
       ]);
       setInstruments(all);
       if (!saved) setNotice("Could not reach the backend. Start the app again and reload this page.");
-      let next: Workspace = { ...START, ...(saved?.workspace as Workspace | undefined) };
+      // One country has its own last chart, so the one for both comes back later
+      const only = onlyCountry(all);
+      const own = only && (saved?.[`workspace:${only}`] as Workspace | undefined);
+      let next: Workspace = { ...START, ...(own || (saved?.workspace as Workspace | undefined)) };
+      if (only && (!isKnown(next, all) || (next.script && !own))) {
+        next = { ...next, script: null, config: { ...next.config, symbol: only === "hr" ? "CBX" : "SBITOP", compare: [] } };
+      }
       if (saved) {
         setPanels((p) => ({ ...p, ...(saved.panels as Panels | undefined) }));
         setLists((saved.watchlists as WatchlistData[] | undefined) ?? []);
@@ -271,17 +281,19 @@ export default function Terminal() {
 
   // Companies found by the last screen; they stay in color on the market line
   const [matches, setMatches] = useState<string[] | null>(null);
+  const only = useMemo(() => onlyCountry(instruments), [instruments]);
+  const activeList = only && COUNTRY_LISTS.includes(panels.watchlist) ? "all" : panels.watchlist;
   const group = useMemo(() => {
-    const id = panels.watchlist;
+    const id = activeList;
     if (id === "all" || id === "indexes" || (id === MATCHES && !matches)) return null;
     return { name: listName(id, lists, matches), symbols: new Set(listSymbols(id, lists, instruments, matches)) };
-  }, [panels.watchlist, lists, instruments, matches]);
+  }, [activeList, lists, instruments, matches]);
 
   const canSave = useRef(false);
   const save = useCallback((key: string, value: unknown) => {
     if (canSave.current) saveUserData(key, value).catch(() => setNotice("Your last change could not be saved. Is the backend running?"));
   }, []);
-  useSaveSoon("workspace", work, ready, save);
+  useSaveSoon(only ? `workspace:${only}` : "workspace", work, ready, save);
   useSaveSoon("panels", panels, ready, save);
 
   const changeLists = (next: WatchlistData[]) => { setLists(next); save("watchlists", next); };
@@ -476,7 +488,7 @@ export default function Terminal() {
 
   const layoutMenu = (
     <LayoutMenu
-      layouts={layouts}
+      layouts={only ? layouts.filter((l) => l.workspace.script || isKnown(l.workspace, instruments)) : layouts}
       current={panels.layout}
       onOpen={openLayout}
       onSave={() => { changeLayouts(layouts.map((l) => (l.id === panels.layout ? { ...l, workspace: work } : l))); setNotice("Layout saved"); }}
@@ -549,7 +561,7 @@ export default function Terminal() {
         <aside aria-label="Companies" style={{ "--width": `${sizes.companies ?? 320}px` } as CSSProperties}
           className={`min-h-0 w-full flex-col md:w-[var(--width)] md:max-w-[55vw] md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-2 ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
           <Watchlist
-            instruments={instruments} lists={lists} matches={matches} active={panels.watchlist} current={current}
+            instruments={instruments} lists={lists} matches={matches} active={activeList} current={current}
             lens={lens} values={values} stats={stats}
             onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
             onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
@@ -655,7 +667,7 @@ export default function Terminal() {
             </div>
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
               {bottomTab === "script"
-                ? <ScriptEditor value={editor} running={running} error={error} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
+                ? <ScriptEditor value={editor} only={only} running={running} error={error} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
                 : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
             </div>
           </section>

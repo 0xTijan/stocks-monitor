@@ -7,7 +7,7 @@ import { THEME_CSS, THEME_NAMES } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Stocks Monitor",
-  description: "The Ljubljana and Zagreb stock exchanges on one screen",
+  description: "Stock charts, screens and scripts on one page",
 };
 
 // Set before the first paint, so that a dark page does not flash white

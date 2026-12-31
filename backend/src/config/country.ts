@@ -1,0 +1,15 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
+const EXCHANGES: Record<string, string> = { si: 'XLJU', hr: 'XZAG' };
+
+const choice = (process.env.SHOW_ONLY ?? '').trim().toLowerCase();
+const exchange = EXCHANGES[choice];
+if (choice && !exchange) console.warn(`SHOW_ONLY=${choice} in backend/.env is not known. Use si or hr. Showing both countries.`);
+if (exchange) console.log(`Showing only ${choice === 'si' ? 'Slovenia' : 'Croatia'} (SHOW_ONLY). Prices of both countries are still saved.`);
+
+/**
+ * SQL condition for the stocks or indexes that the website may see. Only used for reading:
+ * downloads and everything in the database stay the same for both countries.
+ */
+export const VISIBLE = exchange ? `mic = '${exchange}'` : 'TRUE';

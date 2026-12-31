@@ -1,23 +1,24 @@
+import { VISIBLE } from "../config/country";
 import { pool } from "../config/db";
 
 export const fetchAllIndexes = async () => {
-    const { rows } = await pool.query('SELECT * FROM indexes ORDER BY symbol');
+    const { rows } = await pool.query(`SELECT * FROM indexes WHERE ${VISIBLE} ORDER BY symbol`);
     return rows;
 };
 
 export const fetchAllIndexIds = async () => {
-    const { rows } = await pool.query('SELECT isin FROM indexes');
+    const { rows } = await pool.query(`SELECT isin FROM indexes WHERE ${VISIBLE}`);
     return rows;
 };
 
 export const fetchIndexById = async (indexId: string) => {
-    const { rows } = await pool.query('SELECT * FROM indexes WHERE isin = $1', [indexId]);
+    const { rows } = await pool.query(`SELECT * FROM indexes WHERE isin = $1 AND ${VISIBLE}`, [indexId]);
     return rows[0];
 }
 
 export const fetchIndexPrices = async (indexId: string, from?: string, until?: string) => {
     const params: any[] = [indexId];
-    let query = `SELECT * FROM index_values WHERE index_isin = $1`;
+    let query = `SELECT * FROM index_values WHERE index_isin = $1 AND index_isin IN (SELECT isin FROM indexes WHERE ${VISIBLE})`;
 
     if (from) {
         params.push(from);
@@ -35,7 +36,7 @@ export const fetchIndexPrices = async (indexId: string, from?: string, until?: s
 
 export const fetchAllPriceHistories = async (from?: string, until?: string) => {
     const params: any[] = [];
-    let query = `SELECT * FROM index_values WHERE 1=1`;
+    let query = `SELECT * FROM index_values WHERE index_isin IN (SELECT isin FROM indexes WHERE ${VISIBLE})`;
 
     if (from) {
         params.push(from);

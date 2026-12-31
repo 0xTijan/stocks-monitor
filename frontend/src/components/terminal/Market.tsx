@@ -6,7 +6,7 @@ import { customLens, formatLens, Lens, lensColor, LENSES } from "@/lib/market";
 import Logo from "./Logo";
 import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
 
-const SIZES = [56, 48, 42, 36, 32, 28, 24, 20, 16];
+const SIZES = [48, 42, 36, 32, 28, 24, 20, 16];
 const GAP = 3;
 const MARGIN = 28;
 

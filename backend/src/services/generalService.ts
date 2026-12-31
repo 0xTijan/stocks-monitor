@@ -1,12 +1,13 @@
+import { VISIBLE } from "../config/country";
 import { pool } from "../config/db";
 import { fetchStockById, fetchStockPrices } from "./stockService";
 import { fetchIndexById, fetchIndexPrices } from "./indexService";
 
 const findSymbol = async (symbol: string): Promise<{ isin: string; type: 'stock' | 'index' }> => {
     const { rows } = await pool.query(
-        `SELECT isin, 'stock' AS type FROM stocks WHERE symbol = $1
+        `SELECT isin, 'stock' AS type FROM stocks WHERE symbol = $1 AND ${VISIBLE}
          UNION ALL
-         SELECT isin, 'index' AS type FROM indexes WHERE symbol = $1`,
+         SELECT isin, 'index' AS type FROM indexes WHERE symbol = $1 AND ${VISIBLE}`,
         [symbol]
     );
     if (rows.length === 0) throw new Error(`Symbol not found: ${symbol}`);

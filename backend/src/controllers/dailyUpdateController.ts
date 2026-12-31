@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
+import { fetchAllIndexes } from "../services/indexService";
+import { fetchAllStocks } from "../services/stockService";
 import { syncPrices } from "../services/syncPrices";
 
 export const updatePricesController = async (req: Request, res: Response) => {
-    res.json(await syncPrices());
+    const result = await syncPrices();
+    // the website hears only about what it shows
+    const visible = new Set([...await fetchAllStocks(), ...await fetchAllIndexes()].map(i => i.symbol));
+    res.json({ ...result, failed: result.failed.filter(symbol => visible.has(symbol)) });
 };
