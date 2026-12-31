@@ -78,25 +78,48 @@ const saveState = (isin: string, syncedThrough: string | null, checkedAt: number
         [isin, syncedThrough, checkedAt],
     );
 
+/** The exchanges answer 400 when they have nothing for a range */
+const isNothing = (err: unknown) => axios.isAxiosError(err) && err.response?.status === 400;
+
+/**
+ * Everything since FIRST_DATE for a stock or index without any saved prices. Asked year by year, because the
+ * exchanges can refuse a long range. Returned together, so a broken download is started again from the beginning.
+ */
+const fetchEverything = async (item: Instrument, till: string) => {
+    const all: (StockRecord | IndexRecord)[] = [];
+    for (let year = Number(FIRST_DATE.slice(0, 4)); year <= Number(till.slice(0, 4)); year++) {
+        const end = `${year}-12-31`;
+        try {
+            all.push(...await fetchExchange(item, `${year}-01-01`, end < till ? end : till));
+        } catch (err) {
+            if (!isNothing(err)) throw err; // not listed yet in that year
+        }
+    }
+    if (all.length === 0) throw new Error('the exchange sent no prices');
+    console.log(`  ${item.symbol}: downloaded ${all.length} days of prices`);
+    return all;
+};
+
 const syncOne = async (item: Instrument) => {
     const now = new Date();
     const till = toIsoDate(now);
     // Start at the last synced day itself, because it may have been saved before the market closed.
     const from = item.synced_through ?? item.newest ?? FIRST_DATE;
 
+    const fetchNew = () => (item.newest ? fetchExchange(item, from, till) : fetchEverything(item, till));
+
     try {
         if (item.kind === 'index') {
-            await saveIndexValues(pool, item.isin, await fetchExchange(item, from, till) as IndexRecord[]);
+            await saveIndexValues(pool, item.isin, await fetchNew() as IndexRecord[]);
         } else {
             const records: StockRecord[] = item.isin.startsWith('AT')
                 ? await fetchVienna(item, from, till)
-                : await fetchExchange(item, from, till);
+                : await fetchNew() as StockRecord[];
             await saveStockPrices(pool, item.isin, records);
         }
     } catch (err) {
-        // The exchanges answer 400 when they have nothing for this range. Don't ask again until
-        // the next trading day, but keep the start date so nothing can be skipped.
-        if (axios.isAxiosError(err) && err.response?.status === 400) {
+        // Nothing new: don't ask again until the next trading day, but keep the start date so nothing can be skipped.
+        if (isNothing(err)) {
             await saveState(item.isin, item.synced_through ?? item.newest, now.getTime());
             return;
         }
@@ -120,7 +143,7 @@ const loadInstruments = async (): Promise<Instrument[]> => {
 const runSync = async (): Promise<SyncResult> => {
     const all = await loadInstruments();
     const now = new Date();
-    const queue = all.filter(i => needsCheck(i.checked_at ?? 0, now));
+    const queue = all.filter(i => !i.newest || needsCheck(i.checked_at ?? 0, now));
     const result: SyncResult = { updated: 0, upToDate: all.length - queue.length, failed: [] };
 
     if (queue.length === 0) {
