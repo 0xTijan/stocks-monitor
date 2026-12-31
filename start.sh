@@ -21,6 +21,18 @@ if port_open 3000 && port_open 3001; then
     exit 0
 fi
 
+# Get the latest version. Without internet, or with changes that can't be combined, start the current one.
+if [ -z "$SM_UPDATED" ] && command -v git >/dev/null && git rev-parse '@{upstream}' >/dev/null 2>&1; then
+    echo "Checking for updates..."
+    before=$(git rev-parse HEAD)
+    git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15 pull --ff-only --quiet \
+        || echo "Could not update (see the message above). Starting the version you have."
+    if [ "$(git rev-parse HEAD)" != "$before" ]; then
+        echo "Updated to: $(git log -1 --format=%s)"
+        SM_UPDATED=1 exec ./start.sh  # this script may have changed too
+    fi
+fi
+
 # On a Mac, start PostgreSQL if it is installed but not running
 if ! port_open "$DB_PORT" && [ "$(uname)" = "Darwin" ]; then
     echo "Starting PostgreSQL..."

@@ -14,7 +14,9 @@ The website opens at http://localhost:3000. The first start creates the `stocks_
 saved price history. Every start then downloads only the prices that are missing, and skips that
 if you already have the latest ones. While the app stays open it checks again every hour. Without internet it works with the saved data.
 
-To update, close the app, run `git pull` and start it again. New packages are installed by themselves.
+`start.command` and `start.sh` first get the latest version with `git pull`, and new packages are installed by themselves.
+To update, close the app and start it again. If the update fails, for example without internet, the version you have starts.
+With `npm start` you run `git pull` yourself.
 
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
