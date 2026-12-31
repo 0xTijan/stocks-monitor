@@ -11,13 +11,13 @@ export const getAllIndexIds = async (req: Request, res: Response) => {
     res.json(ids);
 };
 
-export const getIndexById = async (req: Request, res: Response) => {
+export const getIndexById = async (req: Request<{ indexId: string }>, res: Response) => {
     const { indexId } = req.params;
     const index = await fetchIndexById(indexId);
     res.json(index);
 };
 
-export const getIndexPriceHistory = async (req: Request, res: Response) => {
+export const getIndexPriceHistory = async (req: Request<{ indexId: string }>, res: Response) => {
     const { indexId } = req.params;
     const { from, until } = req.query;
     const prices = await fetchIndexPrices(indexId, from as string, until as string);

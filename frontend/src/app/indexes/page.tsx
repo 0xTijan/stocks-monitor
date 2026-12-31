@@ -1,9 +1,10 @@
 import IndexesTable from "@/components/table/IndexesTable";
 import { Stock } from "@/types/types";
+import { API_URL } from '@/config/api';
 import Link from "next/link";
 
 export default async function Page() {
-    const res = await fetch("https://monitor-api.tijan.dev/api/indexes/", {
+    const res = await fetch(`${API_URL}/api/indexes/`, {
         cache: "no-store",
     });
 

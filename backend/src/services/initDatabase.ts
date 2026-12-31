@@ -1,0 +1,129 @@
+import fs from 'fs/promises';
+import path from 'path';
+import { Client, escapeIdentifier } from 'pg';
+import type { PoolClient } from 'pg';
+import { DB_NAME, DB_SERVER, pool } from '../config/db';
+import { saveIndexValues, saveStockPrices } from './priceStore';
+
+const ROOT = path.resolve(__dirname, '../../..');
+const SCRIPTS = path.join(ROOT, 'scripts');
+
+const readJson = async (...parts: string[]) =>
+    JSON.parse(await fs.readFile(path.join(SCRIPTS, ...parts), 'utf-8'));
+
+const jsonFiles = async (dir: string) =>
+    (await fs.readdir(path.join(SCRIPTS, dir))).filter(f => f.endsWith('.json'));
+
+const createDatabase = async () => {
+    const client = new Client({ ...DB_SERVER, database: 'postgres' });
+    await client.connect();
+    try {
+        const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [DB_NAME]);
+        if (!rowCount) {
+            console.log(`Creating database ${DB_NAME}`);
+            await client.query(`CREATE DATABASE ${escapeIdentifier(DB_NAME)}`);
+        }
+    } finally {
+        await client.end();
+    }
+};
+
+const createTables = async () => {
+    await pool.query(await fs.readFile(path.join(ROOT, 'sql', 'schema.sql'), 'utf-8'));
+};
+
+const existingIsins = async (table: 'stocks' | 'indexes') => {
+    const { rows } = await pool.query(`SELECT isin FROM ${table}`);
+    return new Set(rows.map(r => r.isin as string));
+};
+
+/** Runs `work` in a transaction, so an interrupted import is simply redone on the next start. */
+const inTransaction = async (work: (client: PoolClient) => Promise<void>) => {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        await work(client);
+        await client.query('COMMIT');
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
+};
+
+const insert = (client: PoolClient, table: string, row: Record<string, unknown>) => {
+    const columns = Object.keys(row);
+    return client.query(
+        `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`,
+        Object.values(row),
+    );
+};
+
+const newestDate = (history: { date: string }[]) =>
+    history.reduce<string | null>((max, r) => (max === null || r.date > max ? r.date : max), null);
+
+const markSeeded = (client: PoolClient, isin: string, history: { date: string }[]) =>
+    client.query(
+        'INSERT INTO sync_state (isin, synced_through) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [isin, newestDate(history)],
+    );
+
+const seedStocks = async () => {
+    const existing = await existingIsins('stocks');
+    for (const file of await jsonFiles('data_stocks')) {
+        const { isin, mic, symbol, history } = await readJson('data_stocks', file);
+        if (existing.has(isin)) continue;
+        const meta = await readJson('metadata_stocks', file);
+
+        console.log(`Importing ${symbol} (${history.length} prices)`);
+        await inTransaction(async client => {
+            await insert(client, 'stocks', {
+                isin, mic, symbol,
+                name: meta.name,
+                nace: meta.nace,
+                sector_id: meta.sectorId,
+                sector_name: meta.sectorName,
+                first_trading_date: meta.firstDay,
+                quantity: meta.quantity,
+                description: meta.description,
+                logo_url: meta.logo,
+                website_url: meta.url,
+                web_id: meta.webId,
+            });
+            await saveStockPrices(client, isin, history);
+            await markSeeded(client, isin, history);
+        });
+    }
+};
+
+const seedIndexes = async () => {
+    const existing = await existingIsins('indexes');
+    const stocks = await existingIsins('stocks');
+    for (const file of await jsonFiles('data_indexes')) {
+        const { isin, mic, symbol, name = null, history } = await readJson('data_indexes', file);
+        if (existing.has(isin)) continue;
+        const { composition } = await readJson('metadata_indexes', file);
+
+        console.log(`Importing ${symbol} (${history.length} values)`);
+        await inTransaction(async client => {
+            await insert(client, 'indexes', { isin, mic, symbol, name });
+            const members = composition
+                .filter((m: any) => stocks.has(m.isin))
+                .map((m: any) => [isin, m.isin, parseFloat(m.weight)]);
+            for (const [index_isin, stock_isin, weight] of members) {
+                await insert(client, 'index_members', { index_isin, stock_isin, weight });
+            }
+            await saveIndexValues(client, isin, history);
+            await markSeeded(client, isin, history);
+        });
+    }
+};
+
+/** Creates the database if needed and imports any stock/index from /scripts that is not in it yet. */
+export const initDatabase = async () => {
+    await createDatabase();
+    await createTables();
+    await seedStocks();
+    await seedIndexes();
+};

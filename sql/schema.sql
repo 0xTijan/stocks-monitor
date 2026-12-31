@@ -1,5 +1,5 @@
 -- Table: stocks
-CREATE TABLE stocks (
+CREATE TABLE IF NOT EXISTS stocks (
     isin CHAR(12) PRIMARY KEY,
     mic VARCHAR(10) NOT NULL,
     symbol VARCHAR(10) NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE stocks (
 -- add stock financial data table (revenue, equity, assests, net profit, net liability, ROE, liability/equity, p/e, p/b, p/s, gross dividend, dividend yield, )
 
 -- Table: indexes
-CREATE TABLE indexes (
+CREATE TABLE IF NOT EXISTS indexes (
     isin CHAR(12) PRIMARY KEY,
     mic VARCHAR(10) NOT NULL,
     symbol VARCHAR(10) NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE indexes (
 );
 
 -- Table: index_members
-CREATE TABLE index_members (
+CREATE TABLE IF NOT EXISTS index_members (
     index_isin CHAR(12) NOT NULL,
     stock_isin CHAR(12) NOT NULL,
     weight NUMERIC(6, 4),  -- e.g., 12.3456%, can go up to 9999.9999 if needed
@@ -42,7 +42,7 @@ CREATE TABLE index_members (
 );
 
 -- Table: daily_prices
-CREATE TABLE daily_prices (
+CREATE TABLE IF NOT EXISTS daily_prices (
     id SERIAL PRIMARY KEY,
     stock_isin CHAR(12) REFERENCES stocks(isin) ON DELETE CASCADE,
     date DATE NOT NULL,
@@ -62,7 +62,7 @@ CREATE TABLE daily_prices (
 );
 
 -- Table: index_values
-CREATE TABLE index_values (
+CREATE TABLE IF NOT EXISTS index_values (
     id SERIAL PRIMARY KEY,
     index_isin CHAR(12) REFERENCES indexes(isin) ON DELETE CASCADE,
     date DATE NOT NULL,
@@ -73,4 +73,12 @@ CREATE TABLE index_values (
     change_prev_close_percentage NUMERIC(6, 2),
     turnover NUMERIC(20, 2),
     CONSTRAINT unique_index_date UNIQUE (index_isin, date)
+);
+
+
+-- Table: sync_state (what the backend has already downloaded, so it is not fetched again)
+CREATE TABLE IF NOT EXISTS sync_state (
+    isin CHAR(12) PRIMARY KEY,
+    synced_through DATE,                  -- prices up to this day were downloaded (this day may be partial)
+    checked_at BIGINT NOT NULL DEFAULT 0  -- time of the last check, unix ms
 );

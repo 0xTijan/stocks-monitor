@@ -11,13 +11,13 @@ export const getAllStockIds = async (req: Request, res: Response) => {
     res.json(ids);
 };
 
-export const getStockById = async (req: Request, res: Response) => {
+export const getStockById = async (req: Request<{ stockId: string }>, res: Response) => {
     const { stockId } = req.params;
     const stock = await fetchStockById(stockId);
     res.json(stock);
 }
 
-export const getStockPriceHistory = async (req: Request, res: Response) => {
+export const getStockPriceHistory = async (req: Request<{ stockId: string }>, res: Response) => {
     const { stockId } = req.params;
     const { from, until } = req.query;
     const prices = await fetchStockPrices(stockId, from as string, until as string);

@@ -1,5 +1,3 @@
-require('dotenv').config();
-
 exports.STOCK_IDS = [
     // 1. market - si
     "SI0031103805", "SI0031102120", "SI0031101346", "SI0021117344",
@@ -76,10 +74,3 @@ exports.INDEX_IDS = [
     "SI0026109882", "SI0028409892", "HRZB00ICBEX6", "HRZB00ICBTR6",
     "HRZB00ICBE11", "HRZB00ICB103", "HRZB00ICBPR4", "HRZB00IADPR4",
 ];
-
-exports.DB_OPTIONS = {
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-};

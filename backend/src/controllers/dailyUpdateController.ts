@@ -1,9 +1,6 @@
 import { Request, Response } from 'express';
-import { updatePrices } from "../services/dailyUpdatePrices";
-import { updatePricesAt } from "../services/dailyUpdatePricesWien";
+import { syncPrices } from "../services/syncPrices";
 
 export const updatePricesController = async (req: Request, res: Response) => {
-    await updatePrices();
-    await updatePricesAt();
-    res.status(200);
+    res.json(await syncPrices());
 };

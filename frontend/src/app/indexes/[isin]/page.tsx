@@ -1,6 +1,7 @@
 import { Data } from '@/components/chart/Chart';
 import ClientOnlyCandlestickChart from '@/components/chart/ClientChart';
 import { Index, IndexValue } from '@/types/types';
+import { API_URL } from '@/config/api';
 import Link from 'next/link';
 
 
@@ -8,9 +9,9 @@ export default async function IndexDetailedPage({ params }: { params: Promise<{ 
     const { isin } = await params;
 
     const [indexRes, priceRes, watchlistRes] = await Promise.all([
-        fetch(`https://monitor-api.tijan.dev/api/indexes/${isin}`, { cache: 'no-store' }),
-        fetch(`https://monitor-api.tijan.dev/api/indexes/${isin}/prices`, { cache: 'no-store' }),
-        fetch(`https://monitor-api.tijan.dev/api/indexes/`, { cache: 'no-store' }),
+        fetch(`${API_URL}/api/indexes/${isin}`, { cache: 'no-store' }),
+        fetch(`${API_URL}/api/indexes/${isin}/prices`, { cache: 'no-store' }),
+        fetch(`${API_URL}/api/indexes/`, { cache: 'no-store' }),
     ]);
 
     const index: Index = await indexRes.json();

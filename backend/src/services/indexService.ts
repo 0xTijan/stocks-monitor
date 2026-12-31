@@ -1,63 +1,53 @@
-import { getConnection } from "../config/db";
+import { pool } from "../config/db";
 
 export const fetchAllIndexes = async () => {
-    const connection = await getConnection();
-    const [rows] = await connection.query('SELECT * FROM indexes');
-    await connection.end();
+    const { rows } = await pool.query('SELECT * FROM indexes ORDER BY symbol');
     return rows;
 };
 
 export const fetchAllIndexIds = async () => {
-    const connection = await getConnection();
-    const [rows] = await connection.query('SELECT isin FROM indexes');
-    await connection.end();
+    const { rows } = await pool.query('SELECT isin FROM indexes');
     return rows;
 };
 
 export const fetchIndexById = async (indexId: string) => {
-    const connection = await getConnection();
-    const [rows]: any = await connection.query('SELECT * FROM indexes WHERE isin = ?', [indexId]);
-    await connection.end();
+    const { rows } = await pool.query('SELECT * FROM indexes WHERE isin = $1', [indexId]);
     return rows[0];
 }
 
 export const fetchIndexPrices = async (indexId: string, from?: string, until?: string) => {
-    const connection = await getConnection();
     const params: any[] = [indexId];
-    let query = `SELECT * FROM index_values WHERE index_isin = ?`;
+    let query = `SELECT * FROM index_values WHERE index_isin = $1`;
 
     if (from) {
-        query += ' AND date >= ?';
         params.push(from);
+        query += ` AND date >= $${params.length}`;
     }
     if (until) {
-        query += ' AND date <= ?';
         params.push(until);
+        query += ` AND date <= $${params.length}`;
     }
 
     query += ' ORDER BY date ASC';
-    const [rows] = await connection.query(query, params);
-    await connection.end();
+    const { rows } = await pool.query(query, params);
     return rows;
 };
 
 export const fetchAllPriceHistories = async (from?: string, until?: string) => {
-    const connection = await getConnection();
     const params: any[] = [];
     let query = `SELECT * FROM index_values WHERE 1=1`;
 
     if (from) {
-        query += ' AND date >= ?';
         params.push(from);
+        query += ` AND date >= $${params.length}`;
     }
     if (until) {
-        query += ' AND date <= ?';
         params.push(until);
+        query += ` AND date <= $${params.length}`;
     }
 
     query += ' ORDER BY index_isin, date ASC';
-    const [rows] = await connection.query(query, params);
-    await connection.end();
+    const { rows } = await pool.query(query, params);
 
     // Group rows by index_isin
     const grouped: Record<string, any[]> = {};

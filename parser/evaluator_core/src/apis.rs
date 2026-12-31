@@ -25,8 +25,9 @@ pub struct IndexResponse {
 
 
 // WASM IMPLEMENTATION
+// URLs are relative: the frontend forwards /api/* to the local backend (see next.config.ts)
 pub async fn fetch_api_data_async(symbol: &str, from: &str, to: &str) -> Result<ApiResponse, Box<dyn Error>> {
-    let url = format!("https://monitor-api.tijan.dev/api/general/{}?from={}&to={}", symbol, from, to);
+    let url = format!("/api/general/{}?from={}&until={}", symbol, from, to);
 
     let text = Request::get(&url)
         .send()
@@ -43,7 +44,7 @@ pub async fn fetch_api_data_async(symbol: &str, from: &str, to: &str) -> Result<
 }
 
 pub async fn fetch_all_stocks() -> Result<Vec<Stock>, Box<dyn Error>> {
-    let url = "https://monitor-api.tijan.dev/api/stocks";
+    let url = "/api/stocks";
 
     let text = Request::get(url)
         .send()
@@ -60,7 +61,7 @@ pub async fn fetch_all_stocks() -> Result<Vec<Stock>, Box<dyn Error>> {
 }
 
 pub async fn fetch_all_indexes() -> Result<Vec<Index>, Box<dyn Error>> {
-    let url = "https://monitor-api.tijan.dev/api/indexes";
+    let url = "/api/indexes";
 
     let text = Request::get(url)
         .send()
@@ -77,7 +78,7 @@ pub async fn fetch_all_indexes() -> Result<Vec<Index>, Box<dyn Error>> {
 }
 
 pub async fn fetch_all_indexes_prices(from: &str, to: &str) -> Result<HashMap<String, Vec<IndexValue>>, Box<dyn Error>> {
-    let url = format!("https://monitor-api.tijan.dev/api/indexes/prices?from={}&to={}", from, to);
+    let url = format!("/api/indexes/prices?from={}&until={}", from, to);
 
     let text = Request::get(&url)
         .send()
@@ -94,7 +95,7 @@ pub async fn fetch_all_indexes_prices(from: &str, to: &str) -> Result<HashMap<St
 }
 
 pub async fn fetch_all_stocks_prices(from: &str, to: &str) -> Result<HashMap<String, Vec<DailyPrice>>, Box<dyn Error>> {
-    let url = format!("https://monitor-api.tijan.dev/api/stocks/prices?from={}&to={}", from, to);
+    let url = format!("/api/stocks/prices?from={}&until={}", from, to);
 
     let text = Request::get(&url)
         .send()
@@ -114,7 +115,7 @@ pub async fn fetch_all_stocks_prices(from: &str, to: &str) -> Result<HashMap<Str
 /*
 // NATIVE IMPLEMENTATION
 pub async fn fetch_api_data_async(symbol: &str, from: &str, to: &str) -> Result<ApiResponse, Box<dyn Error>> {
-    let url = format!("https://monitor-api.tijan.dev/api/general/{}?from={}&to={}", symbol, from, to);
+    let url = format!("/api/general/{}?from={}&until={}", symbol, from, to);
 
     let text = Request::get(&url)
         .send()
@@ -131,7 +132,7 @@ pub async fn fetch_api_data_async(symbol: &str, from: &str, to: &str) -> Result<
 }
 
 pub async fn fetch_all_stocks() -> Result<Vec<Stock>, Box<dyn Error>> {
-    let url = "https://monitor-api.tijan.dev/api/stocks";
+    let url = "/api/stocks";
 
     let text = Request::get(url)
         .send()
@@ -148,7 +149,7 @@ pub async fn fetch_all_stocks() -> Result<Vec<Stock>, Box<dyn Error>> {
 }
 
 pub async fn fetch_all_indexes() -> Result<Vec<Index>, Box<dyn Error>> {
-    let url = "https://monitor-api.tijan.dev/api/indexes";
+    let url = "/api/indexes";
 
     let text = Request::get(url)
         .send()
