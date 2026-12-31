@@ -109,7 +109,7 @@ export default function Market({ instruments, lens, values, loading, group, owne
   return (
     <section aria-label={t("Market")} className={`surface shrink-0 flex-col ${open ? "h-[var(--height,13rem)] max-h-[60dvh] max-md:h-[var(--height,16rem)]" : ""} ${className}`}
       style={height === undefined ? undefined : { "--height": `${height}px` } as CSSProperties}>
-      <div className="flex h-12 shrink-0 items-center gap-1 px-3">
+      <div className="flex h-12 shrink-0 items-center gap-1 px-3 max-md:h-11 max-md:px-2">
         <Brand className="mr-4 max-w-56 shrink-0 max-md:hidden" />
         <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
           <span className="mr-1.5 hidden shrink-0 text-muted sm:block">{t("The market by")}</span>

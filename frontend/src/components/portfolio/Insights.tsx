@@ -11,7 +11,7 @@ import Pie, { share, Slice } from "./Pie";
 
 export function Section({ title, about, actions, className = "", children }: { title: string; about?: ReactNode; actions?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className={`surface min-w-0 rounded-2xl bg-panel p-4 md:p-5 ${className}`}>
+    <section aria-label={title} className={`surface min-w-0 rounded-2xl bg-panel p-3 md:p-5 ${className}`}>
       <div className="head mb-3 flex flex-wrap items-center justify-between gap-2">
         <div><h2 className="font-display text-lg font-semibold">{title}</h2>{about && <p className="text-xs text-muted">{about}</p>}</div>
         {actions}

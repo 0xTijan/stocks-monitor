@@ -75,7 +75,7 @@ export default function Sentence(props: {
             {!isRatio && <Logo symbol={config.symbol} size={26} />}<Word truncate>{props.name}</Word>
           </button>
         )}
-      <div className="swipe order-last flex w-full gap-x-2 text-base *:shrink-0 max-md:-mx-3 max-md:w-[calc(100%+1.5rem)] max-md:items-center max-md:overflow-x-auto max-md:px-3 max-md:py-0.5 md:contents md:text-xl">
+      <div className="swipe order-last flex w-full gap-x-2 text-base *:shrink-0 max-md:-mx-2 max-md:w-[calc(100%+1rem)] max-md:items-center max-md:overflow-x-auto max-md:px-2 max-md:py-0.5 md:contents md:text-xl">
       {getLanguage() === "en" && <Filler>as</Filler>}
       <Menu label={t("Timeframe")} plain button={<Word>{EVERY[props.timeframe] ? t(EVERY[props.timeframe]) : props.timeframe}</Word>}>
         {(close) => TIMEFRAMES.map((x, i) => (

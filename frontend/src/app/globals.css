@@ -99,7 +99,7 @@ button:disabled {
     var(--solid-page);
   padding: 0.625rem;
 
-  @media (width < 48rem) { padding: 0.5rem; }
+  @media (width < 48rem) { padding: 0.25rem; }
 
   .surface {
     border: 0;
@@ -112,6 +112,7 @@ button:disabled {
   /* a folded market has no separator to keep the distance */
   .surface[aria-label="Market"]:not(:has(+ .gap)), & > div:has(+ nav) { margin-bottom: 0.625rem; }
   @media (width >= 48rem) { & > div:has(+ nav) { margin-bottom: 0; } }
+  @media (width < 48rem) { .surface[aria-label="Market"]:not(:has(+ .gap)), & > div:has(+ nav) { margin-bottom: 0.375rem; } }
   nav.surface { height: 3.75rem; border-radius: 2rem; padding-inline: 0.5rem; }
 
   /* Separators become the space between the bubbles */

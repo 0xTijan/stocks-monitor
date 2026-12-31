@@ -100,7 +100,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
 
   return (
     <div className="surface flex min-h-0 flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center justify-between px-3">
+      <div className="flex h-12 shrink-0 items-center justify-between px-3 max-md:h-11 max-md:px-2">
         <Menu label={t("Choose a list")} plain button={<span className="flex items-center gap-1 word border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
           {(close) => (
             <>
@@ -127,7 +127,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
       </div>
 
       {naming && (
-        <form className="flex gap-1.5 px-3 pb-2" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
+        <form className="flex gap-1.5 px-3 pb-2 max-md:px-2" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
           <input autoFocus className={inputClass} placeholder={t("List name")} aria-label={t("List name")} value={naming.name} maxLength={40}
             onChange={(e) => setNaming({ ...naming, name: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setNaming(null)} />
           <IconButton icon="check" label={t("Save name")} type="submit" disabled={!naming.name.trim()} />
@@ -135,7 +135,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
         </form>
       )}
       {deleting && own && (
-        <div className="flex items-center gap-1 px-3 pb-2 text-sm">
+        <div className="flex items-center gap-1 px-3 pb-2 max-md:px-2 text-sm">
           <span className="flex-1">{t("Delete {name}", { name: own.name })}?</span>
           <button type="button" className="h-9 rounded px-3 font-semibold text-down hover:bg-raised"
             onClick={() => { onLists(lists.filter((l) => l.id !== own.id)); onActive("all"); setDeleting(false); }}>{t("Delete")}</button>
@@ -143,7 +143,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
         </div>
       )}
 
-      <div className="px-3 pb-2">
+      <div className="px-3 pb-2 max-md:px-2">
         <input className={inputClass} placeholder={t("Filter this list")} aria-label={t("Filter this list")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <div className="@container min-h-0 flex-1 overflow-y-auto px-1.5">

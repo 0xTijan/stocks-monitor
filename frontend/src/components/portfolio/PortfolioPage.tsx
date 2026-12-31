@@ -238,19 +238,19 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
           </div>
         </section>
 
-        <div className="cells grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="cells grid gap-3 max-md:gap-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {full ? <div className="surface min-h-112 rounded-2xl bg-panel" /> : chart}
           <Allocation track={all} companies={data.companies} nameOf={nameOf} money={money} theme={theme} />
         </div>
 
         <Section title={t("Holdings")}><Holdings track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onAdd={add} /></Section>
 
-        <div className="cells grid gap-3 lg:grid-cols-2">
+        <div className="cells grid gap-3 max-md:gap-2 lg:grid-cols-2">
           <Contributions track={all} start={start} period={t(PERIOD_NAMES[view.period])} nameOf={nameOf} money={money} />
           <Risk dates={dates} percent={own} index={index && indexId ? { name: t(INDEX_NAMES[indexId]), percent: index } : null} yearly={yearlyReturn(all, start)} period={t(PERIOD_NAMES[view.period])} />
         </div>
         <Months dates={all.dates} percent={always} />
-        <div className="cells grid items-start gap-3 lg:grid-cols-2">
+        <div className="cells grid items-start gap-3 max-md:gap-2 lg:grid-cols-2">
           <Dividends entries={entries} value={worth} nameOf={nameOf} money={money} />
           <Section title={t("Sold companies")} about={t("You no longer own these")}>
             {closed.length === 0 ? <p className="text-sm text-muted">{t("Nothing sold completely yet.")}</p> : (
@@ -268,7 +268,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="bar flex h-12 shrink-0 items-center gap-1 px-3">
+      <header className="bar flex h-12 shrink-0 items-center gap-1 px-3 max-md:h-11 max-md:px-2">
         <Brand className="mr-4 max-w-56 shrink-0 max-md:hidden" />
         <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
           {data && data.portfolios.length > 0 ? (
@@ -294,7 +294,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
         <Button className="max-md:hidden" onClick={onCharts}><Icon name="chart" />{t("Charts")}</Button>
         {actions}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 cells-scroll"><div className="cells mx-auto flex max-w-[100rem] flex-col gap-3">{content}</div></div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 max-md:px-1.5 max-md:pb-2 cells-scroll"><div className="cells mx-auto flex max-w-[100rem] flex-col gap-3 max-md:gap-2">{content}</div></div>
 
       {editing && (
         <Dialog title={editing === "new" ? t("New portfolio") : t("Change portfolio")} onClose={() => setEditing(null)}>

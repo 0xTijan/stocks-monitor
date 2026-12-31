@@ -648,7 +648,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
         <div className={`sheet min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic ? "" : "md:rounded-tl-3xl"} ${tab === "market" ? "hidden md:flex" : "flex"}`}>
           <section aria-label={t("Chart")} className={`surface min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
-            {!isClassic && <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-3 max-md:flex-wrap max-md:items-center max-md:gap-x-1 max-md:gap-y-1 max-md:pt-2 md:px-5">
+            {!isClassic && <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-3 max-md:flex-wrap max-md:items-center max-md:gap-x-1 max-md:gap-y-0.5 max-md:px-2 max-md:pb-1 max-md:pt-1 md:px-5">
               <Sentence
                 config={config} isScript={!!script} name={instrument?.name ?? config.symbol} timeframe={timeframe} style={work.style}
                 log={work.log} canLog={!model?.percent} range={work.range} zoom={zoom} hidden={hidden} theme={theme}
