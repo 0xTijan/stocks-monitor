@@ -47,7 +47,7 @@ type Layout = NamedLayout & { workspace: Workspace };
 type Sizes = Partial<Record<"market" | "companies" | "card" | "bottom" | "strip" | "help" | "tools", number>>;
 const BOTTOM = 280;
 
-interface Panels { page: PageLayout; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null }
+interface Panels { page: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null }
 
 const START: Workspace = {
   config: {
@@ -93,7 +93,7 @@ function useSaveSoon(key: string, value: unknown, ready: boolean, save: (key: st
 export default function Terminal() {
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null });
+  const [panels, setPanels] = useState<Panels>({ page: "market", glass: false, market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null });
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -150,6 +150,7 @@ export default function Terminal() {
     setThemeChoice(choice);
   };
   const isClassic = panels.page === "classic";
+  const glass = panels.glass && !isClassic; // see globals.css
 
   // ---- loading and saving
   const reloadInstruments = useCallback(
@@ -504,7 +505,7 @@ export default function Terminal() {
   return (
     <Logos.Provider value={logos}>
     <ThemeContext.Provider value={theme}>
-    <main className="flex h-dvh flex-col overflow-hidden bg-page text-ink">
+    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""}`}>
       {isClassic ? (
         <Toolbar
           className={tab === "chart" ? "flex" : "hidden md:flex"}
@@ -538,7 +539,7 @@ export default function Terminal() {
           </>
         )}
       />}
-      {!isClassic && (panels.market || tab === "market") && <Splitter label="Height of the market" direction="y" target="before" min={120} minOther={bottomSize + 260} quiet
+      {!isClassic && (panels.market || tab === "market") && <Splitter label="Height of the market" direction="y" target="before" min={120} minOther={bottomSize + 260} quiet gap
         className={tab === "market" ? "" : "max-md:hidden"} onResize={(size) => setSize("market", size)} onReset={() => setSize("market", undefined)} />}
 
       <div className="flex min-h-0 flex-1">
@@ -553,15 +554,15 @@ export default function Terminal() {
             onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
             onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
           />
-          {instrument && <Splitter label="Height of the company details" direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
+          {instrument && <Splitter label="Height of the company details" gap direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
             onResize={(size) => setSize("card", size)} onReset={() => setSize("card", undefined)} />}
-          {instrument && <div style={{ height: sizes.card }} className={`flex shrink-0 flex-col max-md:hidden ${sizes.card ? "max-h-[80%]" : "max-h-[48%]"}`}>{card}</div>}
+          {instrument && <div style={{ height: sizes.card }} className={`surface flex shrink-0 flex-col max-md:hidden ${sizes.card ? "max-h-[80%]" : "max-h-[48%]"}`}>{card}</div>}
         </aside>
-        {(!isClassic || panels.sidebar) && <Splitter label="Width of the companies" direction="x" target="before" reversed={isClassic} min={200} minOther={360} quiet={!isClassic}
+        {(!isClassic || panels.sidebar) && <Splitter label="Width of the companies" direction="x" target="before" reversed={isClassic} min={200} minOther={360} quiet={!isClassic} gap
           className={`max-md:hidden ${isClassic ? "md:order-1" : ""}`} onResize={(size) => setSize("companies", size)} onReset={() => setSize("companies", undefined)} />}
 
-        <div className={`min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic ? "" : "md:rounded-tl-3xl"} ${tab === "market" ? "hidden md:flex" : "flex"}`}>
-          <section aria-label="Chart" className={`min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
+        <div className={`sheet min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic ? "" : "md:rounded-tl-3xl"} ${tab === "market" ? "hidden md:flex" : "flex"}`}>
+          <section aria-label="Chart" className={`surface min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
             {!isClassic && <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-3 md:px-5">
               <Sentence
                 config={config} isScript={!!script} name={instrument?.name ?? config.symbol} timeframe={timeframe} style={work.style}
@@ -589,6 +590,7 @@ export default function Terminal() {
                 <PriceChart
                   model={model}
                   theme={theme}
+                  glass={glass}
                   style={model.percent ? "line" : work.style}
                   log={work.log}
                   hidden={hidden}
@@ -634,10 +636,10 @@ export default function Terminal() {
           </section>
 
           {/* Script and results */}
-          <Splitter label="Height of the script and results" direction="y" target="after" min={40} minOther={200} className="max-md:hidden"
+          <Splitter label="Height of the script and results" gap direction="y" target="after" min={40} minOther={200} className="max-md:hidden"
             onResize={resizeBottom} onReset={() => setSize("bottom", undefined)} />
           <section aria-label="Script and results" style={{ "--height": `${bottomSize}px` } as CSSProperties}
-            className={`shrink-0 flex-col max-md:min-h-0 max-md:flex-1 md:h-[var(--height)] md:max-h-[75%] ${tab === "chart" ? "hidden md:flex" : "flex"}`}>
+            className={`surface shrink-0 flex-col max-md:min-h-0 max-md:flex-1 md:h-[var(--height)] md:max-h-[75%] ${tab === "chart" ? "hidden md:flex" : "flex"}`}>
             <div className="hidden h-10 shrink-0 items-center gap-1 px-3 md:flex">
               {(["script", "results"] as const).map((t) => (
                 <button key={t} type="button" aria-pressed={panels.bottom && bottomTab === t} onClick={() => showPanel(t)}
@@ -661,7 +663,7 @@ export default function Terminal() {
       </div>
 
       {/* Phone navigation */}
-      <nav className="flex h-14 shrink-0 border-t border-line bg-page md:hidden">
+      <nav className="surface flex h-14 shrink-0 border-t border-line bg-page md:hidden">
         {TABS.map((t) => (
           <button key={t.tab} type="button" aria-current={tab === t.tab ? "page" : undefined} onClick={() => setTab(t.tab)}
             className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${tab === t.tab ? "font-semibold text-accent" : "text-muted"}`}>
@@ -672,7 +674,7 @@ export default function Terminal() {
 
       {popup?.kind === "symbol" && <SymbolSearch title="Change symbol" instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings layout={panels.page} theme={themeChoice} onTheme={chooseTheme}
+        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} theme={themeChoice} onTheme={chooseTheme}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, page })); setDrawing(false); setTool("cursor"); }} />

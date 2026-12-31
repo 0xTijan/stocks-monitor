@@ -11,6 +11,8 @@ export interface Stat {
   /** Highest and lowest close of the past year */
   high: number;
   low: number;
+  /** Highest close of all saved prices */
+  peak: number;
   /** Closes of the past year, thinned out */
   spark: number[];
 }
@@ -23,6 +25,10 @@ export interface Lens {
   unit: "percent" | "number";
   /** Value that separates good from bad */
   middle?: number;
+  /** Low values are the interesting ones: they come first, and go to the right of the line */
+  lowFirst?: boolean;
+  /** What the left and right end of the line mean */
+  ends?: [string, string];
   /** Where the value comes from: a script expression, or the statistics */
   script?: string;
   value?: (i: Instrument, s: Stat | undefined) => number | null | undefined;
@@ -38,6 +44,8 @@ export const LENSES: Lens[] = [
   period("ytd", "change this year"),
   period("year", "change in a year"),
   { id: "high", name: "distance from the year’s high", unit: "percent", value: (_, s) => s && (s.last / s.high - 1) * 100 },
+  { id: "peak", name: "distance from the all-time high", unit: "percent", value: (_, s) => s && (s.last / s.peak - 1) * 100 },
+  { id: "bbwp", name: "low volatility (BBWP)", unit: "number", lowFirst: true, ends: ["Volatile", "Quiet"], script: "BBWP(13, 252)" },
   { id: "rsi", name: "RSI", unit: "number", middle: 50, script: "RSI(14)" },
   { id: "trend", name: "trend, MA 36 / MA 58", unit: "number", middle: 1, script: "MA(36) / MA(58)" },
 ];

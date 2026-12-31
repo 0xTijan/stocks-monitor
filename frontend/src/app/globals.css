@@ -41,6 +41,130 @@ button:disabled {
   scrollbar-color: var(--color-line) transparent;
 }
 
+.switch {
+  appearance: none;
+  position: relative;
+  width: 2.75rem;
+  height: 1.625rem;
+  flex-shrink: 0;
+  border-radius: 99px;
+  background: var(--color-muted);
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0.1875rem auto 0.1875rem 0.1875rem;
+    width: 1.25rem;
+    border-radius: 99px;
+    background: var(--solid-panel, var(--color-panel));
+    transition: translate 0.3s var(--spring);
+  }
+  &:checked { background: var(--color-accent); }
+  &:checked::after { translate: 1.125rem; }
+  &:disabled { cursor: default; }
+}
+
+:root {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/*
+ * The glass look of the Market layout. Colored light lies behind the page, and the parts float above it as see-through
+ * bubbles. The light is smooth, so only what opens over other content needs a (costly) blur.
+ * With these mixes all text keeps a contrast of 4.5:1 in every theme.
+ */
+.glass {
+  --color-panel: color-mix(in srgb, var(--solid-panel) 60%, transparent);
+  --color-raised: color-mix(in srgb, var(--solid-accent) 9%, transparent);
+  --color-selected: color-mix(in srgb, var(--solid-accent) 14%, transparent);
+  --color-line: color-mix(in srgb, var(--solid-ink) 16%, transparent);
+  --color-muted: color-mix(in srgb, var(--solid-muted) 60%, var(--solid-ink));
+  --color-up: color-mix(in srgb, var(--solid-up) 72%, var(--solid-ink));
+  --color-down: color-mix(in srgb, var(--solid-down) 72%, var(--solid-ink));
+  --light: color-mix(in srgb, white var(--shine), transparent);
+  --edge:
+    inset 0 1px 0 var(--light), inset 1px 0 0 color-mix(in srgb, var(--light) 50%, transparent),
+    inset 0 -10px 18px -14px var(--light), 0 0 0 1px color-mix(in srgb, var(--solid-ink) 8%, transparent);
+  --float: 0 10px 28px -12px color-mix(in srgb, black 38%, transparent);
+  background:
+    radial-gradient(48vmax 40vmax at 6% -4%, color-mix(in srgb, var(--solid-accent) var(--glow), transparent), transparent 72%),
+    radial-gradient(44vmax 42vmax at 96% 4%, color-mix(in srgb, #c2387f var(--glow), transparent), transparent 70%),
+    radial-gradient(52vmax 44vmax at 88% 104%, color-mix(in srgb, var(--solid-up) var(--glow), transparent), transparent 72%),
+    radial-gradient(46vmax 40vmax at 16% 106%, color-mix(in srgb, #7a4fd0 var(--glow), transparent), transparent 72%),
+    var(--solid-page);
+  padding: 0.625rem;
+
+  @media (width < 48rem) { padding: 0.5rem; }
+
+  .surface {
+    border: 0;
+    border-radius: 1.75rem;
+    background: var(--color-panel);
+    box-shadow: var(--edge), var(--float);
+  }
+  section.surface:not([aria-label="Market"]), div.surface { overflow: hidden; }
+  .sheet { overflow: visible; border-radius: 0; background: none; }
+  /* a folded market has no separator to keep the distance */
+  .surface[aria-label="Market"]:not(:has(+ .gap)), & > div:has(+ nav) { margin-bottom: 0.625rem; }
+  @media (width >= 48rem) { & > div:has(+ nav) { margin-bottom: 0; } }
+  nav.surface { height: 3.75rem; border-radius: 2rem; padding-inline: 0.5rem; }
+
+  /* Separators become the space between the bubbles */
+  .gap { background: none; }
+  .gap[aria-orientation="horizontal"] { height: 0.625rem; }
+  .gap[aria-orientation="vertical"] { width: 0.625rem; }
+  .gap .edge { display: none; }
+  .gap .grip { transition: scale 0.3s var(--spring); }
+  .gap:is(:hover, :focus-visible) .grip { scale: 1.35; }
+
+  /* Words of the sentence, round and glossy */
+  .word {
+    border: 1.5px solid color-mix(in srgb, var(--solid-ink) 18%, transparent);
+    border-radius: 99px;
+    padding: 0.14em 0.6em;
+    background: linear-gradient(color-mix(in srgb, var(--light) 60%, transparent), transparent 55%);
+    transition: scale 0.3s var(--spring);
+  }
+  :is(button:hover, button:active) > .word { scale: 1.05; }
+
+  .bubble { transition-timing-function: var(--spring); transition-property: transform, opacity, scale; }
+  .bubble:hover { scale: 1.25; }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(60% 38% at 50% 13%, rgb(255 255 255 / 0.85), transparent),
+      radial-gradient(70% 30% at 50% 101%, rgb(255 255 255 / 0.5), transparent);
+    box-shadow: inset 0 -3px 6px rgb(0 0 0 / 0.16), 0 5px 10px -4px rgb(0 0 0 / 0.45);
+  }
+
+  .row, .tile { border-radius: 1rem; }
+  .tile { box-shadow: var(--edge); }
+  input:not(.switch) { border-radius: 99px; padding-inline: 0.9rem; }
+
+  /* What opens on top of something else */
+  dialog, [role="menu"], [role="toolbar"], [role="alert"] {
+    background: color-mix(in srgb, var(--solid-panel) 78%, transparent);
+    backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow: var(--edge), 0 24px 60px -16px rgb(0 0 0 / 0.5);
+  }
+  dialog { border: 0; border-radius: 2rem; }
+  dialog::backdrop { background: color-mix(in srgb, var(--solid-page) 35%, transparent); }
+  [role="menu"] { border: 0; border-radius: 1.4rem; padding: 0.5rem; }
+  [role="menuitem"] { border-radius: 1rem; }
+  [role="tooltip"] { border-radius: 99px; }
+
+  @media (prefers-reduced-transparency: reduce) {
+    --color-panel: var(--solid-panel);
+    dialog, [role="menu"], [role="toolbar"], [role="alert"] { background: var(--solid-panel); backdrop-filter: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bubble, .word, .grip { transition: none; } }
+}
+
 /* Documentation, written in Markdown */
 .docs {
   line-height: 1.65;

@@ -27,6 +27,8 @@ const EMPTY_SPACE = 6; // candles of free space at the right
 interface Props {
   model: ChartModel;
   theme: Theme;
+  /** Lets the page shine through */
+  glass: boolean;
   style: ChartStyle;
   log: boolean;
   hidden: Set<string>;
@@ -65,7 +67,7 @@ function rangeStart(range: Range, last: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: ChartStyle, theme: Theme): ISeriesApi<SeriesType> {
+function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: ChartStyle, theme: Theme, background: string): ISeriesApi<SeriesType> {
   const color = slotColor(line.slot, theme);
   const lineStyle = isDashed(line.slot) ? LineStyle.Dashed : LineStyle.Solid;
   const last = line.candles.at(-1)?.close ?? 100;
@@ -92,7 +94,7 @@ function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: Chart
     const rising = !latest || latest.close >= latest.open;
     const series = chart.addSeries(CandlestickSeries, {
       ...common, priceLineColor: rising ? theme.chart.up : theme.chart.down, wickUpColor: theme.chart.up, wickDownColor: theme.chart.down, borderUpColor: theme.chart.up, borderDownColor: theme.chart.down,
-      upColor: theme.panel, downColor: theme.chart.down, // hollow when rising, so the direction is not only a color
+      upColor: background, downColor: theme.chart.down, // hollow when rising, so the direction is not only a color
     }, pane);
     series.setData(line.candles);
     return series;
@@ -115,7 +117,8 @@ function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: Chart
 }
 
 export default function PriceChart(props: Props) {
-  const { model, theme, style, log, hidden, highlighted, range, tool, drawings, selected, legend } = props;
+  const { model, theme, glass, style, log, hidden, highlighted, range, tool, drawings, selected, legend } = props;
+  const background = glass ? "rgba(0, 0, 0, 0)" : theme.panel;
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef(new Map<string, { series: ISeriesApi<SeriesType>; line: ModelLine }>());
@@ -234,7 +237,7 @@ export default function PriceChart(props: Props) {
   useEffect(() => {
     chartRef.current!.applyOptions({
       layout: {
-        background: { color: theme.panel }, textColor: theme.muted,
+        background: { color: background }, textColor: theme.muted,
         panes: { separatorColor: theme.line, separatorHoverColor: `${theme.muted}44` },
       },
       grid: { horzLines: { color: theme.chart.grid } },
@@ -244,7 +247,7 @@ export default function PriceChart(props: Props) {
       },
     });
     layer.current.theme = theme;
-  }, [theme]);
+  }, [theme, background]);
 
   // Redraw the series, keeping the visible dates and panel sizes when only details changed
   useEffect(() => {
@@ -268,7 +271,7 @@ export default function PriceChart(props: Props) {
     paneIds.current = [0, ...panels.filter((p) => visibleLines.some((l) => l.pane === p))];
 
     for (const line of visibleLines) {
-      const series = addSeries(chart, line, paneIds.current.indexOf(line.pane), style, theme);
+      const series = addSeries(chart, line, paneIds.current.indexOf(line.pane), style, theme, background);
       seriesRef.current.set(line.id, { series, line });
     }
     for (const pane of paneIds.current.slice(1)) {
@@ -299,7 +302,7 @@ export default function PriceChart(props: Props) {
       chart.timeScale().setVisibleLogicalRange({ from: visible.from + offset, to: visible.to + offset });
     }
     requestAnimationFrame(measurePanes);
-  }, [model, hidden, style, theme, measurePanes, applyShares]);
+  }, [model, hidden, style, theme, background, measurePanes, applyShares]);
 
   useEffect(() => {
     applyShares();
@@ -324,7 +327,7 @@ export default function PriceChart(props: Props) {
     const chart = chartRef.current!;
     const main = model.percent ? PriceScaleMode.Percentage : log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal;
     chart.panes().forEach((_, i) => chart.priceScale("right", i).applyOptions({ mode: i === 0 ? main : PriceScaleMode.Normal }));
-  }, [model, log, hidden, style, theme]);
+  }, [model, log, hidden, style, theme, background]);
 
   useEffect(() => {
     for (const { series, line } of seriesRef.current.values()) {
@@ -332,7 +335,7 @@ export default function PriceChart(props: Props) {
       const active = line.id === highlighted;
       series.applyOptions({ lineWidth: active ? 4 : 2, color: active && line.slot === REST ? theme.ink : slotColor(line.slot, theme) });
     }
-  }, [highlighted, model, hidden, style, theme]);
+  }, [highlighted, model, hidden, style, theme, background]);
 
   // ---- drawing with the pointer
   const draft = useRef<Drawing | null>(null);
@@ -340,7 +343,7 @@ export default function PriceChart(props: Props) {
 
   useEffect(() => {
     layer.current.update([...drawings, ...(measured ? [measured] : [])], selected);
-  }, [drawings, measured, selected, model, hidden, style, theme]);
+  }, [drawings, measured, selected, model, hidden, style, theme, background]);
 
   useEffect(() => {
     draft.current = null;

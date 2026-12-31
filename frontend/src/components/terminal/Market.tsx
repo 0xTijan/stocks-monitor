@@ -86,7 +86,7 @@ export default function Market({ instruments, lens, values, loading, group, curr
     }
     const margin = MARGIN;
     // the few extremes wait at the edge instead of squeezing everyone else together
-    const toX = (v: number) => margin + Math.max(0, Math.min(1, (v - low) / (high - low || 1))) * Math.max(0, box.width - 2 * margin);
+    const toX = (v: number) => margin + Math.max(0, Math.min(1, (lens.lowFirst ? high - v : v - low) / (high - low || 1))) * Math.max(0, box.width - 2 * margin);
     return { ...(box.width ? place(known, toX, box.width, box.height - 26) : { size: SIZES[0], dots: [] }), toX };
   }, [known, lens, box]);
 
@@ -102,12 +102,12 @@ export default function Market({ instruments, lens, values, loading, group, curr
   const center = (box.height - 26) / 2;
 
   return (
-    <section aria-label="Market" className={`shrink-0 flex-col ${open ? "h-[var(--height,13rem)] max-h-[60dvh] max-md:h-[var(--height,16rem)]" : ""} ${className}`}
+    <section aria-label="Market" className={`surface shrink-0 flex-col ${open ? "h-[var(--height,13rem)] max-h-[60dvh] max-md:h-[var(--height,16rem)]" : ""} ${className}`}
       style={height === undefined ? undefined : { "--height": `${height}px` } as CSSProperties}>
       <div className="flex h-12 shrink-0 items-center gap-1 px-3">
         <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
           <span className="mr-1.5 hidden shrink-0 text-muted sm:block">The market by</span>
-          <Menu label="Order the market by" plain button={<span className="flex min-w-0 items-center gap-1 border-b-2 border-ink"><span className="truncate">{lens.name}</span><Icon name="down" size={16} /></span>}>
+          <Menu label="Order the market by" plain button={<span className="flex min-w-0 items-center gap-1 word border-b-2 border-ink"><span className="truncate">{lens.name}</span><Icon name="down" size={16} /></span>}>
             {(close) => (
               <>
                 {LENSES.map((l) => <MenuItem key={l.id} active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{l.name[0].toUpperCase() + l.name.slice(1)}</MenuItem>)}
@@ -148,6 +148,7 @@ export default function Market({ instruments, lens, values, loading, group, curr
               <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.middle}{lens.unit === "percent" ? "%" : ""}</span>
             </>
           )}
+          {lens.ends?.map((end, n) => <span key={end} className={`absolute bottom-0 text-xs text-muted ${n === 0 ? "left-7" : "right-7"}`}>{end}</span>)}
           {indexes.map((i, n) => (
             <button key={i.symbol} type="button" onClick={() => onPick(i.symbol)} title={`${i.symbol} ${formatLens(values.get(i.symbol), lens)}`}
               className={`absolute bottom-0 flex flex-col text-xs hover:text-accent ${!crowded ? "-translate-x-1/2 items-center" : n === 0 ? "-translate-x-full items-end" : "items-start"}`}
@@ -164,7 +165,7 @@ export default function Market({ instruments, lens, values, loading, group, curr
                 aria-label={`${byName.get(d.symbol)?.name}, ${formatLens(d.value, lens)}`}
                 onClick={() => onPick(d.symbol)} onMouseEnter={() => setHovered(d.symbol)} onFocus={() => setHovered(d.symbol)} onBlur={() => setHovered(null)}
                 style={{ transform: `translate(${d.x - size / 2}px, ${center + d.row * (size + GAP) - size / 2}px)` }}
-                className={`absolute left-0 top-0 rounded-full transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none
+                className={`bubble absolute left-0 top-0 rounded-full transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none
                   ${faded ? "opacity-15 hover:opacity-100" : ""} ${d.symbol === current ? "z-10 outline-3 outline-offset-1 outline-accent" : ""} hover:z-10`}>
                 <Logo symbol={d.symbol} size={size} />
               </button>

@@ -17,7 +17,7 @@ const monthYear = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
 
 /** An underlined word that opens a menu */
 const Word = ({ children, color, dashed, faded }: { children: ReactNode; color?: string; dashed?: boolean; faded?: boolean }) => (
-  <span className={`whitespace-nowrap border-b-2 leading-tight transition-colors group-hover:text-accent ${color ? "" : "border-ink/35 group-hover:border-accent"} ${dashed ? "border-dashed" : ""} ${faded ? "text-muted line-through" : ""}`}
+  <span className={`word whitespace-nowrap border-b-2 leading-tight transition-colors group-hover:text-accent ${color ? "" : "border-ink/35 group-hover:border-accent"} ${dashed ? "border-dashed" : ""} ${faded ? "text-muted line-through" : ""}`}
     style={color ? { borderColor: color } : undefined}>{children}</span>
 );
 

@@ -37,7 +37,7 @@ export default function CompanyCard({ instrument, stat }: { instrument: Instrume
         {PERIODS.map(({ id, label }) => {
           const change = stat?.periods[id] ?? null;
           return (
-            <div key={id} className="rounded bg-raised px-2 py-1.5">
+            <div key={id} className="tile rounded bg-raised px-2 py-1.5">
               <dt className="text-xs text-muted">{label}</dt>
               <dd className={`tabular-nums ${changeColor(change)}`}>{change === null ? "–" : formatPercent(change)}</dd>
             </div>

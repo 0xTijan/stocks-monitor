@@ -34,6 +34,24 @@ export const marketOverview = async () => {
         [DAYS],
     );
     if (rows.length === 0) return [];
+    // From everything that is saved, not only the past year. Saved prices are not corrected for stock splits, so a fall in
+    // one day to a third, a quarter, a fifth... counts as a split, and the prices before it are divided by the same number.
+    const { rows: peaks } = await pool.query<{ symbol: string; peak: number }>(
+        `WITH steps AS (
+             SELECT stock_isin, date, LAG(last_price) OVER (PARTITION BY stock_isin ORDER BY date) / last_price AS ratio
+             FROM daily_prices WHERE last_price > 0
+         ), splits AS MATERIALIZED (
+             SELECT stock_isin, date, ROUND(ratio) AS ratio FROM steps
+             WHERE ratio > 2.9 AND ABS(ratio / ROUND(ratio) - 1) < 0.03
+         )
+         SELECT s.symbol, MAX(p.last_price / COALESCE(
+             (SELECT EXP(SUM(LN(x.ratio))) FROM splits x WHERE x.stock_isin = p.stock_isin AND x.date > p.date), 1))::float8 AS peak
+         FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin WHERE p.last_price > 0 GROUP BY s.symbol
+         UNION ALL
+         SELECT i.symbol, MAX(v.last_value)::float8
+         FROM index_values v JOIN indexes i ON i.isin = v.index_isin GROUP BY i.symbol`,
+    );
+    const peakOf = new Map(peaks.map(p => [p.symbol, p.peak]));
 
     const today = rows.reduce((max, r) => (r.date > max ? r.date : max), '');
     const starts = Object.entries(PERIODS).map(([name, move]) => [name, back(today, move)] as const);
@@ -55,6 +73,6 @@ export const marketOverview = async () => {
         const year = all.filter(r => r.date >= yearAgo).map(r => r.close);
         const step = Math.max(1, (year.length - 1) / (SPARK_POINTS - 1));
         const spark = Array.from({ length: Math.min(SPARK_POINTS, year.length) }, (_, i) => year[Math.round(i * step)]);
-        return { symbol, last, periods, high: Math.max(last, ...year), low: Math.min(last, ...year), spark };
+        return { symbol, last, periods, high: Math.max(last, ...year), low: Math.min(last, ...year), peak: peakOf.get(symbol) ?? last, spark };
     });
 };

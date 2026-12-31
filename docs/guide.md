@@ -11,6 +11,8 @@ Both show the same charts, lists and drawings, so you can switch at any time.
 ## Themes
 **Settings** has four light themes (Adriatic, Paper, Karst, Lavender) and four dark ones (Night sea, Graphite, Pine, Teran). Paper and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Night sea.
 
+**Glass bubbles** makes the Market layout see-through, rounder and shinier, in the colors of the chosen theme.
+
 ## Sizes
 Drag any line between two parts of the page to resize them: the market, the companies, the company details, the chart, its indicator panels and history strip, the script and its help. In the Classic layout, drag the drawing tools wider to see their names.
 
@@ -19,9 +21,11 @@ Drag any line between two parts of the page to resize them: the market, the comp
 - **Settings > Reset sizes** puts everything back.
 
 ## The market line
-Every logo is a company. Its place shows how it is doing, by the order you choose after "The market by": the day's change, a year, RSI, or your own formula such as `EMA(20) / EMA(100)`.
+Every logo is a company. Its place shows how it is doing, by the order you choose after "The market by": the day's change, a year, the distance from the all-time high, low volatility, RSI, or your own formula such as `EMA(20) / EMA(100)`.
 
 - Click a logo to open its chart.
+- The all-time high is the highest close of all prices saved in the app. A fall to a third, a quarter and so on in one day counts as a stock split, so older prices are divided to match.
+- Low volatility uses `BBWP(13, 252)`, from 0 to 100. The quietest companies are on the right, and first in the list.
 - Companies outside the chosen list fade. After a screen, only the matches stay in color.
 - A few extreme values wait at the edge of the line. Point at a logo for its exact value.
 - `SBITOP` and `CBX` mark how the two main indexes are doing.

@@ -13,7 +13,7 @@ function neighbour(from: Element, step: "previousElementSibling" | "nextElementS
  * A line between two parts of the page that can be dragged, or moved with the arrow keys.
  * It sizes the part before or after it. A double click goes back to the normal size.
  */
-export default function Splitter({ label, direction, target, reversed = false, min, max, minOther = 0, quiet = false, onResize, onReset, className = "" }: {
+export default function Splitter({ label, direction, target, reversed = false, min, max, minOther = 0, quiet = false, gap = false, onResize, onReset, className = "" }: {
   label: string;
   /** Which way it moves */
   direction: "x" | "y";
@@ -26,6 +26,8 @@ export default function Splitter({ label, direction, target, reversed = false, m
   minOther?: number;
   /** Shows only a small handle, where the two sides already have different backgrounds */
   quiet?: boolean;
+  /** The parts float apart in the glass look */
+  gap?: boolean;
   onResize: (size: number) => void;
   onReset: () => void;
   className?: string;
@@ -66,13 +68,13 @@ export default function Splitter({ label, direction, target, reversed = false, m
   return (
     <div role="separator" tabIndex={0} aria-label={label} title={`${label}. Double-click for the normal size.`} aria-orientation={horizontal ? "vertical" : "horizontal"}
       onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={onReset} onKeyDown={key}
-      className={`group relative z-20 shrink-0 touch-none select-none outline-none
+      className={`${gap ? "gap" : ""} group relative z-20 shrink-0 touch-none select-none outline-none
         ${horizontal ? "cursor-col-resize after:-inset-x-1.5 after:inset-y-0 pointer-coarse:after:-inset-x-3" : "cursor-row-resize after:inset-x-0 after:-inset-y-1.5 pointer-coarse:after:-inset-y-2.5"}
         after:absolute after:content-['']
         ${quiet ? "" : `bg-line ${horizontal ? "w-px" : "h-px"}`} ${className}`}>
       {/* thicker while it is used, without moving anything */}
-      <span className={`absolute bg-accent opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 ${horizontal ? "-inset-x-px inset-y-0" : "inset-x-0 -inset-y-px"}`} />
-      <span className={`absolute ${quiet && !horizontal ? "left-1/3" : "left-1/2"} top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted/60 group-hover:bg-accent group-active:bg-accent ${horizontal ? "h-8 w-1" : "h-1 w-8"}`} />
+      <span className={`edge absolute bg-accent opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 ${horizontal ? "-inset-x-px inset-y-0" : "inset-x-0 -inset-y-px"}`} />
+      <span className={`grip absolute ${quiet && !horizontal ? "left-1/3" : "left-1/2"} top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted/60 group-hover:bg-accent group-active:bg-accent ${horizontal ? "h-8 w-1" : "h-1 w-8"}`} />
     </div>
   );
 }

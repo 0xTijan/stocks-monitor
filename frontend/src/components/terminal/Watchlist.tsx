@@ -42,7 +42,8 @@ function Spark({ values }: { values: number[] }) {
 }
 
 type Order = "best" | "worst" | "name";
-const ORDERS: Record<Order, string> = { best: "Highest first", worst: "Lowest first", name: "A to Z" };
+const orderNames = (lens: Lens): Record<Order, string> =>
+  lens.lowFirst ? { best: "Lowest first", worst: "Highest first", name: "A to Z" } : { best: "Highest first", worst: "Lowest first", name: "A to Z" };
 
 export default function Watchlist({ instruments, lists, matches, active, current, lens, values, stats, onActive, onLists, onPick, onAdd }: {
   instruments: Instrument[];
@@ -76,10 +77,11 @@ export default function Watchlist({ instruments, lists, matches, active, current
       .filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
     if (order === "name") return found.sort((a, b) => a.name.localeCompare(b.name));
     // companies without a value go last either way
-    const missing = order === "best" ? -Infinity : Infinity;
+    const highFirst = (order === "best") !== !!lens.lowFirst;
+    const missing = highFirst ? -Infinity : Infinity;
     const value = (i: Instrument) => values.get(i.symbol) ?? missing;
-    return found.sort((a, b) => (value(a) === value(b) ? 0 : order === "best" ? value(b) - value(a) : value(a) - value(b)));
-  }, [instruments, active, lists, matches, order, query, values]);
+    return found.sort((a, b) => (value(a) === value(b) ? 0 : highFirst ? value(b) - value(a) : value(a) - value(b)));
+  }, [instruments, active, lists, matches, order, query, values, lens]);
 
   const saveName = () => {
     const name = naming?.name.trim();
@@ -94,9 +96,9 @@ export default function Watchlist({ instruments, lists, matches, active, current
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="surface flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between px-3">
-        <Menu label="Choose a list" plain button={<span className="flex items-center gap-1 border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
+        <Menu label="Choose a list" plain button={<span className="flex items-center gap-1 word border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
           {(close) => (
             <>
               {matches && <MenuItem active={isMatches} onClick={() => { onActive(MATCHES); close(); }}>Script matches ({matches.length})</MenuItem>}
@@ -116,7 +118,7 @@ export default function Watchlist({ instruments, lists, matches, active, current
         <div className="flex items-center">
         {own && <IconButton icon="plus" label={`Add a symbol to ${own.name}`} onClick={onAdd} />}
         <Menu label="Order of the list" align="right" button={<Icon name="sort" />}>
-          {(close) => (Object.keys(ORDERS) as Order[]).map((o) => <MenuItem key={o} active={o === order} onClick={() => { setOrder(o); close(); }}>{ORDERS[o]}</MenuItem>)}
+          {(close) => (["best", "worst", "name"] as const).map((o) => <MenuItem key={o} active={o === order} onClick={() => { setOrder(o); close(); }}>{orderNames(lens)[o]}</MenuItem>)}
         </Menu>
         </div>
       </div>
@@ -143,7 +145,7 @@ export default function Watchlist({ instruments, lists, matches, active, current
       </div>
       <div className="@container min-h-0 flex-1 overflow-y-auto px-1.5">
         {rows.map((i) => (
-          <div key={i.symbol} className={`flex items-center rounded-lg ${i.symbol === current ? "bg-selected" : "hover:bg-ink/5"}`}>
+          <div key={i.symbol} className={`row flex items-center rounded-lg ${i.symbol === current ? "bg-selected" : "hover:bg-ink/5"}`}>
             <button type="button" onClick={() => onPick(i.symbol)} aria-current={i.symbol === current || undefined} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left text-sm">
               <Logo symbol={i.symbol} size={30} />
               <span className="min-w-0 flex-1">

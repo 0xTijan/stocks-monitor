@@ -71,9 +71,10 @@ export type ThemeChoice = ThemeName | "system";
 export const isThemeName = (name: string | null): name is ThemeName => name !== null && Object.hasOwn(THEMES, name);
 
 const VARIABLES = ["page", "panel", "raised", "line", "selected", "ink", "muted", "accent", "up", "down"] as const;
+// The glass look mixes its own colors out of the solid ones
 export const THEME_CSS = THEME_NAMES.map((id) => {
   const theme: Theme = THEMES[id];
-  return `:root[data-theme="${id}"]{color-scheme:${theme.dark ? "dark" : "light"};${VARIABLES.map((v) => `--color-${v}:${theme[v]}`).join(";")}}`;
+  return `:root[data-theme="${id}"]{color-scheme:${theme.dark ? "dark" : "light"};${VARIABLES.map((v) => `--color-${v}:${theme[v]};--solid-${v}:${theme[v]}`).join(";")};--glow:${theme.dark ? 36 : 45}%;--shine:${theme.dark ? 16 : 75}%}`;
 }).join("");
 
 /** Colors are saved as a number, so that they suit every theme: four hues, then the same ones dashed */
