@@ -4,7 +4,7 @@
 Izberete jo v **Nastavitvah** (zobnik).
 
 - **Trg:** vsa podjetja na eni črti na vrhu, graf pa je opisan s stavkom.
-- **Klasična:** najprej graf z orodno vrstico, levo orodja za risanje, desno podjetja.
+- **Klasična:** najprej graf z orodno vrstico, levo orodja za risanje, desno podjetja. Portfelj ima ravna polja, ki se stikajo.
 
 Obe prikazujeta iste grafe, sezname in risbe, zato ju lahko kadarkoli zamenjate.
 
@@ -12,7 +12,7 @@ Obe prikazujeta iste grafe, sezname in risbe, zato ju lahko kadarkoli zamenjate.
 V **Nastavitvah** izberite angleščino ali slovenščino. Spremenijo se tudi zapis številk in datumov ter ta dokumentacija. Opisi podjetij so na voljo samo v angleščini. Vsaka naprava si zapomni svoj jezik.
 
 ## Teme
-V **Nastavitvah** je devet svetlih in devet temnih tem. Umirjene so Jadran, Papir, Kras, Sivka, Nočno morje, Grafit, Bor in Teran. Žive imajo za stranjo vzorec: Soča, Satovje, Riso, Spritz, Načrt, Fosfor, Neon, Licitar, Zlato na belem in Zlato na črnem. Papir in Grafit rast kažeta zeleno, padec pa rdeče. »Enako kot računalnik« preklaplja med temama Jadran in Nočno morje.
+V **Nastavitvah** je devet svetlih in deset temnih tem. Umirjene so Jadran, Papir, Kras, Sivka, Nočno morje, Črna, Grafit, Bor in Teran. Žive imajo za stranjo vzorec: Soča, Satovje, Riso, Spritz, Načrt, Fosfor, Neon, Licitar, Zlato na belem in Zlato na črnem. Papir, Črna in Grafit rast kažejo zeleno, padec pa rdeče. »Enako kot računalnik« preklaplja med temama Jadran in Nočno morje.
 
 **Stekleni mehurčki** naredijo postavitev Trg prosojno, bolj okroglo in sijočo, v barvah izbrane teme.
 

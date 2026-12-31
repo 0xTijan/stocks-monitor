@@ -578,7 +578,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   return (
     <Logos.Provider value={logos}>
     <ThemeContext.Provider value={theme}>
-    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""}`}>
+    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""} ${isClassic && page === "portfolio" ? "square" : ""}`}>
       {/* On a phone the headers have no room for it */}
       <Brand className="h-8 shrink-0 justify-center px-3 md:hidden" />
       {page === "portfolio" ? (

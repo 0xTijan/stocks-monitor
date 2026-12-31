@@ -57,6 +57,12 @@ export const THEMES = {
     ink: "#e2ecee", muted: "#98afb6", accent: "#8fd0e3", up: "#6db1f7", down: "#f3926b",
     chart: { grid: "#1c3037", rest: "#56707a", up: "#4f9df0", down: "#e8754a" },
   },
+  black: {
+    name: "Black", dark: true, series: DARK_SERIES,
+    page: "#000000", panel: "#0a0a0b", raised: "#1a1a1d", line: "#2c2c30", selected: "#1d2942",
+    ink: "#e6e6e8", muted: "#9a9aa2", accent: "#6c9bff", up: "#2cc0a0", down: "#ff6673",
+    chart: { grid: "#17171a", rest: "#5d5d66", up: "#089981", down: "#f23645" },
+  },
   graphite: {
     name: "Graphite", dark: true, series: DARK_SERIES,
     page: "#0f1011", panel: "#1a1b1d", raised: "#26282b", line: "#3a3d41", selected: "#34383e",

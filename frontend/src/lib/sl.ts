@@ -23,7 +23,7 @@ export const SL = {
   "Drag the lines between the parts of the page to resize them.": "Velikost delov strani spremenite z vlečenjem črt med njimi.",
   "Reset sizes": "Ponastavi velikosti",
   "Same as my computer": "Enako kot računalnik", "{light} or {dark}": "{light} ali {dark}",
-  "Adriatic": "Jadran", "Paper": "Papir", "Karst": "Kras", "Lavender": "Sivka", "Night sea": "Nočno morje", "Graphite": "Grafit", "Pine": "Bor", "Teran": "Teran",
+  "Adriatic": "Jadran", "Paper": "Papir", "Karst": "Kras", "Lavender": "Sivka", "Night sea": "Nočno morje", "Black": "Črna", "Graphite": "Grafit", "Pine": "Bor", "Teran": "Teran",
   "Soča": "Soča", "Honeycomb": "Satovje", "Riso": "Riso", "Spritz": "Spritz", "Blueprint": "Načrt", "Phosphor": "Fosfor", "Neon": "Neon", "Licitar": "Licitar",
   "White gold": "Zlato na belem", "Black gold": "Zlato na črnem",
   "Open on your phone": "Odpri na telefonu", "Scan a code to use the app there": "Skenirajte kodo in uporabljajte aplikacijo na telefonu", "Show QR code": "Pokaži kodo QR",
