@@ -41,6 +41,9 @@ button:disabled {
   scrollbar-color: var(--color-line) transparent;
 }
 
+/* A row to swipe: what is cut off at its edge shows that there is more */
+.swipe { scrollbar-width: none; }
+
 .switch {
   appearance: none;
   position: relative;
