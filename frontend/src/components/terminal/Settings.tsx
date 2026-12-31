@@ -39,7 +39,7 @@ function ThemePreview({ theme }: { theme: ThemeName }) {
   const t: Theme = THEMES[theme];
   const candles = [[22, 12, 1], [17, 10, 1], [19, 9, 0], [12, 12, 1], [15, 11, 0], [8, 13, 1]];
   return (
-    <svg viewBox="0 0 100 48" aria-hidden className="block w-full" style={{ background: t.page }}>
+    <svg viewBox="0 0 100 48" aria-hidden className="block w-full" style={{ backgroundColor: t.page, backgroundImage: t.pattern }}>
       <path d="M22 48V12a5 5 0 0 1 5-5h73v41z" fill={t.panel} />
       <path d="M5 15h11M5 23h11M5 31h11" stroke={t.muted} strokeWidth={2} strokeLinecap="round" />
       <circle cx={8} cy={5} r={2.2} fill={t.accent} />

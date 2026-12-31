@@ -25,6 +25,8 @@ The app has no password, so don't open port 3000 to the internet.
 To see only one country, put `SHOW_ONLY=si` (Slovenia) or `SHOW_ONLY=hr` (Croatia) in `backend/.env` and start the app again.
 Prices of both countries are still downloaded and saved, so nothing is lost when you remove the line.
 
+To show your own name on the pages and the browser tab, put `SHOW_BRANDING=true` and `BRANDING_NAME=My Stocks` in the same file.
+
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
 ## What you can do
@@ -34,7 +36,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk and a comparison with an index.
 - **Lists and layouts:** your own lists of companies, and saved chart setups.
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The chart and the script stay in step.
-- **Settings:** two page layouts (Market and Classic), eight color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
+- **Settings:** two page layouts (Market and Classic), eighteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
 
 More in the [guide](docs/guide.md), which is also in the app at http://localhost:3000/docs.
 

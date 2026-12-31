@@ -3,6 +3,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { marked } from "marked";
 import Link from "next/link";
+import Brand from "@/components/terminal/Brand";
 
 export const metadata: Metadata = { title: "Documentation – Stocks Monitor" };
 
@@ -27,6 +28,7 @@ export default async function Docs() {
     <main className="min-h-dvh bg-page">
       <div className="mx-auto flex max-w-6xl flex-col md:flex-row">
         <nav aria-label="Contents" className="shrink-0 p-5 text-sm md:sticky md:top-0 md:h-dvh md:w-64 md:overflow-y-auto">
+          <Brand className="mb-4" />
           <Link href="/" className="font-semibold text-accent underline">Back to the charts</Link>
           {parts.map((p) => (
             <div key={p.title} className="mt-5">

@@ -8,6 +8,7 @@ import {
 } from "@/lib/portfolio";
 import { shortName } from "@/lib/market";
 import { slotColor, Theme } from "@/lib/theme";
+import Brand from "../terminal/Brand";
 import Credit from "../terminal/Credit";
 import { Button, Dialog, Icon, IconButton, inputClass, Menu, MenuItem, PrimaryButton } from "../terminal/ui";
 import EntryDialog, { EntryStart } from "./EntryDialog";
@@ -234,6 +235,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex h-12 shrink-0 items-center gap-1 px-3">
+        <Brand className="mr-4 max-w-56 shrink-0 max-md:hidden" />
         <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
           {data && data.portfolios.length > 0 ? (
             <Menu label="Choose a portfolio" plain button={<span className="word flex min-w-0 items-center gap-1 border-b-2 border-ink"><span className="truncate">{chosen?.name ?? (data.portfolios.length > 1 ? "All portfolios" : data.portfolios[0].name)}</span><Icon name="down" size={16} /></span>}>

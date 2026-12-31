@@ -31,6 +31,7 @@ import Splitter from "./Splitter";
 import SymbolSearch from "./SymbolSearch";
 import Toolbar, { RangeButtons } from "./Toolbar";
 import { ThemeContext } from "./theme-context";
+import Brand from "./Brand";
 import Credit from "./Credit";
 import { Button, Dialog, Icon, IconButton, IconName } from "./ui";
 import Watchlist, { HOLDINGS, listName, listSymbols, MATCHES, COUNTRY_LISTS, WatchlistData } from "./Watchlist";
@@ -527,7 +528,7 @@ export default function Terminal() {
 
   const marks = useMemo(() => (single ? marksOf(single) : NO_MARKS), [single, marksOf]);
 
-  if (!ready) return <main className="flex h-dvh items-center justify-center text-muted">Loading…</main>;
+  if (!ready) return <main className="flex h-dvh flex-col items-center justify-center gap-4 bg-page text-muted"><Brand large className="max-w-[90vw]" /><p>Loading…</p></main>;
 
   const layoutMenu = (
     <LayoutMenu
@@ -566,6 +567,8 @@ export default function Terminal() {
     <Logos.Provider value={logos}>
     <ThemeContext.Provider value={theme}>
     <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""}`}>
+      {/* On a phone the headers have no room for it */}
+      <Brand className="h-8 shrink-0 justify-center px-3 md:hidden" />
       {page === "portfolio" ? (
         <PortfolioPage
           data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} theme={theme}

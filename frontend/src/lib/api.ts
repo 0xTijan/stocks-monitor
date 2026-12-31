@@ -105,6 +105,9 @@ export async function saveUserData(key: string, value: unknown) {
   if (!res.ok) throw new Error(`The backend answered ${res.status}`);
 }
 
+/** Name from backend/.env, or null when it is not shown */
+export const loadBranding = () => getJson<{ name: string | null }>("/api/branding");
+
 export interface PhoneCode { url: string; svg: string }
 /** Addresses of this computer for a phone: on the Wi-Fi, and with Tailscale */
 export const loadPhoneCodes = () => getJson<{ home: PhoneCode | null; away: PhoneCode | null }>("/api/phone");

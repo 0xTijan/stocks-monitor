@@ -3,6 +3,7 @@
 import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Instrument } from "@/lib/api";
 import { customLens, formatLens, Lens, lensColor, LENSES } from "@/lib/market";
+import Brand from "./Brand";
 import Logo from "./Logo";
 import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
 
@@ -107,6 +108,7 @@ export default function Market({ instruments, lens, values, loading, group, owne
     <section aria-label="Market" className={`surface shrink-0 flex-col ${open ? "h-[var(--height,13rem)] max-h-[60dvh] max-md:h-[var(--height,16rem)]" : ""} ${className}`}
       style={height === undefined ? undefined : { "--height": `${height}px` } as CSSProperties}>
       <div className="flex h-12 shrink-0 items-center gap-1 px-3">
+        <Brand className="mr-4 max-w-56 shrink-0 max-md:hidden" />
         <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
           <span className="mr-1.5 hidden shrink-0 text-muted sm:block">The market by</span>
           <Menu label="Order the market by" plain button={<span className="flex min-w-0 items-center gap-1 word border-b-2 border-ink"><span className="truncate">{lens.name}</span><Icon name="down" size={16} /></span>}>

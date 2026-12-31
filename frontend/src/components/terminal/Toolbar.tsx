@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import { ChartStyle, Range, RANGES } from "@/components/chart/PriceChart";
 import { TIMEFRAMES } from "@/lib/script";
 import { STYLES } from "./Sentence";
+import Brand from "./Brand";
 import { Button, Icon, Menu, MenuItem } from "./ui";
 
 const Divider = () => <span className="mx-1 h-5 w-px shrink-0 bg-line" />;
@@ -30,6 +31,7 @@ export default function Toolbar({ symbol, isScript, isComparison, timeframe, sty
   const unavailable = isScript ? "Not available for a script chart. Pick a company first." : undefined;
   return (
     <header className={`h-12 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-panel px-2 ${className}`}>
+      <Brand className="ml-1 mr-3 max-w-48 shrink-0 max-md:hidden" />
       <Button aria-label="Change symbol" title="Change company (or just start typing)" className="font-semibold" onClick={onSymbol}>
         <Icon name="search" size={16} />{isScript ? "Script" : symbol}
       </Button>

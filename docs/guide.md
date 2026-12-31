@@ -9,7 +9,7 @@ Choose one in **Settings** (the gear).
 Both show the same charts, lists and drawings, so you can switch at any time.
 
 ## Themes
-**Settings** has four light themes (Adriatic, Paper, Karst, Lavender) and four dark ones (Night sea, Graphite, Pine, Teran). Paper and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Night sea.
+**Settings** has nine light themes and nine dark ones. The quiet ones are Adriatic, Paper, Karst, Lavender, Night sea, Graphite, Pine and Teran. The loud ones have a pattern behind the page: Soča, Honeycomb, Riso, Spritz, Blueprint, Phosphor, Neon, Licitar, White gold and Black gold. Paper and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Night sea.
 
 **Glass bubbles** makes the Market layout see-through, rounder and shinier, in the colors of the chosen theme.
 
