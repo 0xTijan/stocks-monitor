@@ -53,7 +53,7 @@ export const SL = {
   "Gold and silver": "Zlato in srebro", "in euros": "v evrih",
   "World market price: the dollar price of futures in New York, turned into euros at the rate of the same day. Coins and small bars cost more in a shop.": "Cena na svetovnem trgu: dolarska cena terminskih pogodb v New Yorku, preračunana v evre po tečaju istega dne. Kovanci in majhne palice so v trgovini dražji.",
   "Weight of gold and silver": "Teža zlata in srebra", "Troy ounce": "Unča", "31.1 grams, as on world markets": "31,1 grama, kot na svetovnih trgih", "Gram": "Gram", "As for small bars": "Kot pri majhnih palicah",
-  "Weight": "Teža", "Enter the weight.": "Vpišite težo.", "Enter the price.": "Vpišite ceno.", "Company, gold or silver": "Podjetje, zlato ali srebro",
+  "Weight": "Teža", "Unit of weight": "Enota teže", "Weight and price in": "Teža in cena v", "Ounces": "Unčah", "Grams": "Gramih", "Enter the weight.": "Vpišite težo.", "Enter the price.": "Vpišite ceno.", "Company, gold or silver": "Podjetje, zlato ali srebro",
   "Gold, silver and stocks": "Zlato, srebro in delnice", "With the Slovenian index, start = 100": "S slovenskim indeksom, začetek = 100", "Three years, start = 100": "Tri leta, začetek = 100",
   "Gold / Silver": "Zlato / Srebro", "How much silver one weight of gold buys": "Koliko srebra dobite za enako težo zlata",
   "Lowest first": "Najprej najnižje", "Highest first": "Najprej najvišje", "A to Z": "Od A do Ž", "Choose a list": "Izberi seznam", "Order of the list": "Vrstni red seznama",

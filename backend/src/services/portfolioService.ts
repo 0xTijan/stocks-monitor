@@ -1,6 +1,6 @@
 import { VISIBLE } from '../config/country';
 import { pool } from '../config/db';
-import { isMetal, metalUnit, Unit, unitsIn } from './metals';
+import { isMetal, metalUnit, Unit, UNITS, unitsIn } from './metals';
 import { HRK_PER_EUR, SPLITS } from './priceStore';
 
 /** A mistake in what the user typed; the message is shown on the website */
@@ -69,9 +69,9 @@ export const portfolioData = async () => {
             `SELECT isin, symbol, name, sector_name AS sector, mic, (${VISIBLE}) AS visible FROM stocks
              WHERE isin IN (SELECT stock_isin FROM portfolio_entries)`),
     ]);
-    // a weight stays saved as it was typed, and is shown in the unit of today
-    const entries = saved.map(({ unit: typed, ...e }) => {
-        const factor = typed ? unitsIn(typed, unit) : 1;
+    // a weight stays saved as it was typed; the website calculates in the unit of the settings
+    const entries = saved.map(e => {
+        const factor = e.unit ? unitsIn(e.unit, unit) : 1;
         return factor === 1 ? e : { ...e, shares: e.shares * factor, price: e.price / factor };
     });
     if (entries.length === 0) return { portfolios, entries, companies: [], prices: {}, indexes: {}, splits: [] };
@@ -152,6 +152,8 @@ const cleanEntry = async (body: any) => {
     const isTrade = TRADES.includes(type);
     const fees = [...TRADES, 'dividend'].includes(type) ? body.fees ?? 0 : 0;
     if (typeof fees !== 'number' || !(fees >= 0) || fees > 1e12) throw new InvalidInput('Fees must be 0 or more.');
+    const unit = isin && isMetal(isin) ? body.unit ?? await metalUnit() : null;
+    if (unit !== null && !UNITS.includes(unit)) throw new InvalidInput('Choose ounces or grams.');
     return [
         portfolio, type, date, isin,
         isTrade ? positive(body.shares, 'the number of shares') : type === 'split' ? positive(body.shares, 'the new shares for each old one') : null,
@@ -159,7 +161,7 @@ const cleanEntry = async (body: any) => {
         isTrade || type === 'split' ? null : positive(body.amount, 'the amount'),
         fees,
         typeof note === 'string' ? note.trim().slice(0, 500) : '',
-        isin && isMetal(isin) ? await metalUnit() : null,
+        unit,
     ];
 };
 

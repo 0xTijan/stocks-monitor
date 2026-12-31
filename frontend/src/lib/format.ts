@@ -1,5 +1,5 @@
 import { getLanguage, Language, shareWord } from "./language";
-import { getMetalUnit, isMetal } from "./metals";
+import { getMetalUnit, isMetal, MetalUnit } from "./metals";
 
 // Slovenian writes 1.234,56 € and 5,20 %, with a space that does not break
 const FORMATS = Object.fromEntries((["en", "sl"] as const).map((language) => {
@@ -45,7 +45,7 @@ export const formatMoney = (v: number, sign = false) => {
 };
 export const formatShares = (v: number) => use().upToSix.format(v);
 /** "3", or "10 g" for gold and silver */
-export const formatOwned = (symbol: string | null, v: number) => (isMetal(symbol) ? `${formatShares(v)}\u00a0${getMetalUnit()}` : formatShares(v));
+export const formatOwned = (symbol: string | null, v: number, unit: MetalUnit = getMetalUnit()) => (isMetal(symbol) ? `${formatShares(v)}\u00a0${unit}` : formatShares(v));
 /** "3 shares", or "10 g" for gold and silver */
 export const countShares = (symbol: string | null, v: number, of = false) => (isMetal(symbol) ? formatOwned(symbol, v) : `${formatShares(v)} ${shareWord(v, of)}`);
 /** What stands after a price of gold and silver */

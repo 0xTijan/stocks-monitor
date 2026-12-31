@@ -1,5 +1,5 @@
 import { t } from "@/lib/language";
-import { isMetal } from "./metals";
+import { isMetal, MetalUnit } from "./metals";
 
 /**
  * All results of a portfolio, calculated from the entries that were typed in and the saved prices.
@@ -19,6 +19,8 @@ export interface Entry {
   amount: number | null;
   fees: number;
   note: string;
+  /** The unit a weight of gold or silver was typed in. `shares` and `price` are in the unit of the settings. */
+  unit?: MetalUnit | null;
 }
 export type NewEntry = Omit<Entry, "id">;
 /** Without `cash`, only the companies count: money comes in and goes out with each trade */

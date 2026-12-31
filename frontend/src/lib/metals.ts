@@ -8,6 +8,8 @@ export const getMetalUnit = () => unit;
 export const setMetalUnit = (next: MetalUnit) => { unit = next; };
 
 const GRAMS_PER_OUNCE = 31.1034768;
+/** How many of the unit `to` are in one `from` */
+export const unitsIn = (from: MetalUnit, to: MetalUnit) => (from === to ? 1 : from === "oz" ? GRAMS_PER_OUNCE : 1 / GRAMS_PER_OUNCE);
 
 /**
  * What prices of a symbol, or of a ratio such as "GOLD / SBITOP", are multiplied with when the unit changes.

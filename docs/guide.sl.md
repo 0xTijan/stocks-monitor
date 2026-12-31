@@ -63,7 +63,7 @@ Odprete ga z gumbom **Portfelj**. Vpišete, kaj ste kupili, prodali in prejeli, 
 - **Razdelitev:** tortni diagram kaže podjetja, dejavnosti ali države. Če jih je več kot osem, si najmanjši delijo en kos, na seznamu pa so še vedno vsi.
 - **Povprečna cena:** vsi nakupi s stroški tvorijo eno povprečje. Dobiček prodaje se meri glede nanj.
 - **Brezplačne delnice:** vpišite jih kot nakup s ceno 0. V evrih štejejo kot dobiček, odstotka pa ne dvignejo.
-- **Zlato in srebro:** vpišite ju kot nakup, s težo in ceno ene unče ali grama.
+- **Zlato in srebro:** vpišite ju kot nakup, s težo in ceno ene unče ali grama. V oknu izberite **Unčah** ali **Gramih**, ne glede na nastavitev. Zgodovina pokaže vsak vnos tako, kot ste ga vpisali.
 - **Donos:** odstotek ne upošteva denarja, ki ga dodate ali dvignete, zato ga lahko primerjate z indeksom. Letni donos vašega denarja pa upošteva, kdaj in koliko ste vložili.
 - **Pred letom 2023** lahko hrvaške cene vpišete v kunah. V evre se pretvorijo po uradnem tečaju 7,5345.
 - **Delitve delnic:** večino najde aplikacija in popravi število delnic, kar vidite v zgodovini. Druge dodajte sami z vnosom **Delitev delnic**, na primer ko iz desetih delnic nastane ena.

@@ -63,7 +63,7 @@ Open it with the **Portfolio** button. Type in what you bought, sold and receive
 - **How it is split:** the pie shows companies, sectors or countries. With more than eight, the smallest share one slice, and the list still has each of them.
 - **Average price:** every purchase and its fees go into one average. The profit of a sale is measured against it.
 - **Free shares:** enter them as a purchase with the price 0. They count as profit in euros, but do not lift the percentage.
-- **Gold and silver:** enter them as a purchase, with the weight and the price of one ounce or gram.
+- **Gold and silver:** enter them as a purchase, with the weight and the price of one ounce or gram. Choose **Ounces** or **Grams** in the window, whatever the setting is. The history shows each entry as you typed it.
 - **Return:** the percentage leaves out the effect of money you add or take out, so you can compare it with an index. The yearly return on your money does count when and how much you put in.
 - **Before 2023** you can type Croatian prices in kuna. They become euros at the official rate, 7.5345.
 - **Share splits:** the app finds most of them and corrects your number of shares, shown in the history. Add the others yourself with **Share split**, such as when ten shares become one.

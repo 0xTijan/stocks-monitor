@@ -4,7 +4,7 @@ import { t, Text } from "@/lib/language";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { createEntry, Instrument, loadClose, updateEntry } from "@/lib/api";
 import { countShares, formatDate, formatMoney, formatOwned, formatPrice, typed } from "@/lib/format";
-import { getMetalUnit, isMetal } from "@/lib/metals";
+import { getMetalUnit, isMetal, MetalUnit, unitsIn } from "@/lib/metals";
 import { crumb, Entry, EntryType, NewEntry, parseNumber, PortfolioData, sharesOn } from "@/lib/portfolio";
 import Logo from "../terminal/Logo";
 import { Button, Dialog, inputClass, PrimaryButton } from "../terminal/ui";
@@ -45,8 +45,11 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
   const [type, setType] = useState<EntryType>(entry?.type ?? start.type ?? "buy");
   const [symbol, setSymbol] = useState(entry?.symbol ?? start.symbol ?? null);
   const [date, setDate] = useState(entry?.date ?? start.date ?? today());
-  const [shares, setShares] = useState(text(entry?.shares && round(entry.shares, 6)));
-  const [price, setPrice] = useState(entry?.price === 0 ? "0" : text(entry?.price && round(entry.price, 6)));
+  // gold and silver can be typed in either unit; everything outside this window is in the unit of the settings
+  const [weightUnit, setWeightUnit] = useState<MetalUnit>(entry?.unit ?? getMetalUnit());
+  const typedIn = entry?.unit ? unitsIn(getMetalUnit(), entry.unit) : 1;
+  const [shares, setShares] = useState(text(entry?.shares && round(entry.shares * typedIn, 6)));
+  const [price, setPrice] = useState(entry?.price === 0 ? "0" : text(entry?.price && round(entry.price / typedIn, 6)));
   const [amount, setAmount] = useState(text(entry?.amount ?? start.amount));
   const [fees, setFees] = useState(text(entry?.fees));
   const [note, setNote] = useState(entry?.note ?? "");
@@ -61,7 +64,7 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
   const types: EntryType[] = ["buy", "sell", "dividend", ...(tracksCash ? ["deposit", "withdrawal"] as const : []), "interest", "fee", "split"];
   const isTrade = type === "buy" || type === "sell";
   const ofCompany = isTrade || type === "dividend" || type === "split";
-  const metal = isTrade && isMetal(symbol) ? getMetalUnit() : null;
+  const metal = isTrade && isMetal(symbol) ? weightUnit : null;
   const withFees = isTrade || type === "dividend";
 
   const companies = useMemo(() => {
@@ -71,6 +74,15 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
   }, [data.companies, instruments]);
   const company = symbol ? companies.get(symbol) : undefined;
   const owned = symbol && date ? sharesOn(data, portfolio, symbol, date, entry?.id) : 0;
+
+  const ownedIn = (u: MetalUnit | null) => round(owned * (u ? unitsIn(getMetalUnit(), u) : 1), 6);
+  const closeIn = (u: MetalUnit | null) => (close ? close.close / (u ? unitsIn(getMetalUnit(), u) : 1) : 0);
+  /** What was typed stays, only what the app filled in is converted */
+  const changeUnit = (next: MetalUnit) => {
+    if (owned > 0 && shares === text(ownedIn(metal))) setShares(text(ownedIn(next)));
+    if (close && price === text(round(closeIn(metal), 4))) setPrice(text(round(closeIn(next), 4)));
+    setWeightUnit(next);
+  };
 
   const inKuna = kuna && ofCompany && !!company?.croatian && date < KUNA_END;
   const canKuna = ofCompany && type !== "split" && !!company?.croatian && date !== "" && date < KUNA_END;
@@ -107,7 +119,7 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
     if (isTrade && (numbers.price === null || (type === "sell" && numbers.price === 0))) return metal ? t("Enter the price.") : t("Enter the price of one share.");
     if (!isTrade && type !== "split" && !numbers.amount) return t("Enter the amount.");
     if (withFees && numbers.fees === null) return t("The fees are not a number.");
-    if (type === "sell" && numbers.shares! > owned + crumb(symbol)) return t("You owned {shares} of {company} on {date}. Enter the purchase first, or check the date.", { shares: countShares(symbol, owned, true), company: company?.name ?? symbol!, date: formatDate(date) });
+    if (type === "sell" && numbers.shares! * (metal ? unitsIn(metal, getMetalUnit()) : 1) > owned + crumb(symbol)) return t("You owned {shares} of {company} on {date}. Enter the purchase first, or check the date.", { shares: metal ? formatOwned(symbol, ownedIn(metal), metal) : countShares(symbol, owned, true), company: company?.name ?? symbol!, date: formatDate(date) });
     return {
       portfolio, type, date, symbol: ofCompany ? symbol : null,
       shares: isTrade || type === "split" ? numbers.shares : null,
@@ -115,6 +127,7 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
       amount: isTrade || type === "split" ? null : round(numbers.amount! / rate, 2),
       fees: withFees ? round(numbers.fees! / rate, 2) : 0,
       note,
+      unit: metal,
     };
   };
 
@@ -196,13 +209,21 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
             </div>
           )}
 
+          {metal && (
+            <div role="group" aria-label={t("Unit of weight")} className="flex flex-wrap items-center gap-1 text-sm">
+              <span className="mr-2">{t("Weight and price in")}</span>
+              {(["oz", "g"] as const).map((u) => <Button key={u} active={u === metal} className="border border-line" onClick={() => changeUnit(u)}>{u === "oz" ? t("Ounces") : t("Grams")}</Button>)}
+              {numbers.shares ? <span className="ml-2 text-xs text-muted">= {formatOwned(symbol, round(numbers.shares * unitsIn(metal, metal === "oz" ? "g" : "oz"), 4), metal === "oz" ? "g" : "oz")}</span> : null}
+            </div>
+          )}
+
           {isTrade && (
             <div className="flex flex-wrap gap-3">
-              <Field label={metal ? `${t("Weight")}, ${metal}` : t("Shares")} hint={type === "sell" && owned > 0 && <button type="button" className="text-accent underline" onClick={() => setShares(text(round(owned, 6)))}>{t("All {n}", { n: formatOwned(symbol, owned) })}</button>}>
+              <Field label={metal ? `${t("Weight")}, ${metal}` : t("Shares")} hint={type === "sell" && owned > 0 && <button type="button" className="text-accent underline" onClick={() => setShares(text(ownedIn(metal)))}>{t("All {n}", { n: formatOwned(symbol, ownedIn(metal), metal ?? undefined) })}</button>}>
                 <input {...decimal} value={shares} onChange={(e) => setShares(e.target.value)} />
               </Field>
               <Field label={metal ? `${t("Price")}, €/${metal}` : `${t("Price of one share")}, ${unit}`} hint={close && (
-                <button type="button" className="text-left text-accent underline" onClick={() => setPrice(text(round(close.close * rate, 4)))}>{t("Closed at {price}", { price: formatPrice(close.close * rate) })}{close.date !== date ? ` ${t("on {date}", { date: formatDate(close.date) })}` : ""}</button>
+                <button type="button" className="text-left text-accent underline" onClick={() => setPrice(text(round(closeIn(metal) * rate, 4)))}>{t("Closed at {price}", { price: formatPrice(closeIn(metal) * rate) })}{close.date !== date ? ` ${t("on {date}", { date: formatDate(close.date) })}` : ""}</button>
               )}>
                 <input {...decimal} value={price} onChange={(e) => setPrice(e.target.value)} />
               </Field>
@@ -229,7 +250,7 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
           {error && <p role="alert" className="mb-3 rounded-lg border border-down/50 bg-down/10 px-3 py-2 text-sm">{error}</p>}
           {saved && !error && <p role="status" className="mb-3 text-sm text-muted">{saved}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <p className="min-w-0 flex-1 text-sm tabular-nums">{total !== null && <>{isTrade && <span className="block text-xs text-muted">{formatOwned(symbol, numbers.shares!)} × {formatPrice(numbers.price!)} {inKuna ? "kn" : ""}</span>}<span className="text-muted">{type === "deposit" ? t("You put in") : type === "withdrawal" ? t("You took out") : paid ? t("You paid") : t("You got")}</span> <span className="font-semibold">{formatMoney(total)}</span></>}</p>
+            <p className="min-w-0 flex-1 text-sm tabular-nums">{total !== null && <>{isTrade && <span className="block text-xs text-muted">{formatOwned(symbol, numbers.shares!, metal ?? undefined)} × {formatPrice(numbers.price!)} {inKuna ? "kn" : ""}</span>}<span className="text-muted">{type === "deposit" ? t("You put in") : type === "withdrawal" ? t("You took out") : paid ? t("You paid") : t("You got")}</span> <span className="font-semibold">{formatMoney(total)}</span></>}</p>
             {!entry && <Button className="border border-line" disabled={busy} onClick={() => save(true)}>{t("Save and add another")}</Button>}
             <PrimaryButton type="submit" disabled={busy}>{t("Save")}</PrimaryButton>
           </div>

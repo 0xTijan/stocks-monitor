@@ -3,6 +3,7 @@
 import { getLanguage, t } from "@/lib/language";
 import { useState } from "react";
 import { formatDate, formatOwned, formatPrice, formatShares } from "@/lib/format";
+import { getMetalUnit, unitsIn } from "@/lib/metals";
 import { Entry, EntryType, Portfolio, Split } from "@/lib/portfolio";
 import Logo from "../terminal/Logo";
 import { Button, IconButton, Menu, MenuItem, Icon } from "../terminal/ui";
@@ -11,6 +12,11 @@ import { Money } from "./Holdings";
 import { Section } from "./Insights";
 
 const FIRST = 25;
+/** "3 × 180.00", with gold and silver in the unit they were typed in */
+const trade = (e: Entry) => {
+  const unit = e.unit ?? getMetalUnit(), factor = unitsIn(getMetalUnit(), unit);
+  return `${formatOwned(e.symbol, Number((e.shares! * factor).toFixed(6)), unit)} × ${formatPrice(e.price! / factor)}`;
+};
 const total = (e: Entry) => (e.type === "buy" ? -(e.shares! * e.price! + e.fees) : e.type === "sell" ? e.shares! * e.price! - e.fees
   : e.type === "split" ? null : ["withdrawal", "fee"].includes(e.type) ? -e.amount! : e.amount! - e.fees);
 
@@ -66,7 +72,7 @@ export default function History({ entries, splits, portfolios, nameOf, money, on
                 <span className="font-medium">{what}</span>
                 <span className="block text-xs text-muted">
                   {formatDate(date)}
-                  {e!.price !== null && `, ${formatOwned(e!.symbol, e!.shares!)} × ${formatPrice(e!.price)}`}
+                  {e!.price !== null && `, ${trade(e!)}`}
                   {e!.type === "split" && `, ${t("{n} new shares for each old one", { n: formatShares(e!.shares!) })}`}
                   {e!.fees > 0 && `, ${t("fees")} ${money(e!.fees)}`}
                   {several && `, ${portfolios.find((p) => p.id === e!.portfolio)?.name}`}
