@@ -8,5 +8,8 @@
   },
   "devDependencies": {
     "concurrently": "^9.2.0"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }

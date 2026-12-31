@@ -18,6 +18,8 @@ command -v node >/dev/null || fail "Node.js is not installed. Get it from https:
 if port_open 3000 && port_open 3001; then
     echo "Stocks Monitor is already running."
     open_browser
+    node scripts/phone.js
+    read -r -p "Press Enter to close this window."
     exit 0
 fi
 
@@ -42,7 +44,7 @@ if ! port_open "$DB_PORT" && [ "$(uname)" = "Darwin" ]; then
 fi
 port_open "$DB_PORT" || fail "PostgreSQL is not running on port $DB_PORT. Start it and try again (see README.md)."
 
-# Open the browser as soon as the website answers
-( for _ in $(seq 300); do port_open 3000 && port_open 3001 && { open_browser; break; }; sleep 1; done ) &
+# Open the browser as soon as the website answers, then show the QR code for the phone
+( for _ in $(seq 300); do port_open 3000 && port_open 3001 && { open_browser; sleep 5; node scripts/phone.js; break; }; sleep 1; done ) &
 
 npm start || fail "Stocks Monitor stopped, see the messages above."
