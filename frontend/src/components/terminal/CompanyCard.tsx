@@ -3,7 +3,7 @@
 import { t, tData, Text } from "@/lib/language";
 import { useState } from "react";
 import { Instrument } from "@/lib/api";
-import { changeColor, formatCompact, formatMoney, formatPercent, formatPrice, formatShares, sentenceCase, withEuro } from "@/lib/format";
+import { changeColor, formatCompact, formatMoney, formatOwned, formatPercent, formatPrice, perUnit, sentenceCase, withEuro } from "@/lib/format";
 import { Period, Stat } from "@/lib/market";
 import { Holding, holdingValue } from "@/lib/portfolio";
 import Logo from "./Logo";
@@ -24,10 +24,11 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
   onAddTrade: () => void;
 }) {
   const [more, setMore] = useState(false);
-  const facts = [
+  const isMetal = instrument.kind === "metal";
+  const facts = isMetal ? [] : [
     [t("Market cap"), instrument.marketCap && withEuro(formatCompact(instrument.marketCap))],
     [t("Sector"), instrument.sector && sentenceCase(tData(instrument.sector))],
-    [t("Country"), tData(instrument.country)],
+    [t("Country"), instrument.country && tData(instrument.country)],
     ["ISIN", instrument.isin],
   ].filter(([, v]) => v);
   const gain = holding ? holdingValue(holding) - holding.cost : 0;
@@ -39,7 +40,7 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">{instrument.name}</h2>
           <p className="tabular-nums">
-            <span className="text-xl font-semibold">{instrument.price === null ? "–" : formatPrice(instrument.price)}</span>{" "}
+            <span className="text-xl font-semibold">{instrument.price === null ? "–" : formatPrice(instrument.price)}</span><span className="text-muted">{perUnit(instrument.symbol)}</span>{" "}
             {instrument.change !== null && <span className={changeColor(instrument.change)}>{formatPercent(instrument.change)}</span>}
           </p>
         </div>
@@ -59,16 +60,17 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
 
       {holding ? (
         <button type="button" onClick={onPortfolio} title={t("Open the portfolio")} className="tile mt-1 flex w-full items-center justify-between gap-3 rounded bg-raised px-2 py-1.5 text-left tabular-nums hover:bg-selected">
-          <span><span className="block text-xs text-muted">{t("You own {n}", { n: formatShares(holding.shares) })}</span>{hideMoney ? "€ •••" : formatMoney(holdingValue(holding))}</span>
+          <span><span className="block text-xs text-muted">{t("You own {n}", { n: formatOwned(holding.symbol, holding.shares) })}</span>{hideMoney ? "€ •••" : formatMoney(holdingValue(holding))}</span>
           <span className="text-right"><span className="block text-xs text-muted">{t("Bought at {price}", { price: formatPrice(holding.cost / holding.shares) })}</span><span className={changeColor(gain)}>{holding.cost > 0 ? formatPercent((gain / holding.cost) * 100) : "–"}</span></span>
         </button>
-      ) : instrument.kind === "stock" && <Button className="mt-2 border border-line" onClick={onAddTrade}>{t("Add to portfolio")}</Button>}
+      ) : instrument.kind !== "index" && <Button className="mt-2 border border-line" onClick={onAddTrade}>{t("Add to portfolio")}</Button>}
 
       <dl className="mt-3 space-y-1">
         {facts.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4"><dt className="shrink-0 text-muted">{label}</dt><dd className="text-right">{value}</dd></div>
         ))}
       </dl>
+      {isMetal && <p className="mt-3 text-muted">{t("World market price: the dollar price of futures in New York, turned into euros at the rate of the same day. Coins and small bars cost more in a shop.")}</p>}
       {instrument.description && (
         <p className="mt-3 text-muted">
           {more || instrument.description.length < 140 ? instrument.description : `${instrument.description.slice(0, 130)}… `}

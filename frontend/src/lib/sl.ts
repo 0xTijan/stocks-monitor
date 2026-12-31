@@ -50,6 +50,12 @@ export const SL = {
 
   // ---- lists
   "All companies": "Vsa podjetja", "Slovenia": "Slovenija", "Croatia": "Hrvaška", "Indexes": "Indeksi", "My holdings": "Moje delnice", "Script matches": "Zadetki skripte",
+  "Gold and silver": "Zlato in srebro", "in euros": "v evrih",
+  "World market price: the dollar price of futures in New York, turned into euros at the rate of the same day. Coins and small bars cost more in a shop.": "Cena na svetovnem trgu: dolarska cena terminskih pogodb v New Yorku, preračunana v evre po tečaju istega dne. Kovanci in majhne palice so v trgovini dražji.",
+  "Weight of gold and silver": "Teža zlata in srebra", "Troy ounce": "Unča", "31.1 grams, as on world markets": "31,1 grama, kot na svetovnih trgih", "Gram": "Gram", "As for small bars": "Kot pri majhnih palicah",
+  "Weight": "Teža", "Enter the weight.": "Vpišite težo.", "Enter the price.": "Vpišite ceno.", "Company, gold or silver": "Podjetje, zlato ali srebro",
+  "Gold, silver and stocks": "Zlato, srebro in delnice", "With the Slovenian index, start = 100": "S slovenskim indeksom, začetek = 100", "Three years, start = 100": "Tri leta, začetek = 100",
+  "Gold / Silver": "Zlato / Srebro", "How much silver one weight of gold buys": "Koliko srebra dobite za enako težo zlata",
   "Lowest first": "Najprej najnižje", "Highest first": "Najprej najvišje", "A to Z": "Od A do Ž", "Choose a list": "Izberi seznam", "Order of the list": "Vrstni red seznama",
   "New list": "Nov seznam", "Rename {name}": "Preimenuj {name}", "List name": "Ime seznama", "Save name": "Shrani ime", "Filter this list": "Išči po seznamu",
   "Add a symbol to {name}": "Dodaj simbol na seznam {name}", "Add to the list": "Dodaj na seznam", "Add the first symbol": "Dodaj prvi simbol",
@@ -201,7 +207,7 @@ export const SL_DATA: Record<string, string> = {
   "it and other information services": "Računalniške in informacijske storitve", "legal, accounting, management, architecture, engineering, technical testing and analysis activities": "Pravne, računovodske, poslovne in tehnične storitve",
   "manufacturing": "Predelovalne dejavnosti", "manufacture of computer, electronic and optical products": "Proizvodnja računalniških, elektronskih in optičnih izdelkov", "manufacture of electrical equipment": "Proizvodnja električnih naprav",
   "manufacture of food products, beverages and tobacco products": "Proizvodnja živil, pijač in tobačnih izdelkov", "manufacture of transport equipment": "Proizvodnja vozil in plovil", "real estate activities": "Poslovanje z nepremičninami",
-  "scientific research and development": "Znanstvene raziskave in razvoj", "telecommunications": "Telekomunikacije",
+  "scientific research and development": "Znanstvene raziskave in razvoj", "telecommunications": "Telekomunikacije", "precious metals": "Plemenite kovine", "gold": "Zlato", "silver": "Srebro",
   "telecommunication, computer programming, consulting, computing infrastructure and other information service activities": "Telekomunikacije, programiranje in informacijske storitve",
   "transportation and storage": "Promet in skladiščenje", "wholesale and retail trade": "Trgovina", "wholesale and retail trade; repair of motor vehicles and motorcycles": "Trgovina in popravila motornih vozil",
 };

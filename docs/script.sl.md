@@ -139,6 +139,7 @@ Na voljo sta `+` (seštevanje) in `/` (deljenje).
 | Beseda | Pomen |
 |---------|---------|
 | `stocks`, `indexes`, `all` | Vse delnice, vsi indeksi ali oboje |
+| `GOLD`, `SILVER` | Zlato in srebro v evrih; nista del `stocks` ali `all` |
 | `portfolio` | Podjetja, ki jih imate zdaj, s strani Portfelj. Samo znotraj `items=[...]` |
 | `today` | Današnji datum |
 | `asc`, `desc` | Smer razvrščanja |

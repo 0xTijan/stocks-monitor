@@ -2,7 +2,7 @@
 
 import { getLanguage, t } from "@/lib/language";
 import { useState } from "react";
-import { formatDate, formatPrice, formatShares } from "@/lib/format";
+import { formatDate, formatOwned, formatPrice, formatShares } from "@/lib/format";
 import { Entry, EntryType, Portfolio, Split } from "@/lib/portfolio";
 import Logo from "../terminal/Logo";
 import { Button, IconButton, Menu, MenuItem, Icon } from "../terminal/ui";
@@ -18,8 +18,10 @@ function download(entries: Entry[], portfolios: Portfolio[]) {
   // Excel in Slovenian expects commas in numbers, and semicolons between columns
   const slovenian = getLanguage() === "sl";
   const quote = (v: string | number | null) => (typeof v === "string" ? `"${v.replaceAll('"', '""')}"` : v === null ? "" : slovenian ? String(v).replace(".", ",") : v);
+  // a weight typed in the other unit has endless decimals
+  const tidy = (v: number | null) => v === null ? null : Number(v.toFixed(6));
   const rows = [(["Date", "Type", "Portfolio", "Symbol", "Shares", "Price", "Amount", "Fees", "Note"] as const).map((x) => t(x)),
-    ...entries.map((e) => [e.date, t(TYPE_NAMES[e.type]), portfolios.find((p) => p.id === e.portfolio)?.name ?? "", e.symbol, e.shares, e.price, e.amount, e.fees, e.note])];
+    ...entries.map((e) => [e.date, t(TYPE_NAMES[e.type]), portfolios.find((p) => p.id === e.portfolio)?.name ?? "", e.symbol, tidy(e.shares), tidy(e.price), e.amount, e.fees, e.note])];
   const url = URL.createObjectURL(new Blob([`\uFEFF${rows.map((r) => r.map(quote).join(slovenian ? ";" : ",")).join("\n")}`], { type: "text/csv" }));
   Object.assign(document.createElement("a"), { href: url, download: "portfolio.csv" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -64,7 +66,7 @@ export default function History({ entries, splits, portfolios, nameOf, money, on
                 <span className="font-medium">{what}</span>
                 <span className="block text-xs text-muted">
                   {formatDate(date)}
-                  {e!.price !== null && `, ${formatShares(e!.shares!)} × ${formatPrice(e!.price)}`}
+                  {e!.price !== null && `, ${formatOwned(e!.symbol, e!.shares!)} × ${formatPrice(e!.price)}`}
                   {e!.type === "split" && `, ${t("{n} new shares for each old one", { n: formatShares(e!.shares!) })}`}
                   {e!.fees > 0 && `, ${t("fees")} ${money(e!.fees)}`}
                   {several && `, ${portfolios.find((p) => p.id === e!.portfolio)?.name}`}

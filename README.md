@@ -32,6 +32,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 ## What you can do
 - **Market:** every company on one line, placed by the day's change, a year, RSI, or your own formula such as `EMA(20) / EMA(100)`.
 - **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the company.
+- **Gold and silver:** daily prices in euros, per ounce or gram, on the charts, in scripts and in your portfolio.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
 - **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk and a comparison with an index.
 - **Lists and layouts:** your own lists of companies, and saved chart setups.

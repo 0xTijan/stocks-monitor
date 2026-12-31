@@ -10,6 +10,6 @@ if (exchange) console.log(`Showing only ${choice === 'si' ? 'Slovenia' : 'Croati
 
 /**
  * SQL condition for the stocks or indexes that the website may see. Only used for reading:
- * downloads and everything in the database stay the same for both countries.
+ * downloads and everything in the database stay the same for both countries. Gold and silver belong to no country.
  */
-export const VISIBLE = exchange ? `mic = '${exchange}'` : 'TRUE';
+export const VISIBLE = exchange ? `mic IN ('${exchange}', 'METAL')` : 'TRUE';

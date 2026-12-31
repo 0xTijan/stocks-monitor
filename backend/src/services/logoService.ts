@@ -65,7 +65,7 @@ const findLogo = async ({ logo_url, website_url }: Company): Promise<{ image: Im
 const downloadMissing = async () => {
     const { rows } = await pool.query<Company>(
         `SELECT s.isin, s.logo_url, s.website_url FROM stocks s LEFT JOIN logos l USING (isin)
-         WHERE l.isin IS NULL OR (l.image IS NULL AND l.checked_at < $1)
+         WHERE s.mic <> 'METAL' AND (l.isin IS NULL OR (l.image IS NULL AND l.checked_at < $1))
          ORDER BY s.isin`,
         [Date.now() - RETRY_AFTER_MS],
     );

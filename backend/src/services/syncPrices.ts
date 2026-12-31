@@ -2,6 +2,7 @@ import axios from 'axios';
 import { parse } from 'csv-parse/sync';
 import { pool } from '../config/db';
 import { needsCheck, toIsoDate } from '../helpers/dates';
+import { fetchMetal, isMetal } from './metals';
 import { IndexRecord, saveIndexValues, saveStockPrices, StockRecord } from './priceStore';
 
 const FIRST_DATE = '2015-01-01';
@@ -116,9 +117,15 @@ const syncOne = async (item: Instrument) => {
         if (item.kind === 'index') {
             await saveIndexValues(pool, item.isin, await fetchNew() as IndexRecord[]);
         } else {
-            const records: StockRecord[] = item.isin.startsWith('AT')
-                ? await fetchVienna(item, from, till)
-                : await fetchNew() as StockRecord[];
+            const records: StockRecord[] = isMetal(item.isin)
+                ? await fetchMetal(item.isin, from)
+                : item.isin.startsWith('AT')
+                    ? await fetchVienna(item, from, till)
+                    : await fetchNew() as StockRecord[];
+            if (isMetal(item.isin) && !item.newest) {
+                if (records.length === 0) throw new Error('no prices were sent');
+                console.log(`  ${item.symbol}: downloaded ${records.length} days of prices`);
+            }
             await saveStockPrices(pool, item.isin, records);
         }
     } catch (err) {

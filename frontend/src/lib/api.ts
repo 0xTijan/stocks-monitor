@@ -1,15 +1,17 @@
 import { t, tError } from "@/lib/language";
 import { Index, Stock } from "@/types/types";
 import { shortName, Stat } from "./market";
+import { isMetal, MetalUnit, setMetalUnit } from "./metals";
 import { NewEntry, Portfolio, PortfolioData } from "./portfolio";
 import { Country } from "./script";
 
 export interface Instrument {
   symbol: string;
   isin: string;
-  kind: "stock" | "index";
+  kind: "stock" | "index" | "metal";
   name: string;
-  country: "Slovenia" | "Croatia" | "Austria";
+  /** None for gold and silver */
+  country: "Slovenia" | "Croatia" | "Austria" | null;
   price: number | null;
   change: number | null;
   marketCap: number | null;
@@ -39,9 +41,9 @@ export function toInstrument(item: { Stock: Stock } | { Index: Index }): Instrum
     return {
       symbol: s.symbol,
       isin: s.isin,
-      kind: "stock",
+      kind: isMetal(s.symbol) ? "metal" : "stock",
       name: shortName(s.name || s.symbol),
-      country: COUNTRIES[s.mic] ?? "Slovenia",
+      country: isMetal(s.symbol) ? null : COUNTRIES[s.mic] ?? "Slovenia",
       price,
       change: toNumber(s.change_prev_close_percentage),
       marketCap: price !== null && s.quantity ? price * Number(s.quantity) : null,
@@ -65,7 +67,7 @@ export function toInstrument(item: { Stock: Stock } | { Index: Index }): Instrum
 
 /** The country, when the backend shows only one (SHOW_ONLY in backend/.env) */
 export function onlyCountry(instruments: Instrument[]): Country | null {
-  const countries = new Set(instruments.map((i) => i.country));
+  const countries = new Set(instruments.flatMap((i) => i.country ?? []));
   return countries.size !== 1 ? null : countries.has("Slovenia") ? "si" : countries.has("Croatia") ? "hr" : null;
 }
 
@@ -76,14 +78,24 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 export async function loadInstruments(): Promise<Instrument[]> {
-  const [stocks, indexes] = await Promise.all([
+  const [stocks, indexes, { unit, metals }] = await Promise.all([
     getJson<Stock[]>("/api/stocks"),
     getJson<Index[]>("/api/indexes"),
+    getJson<{ unit: MetalUnit; metals: Stock[] }>("/api/metals"),
   ]);
+  setMetalUnit(unit);
   return [
     ...stocks.map((s) => toInstrument({ Stock: s })),
     ...indexes.map((i) => toInstrument({ Index: i })),
+    // without any price yet there is nothing to show
+    ...metals.filter((m) => m.last_price !== null).map((m) => toInstrument({ Stock: m })),
   ];
+}
+
+/** Afterwards all prices of gold and silver have to be loaded again */
+export async function saveMetalUnit(unit: MetalUnit) {
+  const res = await fetch("/api/metals/unit", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unit }) });
+  if (!res.ok) throw new Error(`The backend answered ${res.status}`);
 }
 
 /** Performance of every stock and index */

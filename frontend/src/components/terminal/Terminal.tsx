@@ -3,10 +3,11 @@
 import { Language, setLanguage, t, tData, Text } from "@/lib/language";
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
-import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveUserData } from "@/lib/api";
+import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
 import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate } from "@/lib/evaluator";
+import { getMetalUnit, MetalUnit, priceFactor, setMetalUnit } from "@/lib/metals";
 import {
   buildScript, ChartConfig, freeColor, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, withTimeframe,
 } from "@/lib/script";
@@ -113,7 +114,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   const [loaded, setInstruments] = useState<Instrument[]>([]);
   // the names of the indexes are not in the database
-  const instruments = useMemo(() => (language === "sl" ? loaded.map((i) => (i.kind === "index" ? { ...i, name: tData(i.name) } : i)) : loaded), [loaded, language]);
+  const instruments = useMemo(() => (language === "sl" ? loaded.map((i) => (i.kind !== "stock" ? { ...i, name: tData(i.name) } : i)) : loaded), [loaded, language]);
   const [model, setModel] = useState<ChartModel | null>(null);
   const [results, setResults] = useState<Item[] | null>(null);
   const [editor, setEditor] = useState("");
@@ -328,7 +329,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const activeList = only && COUNTRY_LISTS.includes(panels.watchlist) ? "all" : panels.watchlist;
   const group = useMemo(() => {
     const id = activeList;
-    if (id === "all" || id === "indexes" || ((id === MATCHES || id === HOLDINGS) && !automatic.some((l) => l.id === id))) return null;
+    if (id === "all" || id === "indexes" || id === "metals" || ((id === MATCHES || id === HOLDINGS) && !automatic.some((l) => l.id === id))) return null;
     return { name: listName(id, lists, automatic), symbols: new Set(listSymbols(id, lists, instruments, automatic)) };
   }, [activeList, lists, instruments, automatic]);
 
@@ -475,6 +476,26 @@ export default function Terminal({ language: saved }: { language: Language }) {
     changeDrawings(itemDrawings.filter((d) => d.id !== selected));
     setSelected(null);
   }, [changeDrawings, itemDrawings, selected]);
+  // ---- gold and silver in grams or ounces
+  const changeMetalUnit = async (unit: MetalUnit) => {
+    if (unit === getMetalUnit()) return;
+    try {
+      await saveMetalUnit(unit);
+      setMetalUnit(unit);
+    } catch {
+      setNotice(t("Your last change could not be saved. Is the backend running?"));
+      return;
+    }
+    const moved = Object.entries(drawings).flatMap(([item, all]) => {
+      const factor = priceFactor(item, unit);
+      return factor === 1 || all.length === 0 ? [] : [[item, all.map((d) => ({ ...d, points: d.points.map((p) => ({ ...p, price: p.price * factor })) }))] as const];
+    });
+    setDrawings((d) => ({ ...d, ...Object.fromEntries(moved) }));
+    for (const [item, all] of moved) save(`drawings:${item}`, all);
+    clearPriceCache();
+    await reloadInstruments();
+    setRefresh((n) => n + 1);
+  };
   const clearDrawings = () => {
     const before = itemDrawings;
     changeDrawings([]);
@@ -767,12 +788,12 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {popup?.kind === "symbol" && <SymbolSearch title={t("Change symbol")} instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage}
+        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, page })); setDrawing(false); setTool("cursor"); }} />
       )}
-      {popup?.kind === "about" && instrument && <Dialog title={t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
+      {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}

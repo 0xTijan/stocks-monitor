@@ -28,7 +28,7 @@ export default function SymbolSearch({ title, instruments, initial = "", allowRa
     return instruments
       .filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q) || i.isin.toLowerCase() === q)
       .sort((a, b) => Number(b.symbol.toLowerCase().startsWith(q)) - Number(a.symbol.toLowerCase().startsWith(q)))
-      .map((i) => ({ symbol: i.symbol, name: i.name, detail: t(i.kind === "stock" ? "{country} stock" : "{country} index", { country: tData(i.country) }), change: i.change }));
+      .map((i) => ({ symbol: i.symbol, name: i.name, detail: i.country ? t(i.kind === "stock" ? "{country} stock" : "{country} index", { country: tData(i.country) }) : t("in euros"), change: i.change }));
   }, [query, instruments, allowRatio]);
 
   return (

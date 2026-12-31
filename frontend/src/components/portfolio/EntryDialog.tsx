@@ -3,8 +3,9 @@
 import { t, Text } from "@/lib/language";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { createEntry, Instrument, loadClose, updateEntry } from "@/lib/api";
-import { countShares, formatDate, formatMoney, formatPrice, formatShares, typed } from "@/lib/format";
-import { Entry, EntryType, NewEntry, parseNumber, PortfolioData, sharesOn } from "@/lib/portfolio";
+import { countShares, formatDate, formatMoney, formatOwned, formatPrice, typed } from "@/lib/format";
+import { getMetalUnit, isMetal } from "@/lib/metals";
+import { crumb, Entry, EntryType, NewEntry, parseNumber, PortfolioData, sharesOn } from "@/lib/portfolio";
 import Logo from "../terminal/Logo";
 import { Button, Dialog, inputClass, PrimaryButton } from "../terminal/ui";
 
@@ -44,8 +45,8 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
   const [type, setType] = useState<EntryType>(entry?.type ?? start.type ?? "buy");
   const [symbol, setSymbol] = useState(entry?.symbol ?? start.symbol ?? null);
   const [date, setDate] = useState(entry?.date ?? start.date ?? today());
-  const [shares, setShares] = useState(text(entry?.shares));
-  const [price, setPrice] = useState(entry?.price === 0 ? "0" : text(entry?.price));
+  const [shares, setShares] = useState(text(entry?.shares && round(entry.shares, 6)));
+  const [price, setPrice] = useState(entry?.price === 0 ? "0" : text(entry?.price && round(entry.price, 6)));
   const [amount, setAmount] = useState(text(entry?.amount ?? start.amount));
   const [fees, setFees] = useState(text(entry?.fees));
   const [note, setNote] = useState(entry?.note ?? "");
@@ -60,11 +61,12 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
   const types: EntryType[] = ["buy", "sell", "dividend", ...(tracksCash ? ["deposit", "withdrawal"] as const : []), "interest", "fee", "split"];
   const isTrade = type === "buy" || type === "sell";
   const ofCompany = isTrade || type === "dividend" || type === "split";
+  const metal = isTrade && isMetal(symbol) ? getMetalUnit() : null;
   const withFees = isTrade || type === "dividend";
 
   const companies = useMemo(() => {
     const known = new Map(data.companies.map((c) => [c.symbol, { symbol: c.symbol, name: c.name, croatian: c.mic === "XZAG" }]));
-    for (const i of instruments) if (i.kind === "stock") known.set(i.symbol, { symbol: i.symbol, name: i.name, croatian: i.country === "Croatia" });
+    for (const i of instruments) if (i.kind !== "index") known.set(i.symbol, { symbol: i.symbol, name: i.name, croatian: i.country === "Croatia" });
     return known;
   }, [data.companies, instruments]);
   const company = symbol ? companies.get(symbol) : undefined;
@@ -86,11 +88,11 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
     const q = query.trim().toLowerCase();
     const held = (s: string) => (sharesOn(data, portfolio, s, date || today(), entry?.id) > 0 ? 0 : 1);
     return instruments
-      .filter((i) => i.kind === "stock" && (!q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q)))
+      .filter((i) => (i.kind === "stock" || (i.kind === "metal" && isTrade)) && (!q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q)))
       .map((i) => ({ ...i, held: held(i.symbol) }))
       .filter((i) => q || type === "buy" || i.held === 0)
       .sort((a, b) => a.held - b.held || Number(b.symbol.toLowerCase().startsWith(q)) - Number(a.symbol.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name));
-  }, [instruments, query, data, portfolio, date, entry, type]);
+  }, [instruments, query, data, portfolio, date, entry, type, isTrade]);
 
   const numbers = { shares: parseNumber(shares, isTrade), price: parseNumber(price), amount: parseNumber(amount, true), fees: fees.trim() ? parseNumber(fees, true) : 0 };
   const total = isTrade
@@ -101,11 +103,11 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
   const build = (): NewEntry | string => {
     if (ofCompany && !symbol) return t("Choose a company.");
     if (!date) return t("Choose a date.");
-    if ((isTrade || type === "split") && !numbers.shares) return type === "split" ? t("Enter how many new shares you got for each old one.") : t("Enter the number of shares.");
-    if (isTrade && (numbers.price === null || (type === "sell" && numbers.price === 0))) return t("Enter the price of one share.");
+    if ((isTrade || type === "split") && !numbers.shares) return type === "split" ? t("Enter how many new shares you got for each old one.") : metal ? t("Enter the weight.") : t("Enter the number of shares.");
+    if (isTrade && (numbers.price === null || (type === "sell" && numbers.price === 0))) return metal ? t("Enter the price.") : t("Enter the price of one share.");
     if (!isTrade && type !== "split" && !numbers.amount) return t("Enter the amount.");
     if (withFees && numbers.fees === null) return t("The fees are not a number.");
-    if (type === "sell" && numbers.shares! > owned + 1e-6) return t("You owned {shares} of {company} on {date}. Enter the purchase first, or check the date.", { shares: countShares(owned, true), company: company?.name ?? symbol!, date: formatDate(date) });
+    if (type === "sell" && numbers.shares! > owned + crumb(symbol)) return t("You owned {shares} of {company} on {date}. Enter the purchase first, or check the date.", { shares: countShares(symbol, owned, true), company: company?.name ?? symbol!, date: formatDate(date) });
     return {
       portfolio, type, date, symbol: ofCompany ? symbol : null,
       shares: isTrade || type === "split" ? numbers.shares : null,
@@ -145,18 +147,18 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => { e.preventDefault(); save(false); }}>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           <div role="group" aria-label={t("What happened")} className="flex flex-wrap gap-1">
-            {types.map((x) => <Button key={x} active={x === type} className="border border-line" onClick={() => { setType(x); setError(null); setSaved(null); }}>{t(TYPE_NAMES[x])}</Button>)}
+            {types.map((x) => <Button key={x} active={x === type} className="border border-line" onClick={() => { setType(x); if ((x === "dividend" || x === "split") && isMetal(symbol)) setSymbol(null); setError(null); setSaved(null); }}>{t(TYPE_NAMES[x])}</Button>)}
           </div>
 
           {ofCompany && (symbol ? (
             <div className="flex items-center gap-3 rounded-lg bg-raised px-3 py-2 text-sm">
               <Logo symbol={symbol} size={32} />
-              <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{company?.name ?? symbol}</span><span className="block text-xs text-muted">{symbol}{owned > 0 ? `, ${t("you own {n}", { n: formatShares(owned) })}` : ""}</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{company?.name ?? symbol}</span><span className="block text-xs text-muted">{symbol}{owned > 0 ? `, ${t("you own {n}", { n: formatOwned(symbol, owned) })}` : ""}</span></span>
               <Button onClick={() => { setSymbol(null); setQuery(""); }}>{t("Choose another")}</Button>
             </div>
           ) : (
             <div className="text-sm">
-              <label className="block"><span className="mb-1 block font-medium">{t("Company")}</span>
+              <label className="block"><span className="mb-1 block font-medium">{isTrade ? t("Company, gold or silver") : t("Company")}</span>
                 <input autoFocus className={inputClass} value={query} placeholder={t("Name or symbol")} autoComplete="off" onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (options[0]) setSymbol(options[0].symbol); } }} />
               </label>
@@ -196,10 +198,10 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
 
           {isTrade && (
             <div className="flex flex-wrap gap-3">
-              <Field label={t("Shares")} hint={type === "sell" && owned > 0 && <button type="button" className="text-accent underline" onClick={() => setShares(text(round(owned, 6)))}>{t("All {n}", { n: formatShares(owned) })}</button>}>
+              <Field label={metal ? `${t("Weight")}, ${metal}` : t("Shares")} hint={type === "sell" && owned > 0 && <button type="button" className="text-accent underline" onClick={() => setShares(text(round(owned, 6)))}>{t("All {n}", { n: formatOwned(symbol, owned) })}</button>}>
                 <input {...decimal} value={shares} onChange={(e) => setShares(e.target.value)} />
               </Field>
-              <Field label={`${t("Price of one share")}, ${unit}`} hint={close && (
+              <Field label={metal ? `${t("Price")}, €/${metal}` : `${t("Price of one share")}, ${unit}`} hint={close && (
                 <button type="button" className="text-left text-accent underline" onClick={() => setPrice(text(round(close.close * rate, 4)))}>{t("Closed at {price}", { price: formatPrice(close.close * rate) })}{close.date !== date ? ` ${t("on {date}", { date: formatDate(close.date) })}` : ""}</button>
               )}>
                 <input {...decimal} value={price} onChange={(e) => setPrice(e.target.value)} />
@@ -213,7 +215,7 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
           )}
           {!isTrade && type !== "split" && (
             <Field label={type === "dividend" ? `${t("Total received")}, ${unit}` : `${t("Amount")}, ${unit}`}
-              hint={type === "dividend" ? numbers.amount && owned > 0 ? t("{amount} for each of your {shares}", { amount: formatMoney(numbers.amount / rate / owned), shares: countShares(owned, true) }) : t("What arrived in your account") : undefined}>
+              hint={type === "dividend" ? numbers.amount && owned > 0 ? t("{amount} for each of your {shares}", { amount: formatMoney(numbers.amount / rate / owned), shares: countShares(symbol, owned, true) }) : t("What arrived in your account") : undefined}>
               <input {...decimal} value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Field>
           )}
@@ -227,7 +229,7 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
           {error && <p role="alert" className="mb-3 rounded-lg border border-down/50 bg-down/10 px-3 py-2 text-sm">{error}</p>}
           {saved && !error && <p role="status" className="mb-3 text-sm text-muted">{saved}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <p className="min-w-0 flex-1 text-sm tabular-nums">{total !== null && <>{isTrade && <span className="block text-xs text-muted">{formatShares(numbers.shares!)} × {formatPrice(numbers.price!)} {inKuna ? "kn" : ""}</span>}<span className="text-muted">{type === "deposit" ? t("You put in") : type === "withdrawal" ? t("You took out") : paid ? t("You paid") : t("You got")}</span> <span className="font-semibold">{formatMoney(total)}</span></>}</p>
+            <p className="min-w-0 flex-1 text-sm tabular-nums">{total !== null && <>{isTrade && <span className="block text-xs text-muted">{formatOwned(symbol, numbers.shares!)} × {formatPrice(numbers.price!)} {inKuna ? "kn" : ""}</span>}<span className="text-muted">{type === "deposit" ? t("You put in") : type === "withdrawal" ? t("You took out") : paid ? t("You paid") : t("You got")}</span> <span className="font-semibold">{formatMoney(total)}</span></>}</p>
             {!entry && <Button className="border border-line" disabled={busy} onClick={() => save(true)}>{t("Save and add another")}</Button>}
             <PrimaryButton type="submit" disabled={busy}>{t("Save")}</PrimaryButton>
           </div>

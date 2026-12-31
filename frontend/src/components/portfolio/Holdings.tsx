@@ -2,8 +2,9 @@
 
 import { t, Text } from "@/lib/language";
 import { Fragment, ReactNode, useState } from "react";
-import { changeColor, countShares, formatOne, formatPercent, formatPrice, formatShares, withPercent } from "@/lib/format";
+import { changeColor, countShares, formatOne, formatOwned, formatPercent, formatPrice, withPercent } from "@/lib/format";
 import { dayGain, EntryType, Holding, holdingValue, Track } from "@/lib/portfolio";
+import { isMetal } from "@/lib/metals";
 import Logo from "../terminal/Logo";
 import { Button, Icon } from "../terminal/ui";
 
@@ -76,10 +77,10 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
               <th scope="row" className="py-1.5 pr-2 text-left font-normal">
                 <button type="button" aria-expanded={open === r.h.symbol} className="flex w-full items-center gap-2.5 text-left">
                   <Logo symbol={r.h.symbol} size={30} />
-                  <span className="min-w-0"><span className="block font-medium">{r.name}</span><span className="block text-xs text-muted">{r.h.symbol}<span className="lg:hidden">, {countShares(r.shares)}</span></span></span>
+                  <span className="min-w-0"><span className="block font-medium">{r.name}</span><span className="block text-xs text-muted">{r.h.symbol}<span className="lg:hidden">, {countShares(r.h.symbol, r.shares)}</span></span></span>
                 </button>
               </th>
-              <td className="px-2 max-lg:hidden">{formatShares(r.shares)}</td>
+              <td className="px-2 max-lg:hidden">{formatOwned(r.h.symbol, r.shares)}</td>
               <td className="px-2 max-lg:hidden">{formatPrice(r.average)}</td>
               <td className="px-2 max-md:hidden">{r.price > 0 ? formatPrice(r.price) : "–"}{r.h.estimated && r.price > 0 && <span className="block text-xs text-muted">{t("your last trade")}</span>}</td>
               <td className="px-2 font-medium">{money(r.value)}</td>
@@ -106,7 +107,7 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
                     {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onOpen(r.h.symbol)}><Icon name="chart" size={16} />{t("Chart")}</Button>}
                     {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onAdd("buy", r.h.symbol)}>{t("Buy more")}</Button>}
                     <Button className="border border-line" onClick={() => onAdd("sell", r.h.symbol)}>{t("Sell")}</Button>
-                    <Button className="border border-line" onClick={() => onAdd("dividend", r.h.symbol)}>{t("Dividend")}</Button>
+                    {!isMetal(r.h.symbol) && <Button className="border border-line" onClick={() => onAdd("dividend", r.h.symbol)}>{t("Dividend")}</Button>}
                   </div>
                 </td>
               </tr>

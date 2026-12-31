@@ -34,7 +34,7 @@ Every logo is a company. Its place shows how it is doing, by the order you choos
 - Low volatility uses `BBWP(13, 252)`, from 0 to 100. The quietest companies are on the right, and first in the list.
 - Companies outside the chosen list fade. After a screen, only the matches stay in color.
 - A few extreme values wait at the edge of the line. Point at a logo for its exact value.
-- The small marks below the line show how the main indexes are doing.
+- The small marks below the line show how the main indexes, gold and silver are doing.
 
 ## The chart
 In the Market layout, every underlined word of the sentence opens a menu. In the Classic layout the same choices are in the toolbar.
@@ -45,6 +45,15 @@ In the Market layout, every underlined word of the sentence opens a menu. In the
 - For a ratio, search for two symbols with a slash: `KRKG / SBITOP`.
 - **Draw** has lines, rectangles, Fibonacci levels, text and a measuring tool. Drawings are saved per symbol.
 
+## Gold and silver
+Both have daily prices in euros since 2015. Find them with the search, in the list "Gold and silver", or as `GOLD` and `SILVER` in scripts. Charts, indicators, comparisons and ratios such as `GOLD / SILVER` work as for a company, but there is no volume.
+
+- **Settings > Weight of gold and silver** switches between troy ounces (31.1 g) and grams. Prices, your purchases and your drawings all change with it.
+- The price comes from the futures traded in New York, in dollars, turned into euros at the rate of the same day. It can differ a little from the prices you see elsewhere, and coins and small bars cost more in a shop.
+- The prices come from Yahoo Finance, a free source without a guarantee. If it stops working, everything already saved stays.
+- Older candles of silver, from before about two years ago, are less exact: some days have only one price.
+- They are not among the companies, so a screen of all `stocks` leaves them out.
+
 ## Portfolio
 Open it with the **Portfolio** button. Type in what you bought, sold and received, and the app follows the value with the saved prices.
 
@@ -54,6 +63,7 @@ Open it with the **Portfolio** button. Type in what you bought, sold and receive
 - **How it is split:** the pie shows companies, sectors or countries. With more than eight, the smallest share one slice, and the list still has each of them.
 - **Average price:** every purchase and its fees go into one average. The profit of a sale is measured against it.
 - **Free shares:** enter them as a purchase with the price 0. They count as profit in euros, but do not lift the percentage.
+- **Gold and silver:** enter them as a purchase, with the weight and the price of one ounce or gram.
 - **Return:** the percentage leaves out the effect of money you add or take out, so you can compare it with an index. The yearly return on your money does count when and how much you put in.
 - **Before 2023** you can type Croatian prices in kuna. They become euros at the official rate, 7.5345.
 - **Share splits:** the app finds most of them and corrects your number of shares, shown in the history. Add the others yourself with **Share split**, such as when ten shares become one.

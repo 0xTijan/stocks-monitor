@@ -1,5 +1,6 @@
 import { VISIBLE } from '../config/country';
 import { pool } from '../config/db';
+import { isMetal, metalUnit, Unit, unitsIn } from './metals';
 import { HRK_PER_EUR, SPLITS } from './priceStore';
 
 /** A mistake in what the user typed; the message is shown on the website */
@@ -19,7 +20,8 @@ const OFFICIAL_HRK_PER_EUR = 7.5345;
  * Saved prices of a few stocks are already divided because of a split, and kuna were converted with a rounded rate.
  * A portfolio needs the price that was paid.
  */
-const paidPrice = ({ isin, date, close, mic }: PriceRow) => {
+const paidPrice = ({ isin, date, close, mic }: PriceRow, unit: Unit) => {
+    if (isMetal(isin)) return close / unitsIn('oz', unit);
     const split = SPLITS[isin];
     const kuna = mic === 'XZAG' && date < '2023-01-01' ? HRK_PER_EUR / OFFICIAL_HRK_PER_EUR : 1;
     return close * kuna * (split && date < split.firstDay ? split.factor : 1);
@@ -42,7 +44,7 @@ const findSplits = (rows: PriceRow[]) => {
     const found = new Map<string, { isin: string; date: string; ratio: number }>();
     rows.forEach((row, i) => {
         const before = rows[i - 1];
-        if (before?.isin !== row.isin || SPLITS[row.isin]) return;
+        if (before?.isin !== row.isin || SPLITS[row.isin] || isMetal(row.isin)) return;
         const ratio = before.close / row.close;
         const whole = Math.round(ratio);
         if (ratio > 2.9 && Math.abs(ratio / whole - 1) < 0.03) found.set(`${row.isin} ${row.date}`, { isin: row.isin, date: row.date, ratio: whole });
@@ -56,16 +58,22 @@ const findSplits = (rows: PriceRow[]) => {
 
 /** Everything the website needs to calculate the portfolios */
 export const portfolioData = async () => {
-    const [{ rows: portfolios }, { rows: entries }, { rows: companies }] = await Promise.all([
+    const [unit, { rows: portfolios }, { rows: saved }, { rows: companies }] = await Promise.all([
+        metalUnit(),
         pool.query('SELECT id, name, tracks_cash AS cash FROM portfolios ORDER BY id'),
         pool.query(
             `SELECT e.id, e.portfolio_id AS portfolio, e.type, e.date, s.symbol, e.shares::float8, e.price::float8,
-                    e.amount::float8, e.fees::float8, e.note
+                    e.amount::float8, e.fees::float8, e.note, e.unit
              FROM portfolio_entries e LEFT JOIN stocks s ON s.isin = e.stock_isin ORDER BY e.date, e.id`),
         pool.query(
             `SELECT isin, symbol, name, sector_name AS sector, mic, (${VISIBLE}) AS visible FROM stocks
              WHERE isin IN (SELECT stock_isin FROM portfolio_entries)`),
     ]);
+    // a weight stays saved as it was typed, and is shown in the unit of today
+    const entries = saved.map(({ unit: typed, ...e }) => {
+        const factor = typed ? unitsIn(typed, unit) : 1;
+        return factor === 1 ? e : { ...e, shares: e.shares * factor, price: e.price / factor };
+    });
     if (entries.length === 0) return { portfolios, entries, companies: [], prices: {}, indexes: {}, splits: [] };
 
     const from: string = entries[0].date;
@@ -80,7 +88,7 @@ export const portfolioData = async () => {
     ]);
     const symbolOf = new Map(companies.map(c => [c.isin, c.symbol]));
     const micOf = new Map(companies.map(c => [c.isin, c.mic]));
-    const bySymbol = toSeries(prices.map(p => ({ ...p, isin: symbolOf.get(p.isin), close: paidPrice({ ...p, mic: micOf.get(p.isin) }) })), from);
+    const bySymbol = toSeries(prices.map(p => ({ ...p, isin: symbolOf.get(p.isin), close: paidPrice({ ...p, mic: micOf.get(p.isin) }, unit) })), from);
     return {
         portfolios, entries, prices: bySymbol, indexes: toSeries(values, from),
         companies: companies.map(({ isin, ...rest }) => rest),
@@ -97,7 +105,7 @@ export const closeOn = async (symbol: string, date: string) => {
     const { rows: [row] } = await pool.query<PriceRow>(
         `SELECT s.isin, s.mic, p.date, p.last_price::float8 AS close FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin
          WHERE s.symbol = $1 AND p.last_price > 0 AND p.date <= $2 AND p.date > $2::date - 15 ORDER BY p.date DESC LIMIT 1`, [symbol, date]);
-    return row ? { date: row.date, close: paidPrice(row) } : null;
+    return row ? { date: row.date, close: paidPrice(row, await metalUnit()) } : null;
 };
 
 const cleanPortfolio = (body: any) => {
@@ -119,7 +127,7 @@ export const deletePortfolio = async (id: number) => {
     await pool.query('DELETE FROM portfolios WHERE id = $1', [id]);
 };
 
-const COLUMNS = ['portfolio_id', 'type', 'date', 'stock_isin', 'shares', 'price', 'amount', 'fees', 'note'];
+const COLUMNS = ['portfolio_id', 'type', 'date', 'stock_isin', 'shares', 'price', 'amount', 'fees', 'note', 'unit'];
 
 const cleanEntry = async (body: any) => {
     const { portfolio, type, date, symbol, note } = body ?? {};
@@ -137,7 +145,8 @@ const cleanEntry = async (body: any) => {
     let isin: string | null = null;
     if (OF_COMPANY.includes(type)) {
         const { rows } = await pool.query('SELECT isin FROM stocks WHERE symbol = $1', [String(symbol ?? '')]);
-        if (!rows[0]) throw new InvalidInput('Choose a company.');
+        // metals pay nothing and are never split
+        if (!rows[0] || (isMetal(rows[0].isin) && !TRADES.includes(type))) throw new InvalidInput('Choose a company.');
         isin = rows[0].isin;
     }
     const isTrade = TRADES.includes(type);
@@ -150,6 +159,7 @@ const cleanEntry = async (body: any) => {
         isTrade || type === 'split' ? null : positive(body.amount, 'the amount'),
         fees,
         typeof note === 'string' ? note.trim().slice(0, 500) : '',
+        isin && isMetal(isin) ? await metalUnit() : null,
     ];
 };
 

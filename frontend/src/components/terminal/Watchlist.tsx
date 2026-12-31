@@ -3,7 +3,7 @@
 import { t, Text } from "@/lib/language";
 import { useMemo, useState } from "react";
 import { Instrument, onlyCountry } from "@/lib/api";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, perUnit } from "@/lib/format";
 import { formatLens, Lens, lensColor, Stat } from "@/lib/market";
 import { newId } from "@/lib/script";
 import Logo from "./Logo";
@@ -16,6 +16,7 @@ const BUILT_IN: { id: string; name: Text; test: (i: Instrument) => boolean }[] =
   { id: "si", name: "Slovenia", test: (i) => i.kind === "stock" && i.country === "Slovenia" },
   { id: "hr", name: "Croatia", test: (i) => i.kind === "stock" && i.country === "Croatia" },
   { id: "indexes", name: "Indexes", test: (i) => i.kind === "index" },
+  { id: "metals", name: "Gold and silver", test: (i) => i.kind === "metal" },
 ];
 
 export const COUNTRY_LISTS = ["si", "hr"];
@@ -153,7 +154,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
               <Logo symbol={i.symbol} size={30} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{i.name}</span>
-                <span className="block text-xs tabular-nums text-muted">{i.symbol} {i.price === null ? "" : formatPrice(i.price)}</span>
+                <span className="block text-xs tabular-nums text-muted">{i.kind === "metal" ? "" : `${i.symbol} `}{i.price === null ? "" : formatPrice(i.price)}{perUnit(i.symbol)}</span>
               </span>
               <Spark values={stats.get(i.symbol)?.spark ?? []} />
               <span className={`w-16 text-right tabular-nums ${lensColor(values.get(i.symbol), lens)}`}>{formatLens(values.get(i.symbol), lens)}</span>

@@ -2,6 +2,7 @@
 
 import { withPercent } from "@/lib/format";
 import { capital, t } from "@/lib/language";
+import { isMetal } from "@/lib/metals";
 import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Instrument } from "@/lib/api";
 import { customLens, formatLens, lensName, Lens, lensColor, LENSES } from "@/lib/market";
@@ -40,6 +41,28 @@ function place(values: [string, number][], toX: (v: number) => number, width: nu
     }
   }
   return { size: SIZES[0], dots: [] };
+}
+
+const LABEL = 6.8; // width of a letter
+const MIDDLE = 20; // room for half of the number in the middle
+
+/**
+ * Where the names of the marks below the line go: each under its own mark, or next to it when another name or the
+ * number in the middle is in the way.
+ */
+function placeLabels(marks: { x: number; name: string }[], middle: number | null, width: number) {
+  const row = (part: typeof marks, from: number, to: number) => {
+    const half = part.map((m) => (m.name.length * LABEL) / 2 + 3);
+    const at: number[] = [];
+    part.forEach((m, i) => { at.push(Math.max(m.x, (i ? at[i - 1] + half[i - 1] : from) + half[i])); });
+    for (let i = part.length - 1, end = to; i >= 0; end = at[i] - half[i], i--) at[i] = Math.min(at[i], end - half[i]);
+    return { at, fits: !part.length || at[0] - half[0] >= from - 0.5 };
+  };
+  if (middle === null) return { at: row(marks, 0, width).at, showMiddle: true };
+  const left = marks.filter((m) => m.x < middle);
+  const [below, above] = [row(left, 0, middle - MIDDLE), row(marks.slice(left.length), middle + MIDDLE, width)];
+  if (below.fits && above.fits) return { at: [...below.at, ...above.at], showMiddle: true };
+  return { at: row(marks, 0, width).at, showMiddle: false };
 }
 
 const quantile = (sorted: number[], q: number) => sorted[Math.round((sorted.length - 1) * q)] ?? 0;
@@ -98,10 +121,9 @@ export default function Market({ instruments, lens, values, loading, group, owne
   const middleX = lens.middle === undefined ? null : toX(lens.middle);
   const above = lens.middle === undefined ? 0 : known.filter(([, v]) => v > lens.middle!).length;
   const below = lens.middle === undefined ? 0 : known.filter(([, v]) => v < lens.middle!).length;
-  const indexes = instruments.filter((i) => ["SBITOP", "CBX"].includes(i.symbol) && values.has(i.symbol))
-    .map((i) => ({ ...i, x: toX(values.get(i.symbol)!) })).sort((a, b) => a.x - b.x);
-  // two labels close together are written away from each other
-  const crowded = indexes.length === 2 && indexes[1].x - indexes[0].x < 56;
+  const indexes = instruments.filter((i) => (["SBITOP", "CBX"].includes(i.symbol) || i.kind === "metal") && values.has(i.symbol))
+    .map((i) => ({ ...i, name: isMetal(i.symbol) ? i.name : i.symbol, x: toX(values.get(i.symbol)!) })).sort((a, b) => a.x - b.x);
+  const labels = placeLabels(indexes, middleX, box.width);
   const byName = new Map(instruments.map((i) => [i.symbol, i]));
   const tip = dots.find((d) => d.symbol === hovered);
   const center = (box.height - 26) / 2;
@@ -151,17 +173,15 @@ export default function Market({ instruments, lens, values, loading, group, owne
           {middleX !== null && (
             <>
               <span aria-hidden className="absolute bottom-5 top-0 w-px bg-line" style={{ left: middleX }} />
-              <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.unit === "percent" ? withPercent(lens.middle!) : lens.middle}</span>
+              {labels.showMiddle && <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.unit === "percent" ? withPercent(lens.middle!) : lens.middle}</span>}
             </>
           )}
           {lens.ends?.map((end, n) => <span key={end} className={`absolute bottom-0 text-xs text-muted ${n === 0 ? "left-7" : "right-7"}`}>{t(end)}</span>)}
           {indexes.map((i, n) => (
-            <button key={i.symbol} type="button" onClick={() => onPick(i.symbol)} title={`${i.symbol} ${formatLens(values.get(i.symbol), lens)}`}
-              className={`absolute bottom-0 flex flex-col text-xs hover:text-accent ${!crowded ? "-translate-x-1/2 items-center" : n === 0 ? "-translate-x-full items-end" : "items-start"}`}
-              style={{ left: i.x }}>
-              <span className="h-2 w-0.5 bg-ink" />
-              {/* the number in the middle of the scale needs its room */}
-              <span className={`font-semibold leading-4 ${middleX !== null && Math.abs(i.x - middleX) < (crowded ? 60 : 40) ? "invisible" : ""}`}>{i.symbol}</span>
+            <button key={i.symbol} type="button" onClick={() => onPick(i.symbol)} title={`${i.name} ${formatLens(values.get(i.symbol), lens)}`}
+              className="absolute bottom-0 h-6 -translate-x-1/2 whitespace-nowrap px-0.5 pt-2 text-xs font-semibold leading-4 hover:text-accent" style={{ left: labels.at[n] }}>
+              <span className={`absolute top-0 h-2 -translate-x-1/2 ${i.symbol === "GOLD" ? "w-1 bg-[#d9a520]" : i.symbol === "SILVER" ? "w-1 bg-[#9aa3ad]" : "w-0.5 bg-ink"}`} style={{ left: `calc(50% + ${i.x - labels.at[n]}px)` }} />
+              {i.name}
             </button>
           ))}
           {dots.map((d) => {

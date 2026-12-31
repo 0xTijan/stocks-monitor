@@ -3,6 +3,7 @@ import path from 'path';
 import { Client, escapeIdentifier } from 'pg';
 import type { PoolClient } from 'pg';
 import { DB_NAME, DB_SERVER, pool } from '../config/db';
+import { seedMetals } from './metals';
 import { saveIndexValues, saveStockPrices } from './priceStore';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -126,4 +127,5 @@ export const initDatabase = async () => {
     await createTables();
     await seedStocks();
     await seedIndexes();
+    await seedMetals();
 };

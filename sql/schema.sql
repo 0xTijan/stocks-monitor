@@ -120,4 +120,6 @@ CREATE TABLE IF NOT EXISTS portfolio_entries (
     fees NUMERIC(20, 2) NOT NULL DEFAULT 0,
     note TEXT NOT NULL DEFAULT ''
 );
+-- buy or sell gold and silver: the unit in which shares and price were typed, 'oz' (troy ounce) or 'g'
+ALTER TABLE portfolio_entries ADD COLUMN IF NOT EXISTS unit TEXT;
 CREATE INDEX IF NOT EXISTS portfolio_entries_portfolio ON portfolio_entries (portfolio_id);

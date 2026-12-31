@@ -39,6 +39,9 @@ const candles = (chart: Chart): Candle[] =>
 const volumes = (chart: Chart) =>
   chart.data.map(({ date, value }) => ({ time: date, value: value[0], up: value[1] === 1 }));
 
+/** Gold, silver and some indexes have no volume */
+const hasVolume = (chart: Chart) => chart.data.some(({ value }) => value[0] > 0);
+
 export const indicatorLabel = (i: Indicator) => `${indicatorType(i.type).short} ${i.params.join(" ")}`;
 
 /** A comparison shows only the companies. The indicators stay in the settings and return after it. */
@@ -56,7 +59,7 @@ export function configModel(config: ChartConfig, response: Response): ChartModel
   const main = byId.get(id);
   if (main) lines.push({ id, label: id, kind: "price", pane: 0, slot: INK, candles: candles(main) });
   const volume = byId.get(`${id}_volume`);
-  if (volume && config.compare.length === 0) {
+  if (volume && hasVolume(volume) && config.compare.length === 0) {
     lines.push({ id: volume.id, label: "Volume", kind: "volume", pane: 0, slot: REST, candles: [], volumes: volumes(volume) });
   }
 
@@ -97,7 +100,7 @@ export function scriptModel(script: string, response: Response): ChartModel {
   let used = 0;
   const lines = charts.flatMap((chart): ModelLine[] => {
     if (chart.chart_type === "Volume") {
-      if (!single) return [];
+      if (!single || !hasVolume(chart)) return [];
       return [{ id: chart.id, label: "Volume", kind: "volume", pane: 0, slot: REST, candles: [], volumes: volumes(chart) }];
     }
     const isPrice = chart.id === single;

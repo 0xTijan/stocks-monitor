@@ -3,6 +3,7 @@
 import { Language, LANGUAGES, t, Text } from "@/lib/language";
 import { ReactNode, useState } from "react";
 import { SYSTEM_THEMES, Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
+import { MetalUnit } from "@/lib/metals";
 import PhoneDialog from "./PhoneDialog";
 import { Button, Dialog, Icon } from "./ui";
 
@@ -55,12 +56,14 @@ function ThemePreview({ theme }: { theme: ThemeName }) {
 
 const choice = "has-checked:border-accent has-checked:bg-selected has-focus-visible:outline-2 cursor-pointer rounded-xl border-2 border-line outline-accent hover:border-muted";
 
-export default function Settings({ layout, glass, marks, theme, language, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+export default function Settings({ layout, glass, marks, theme, language, metalUnit, onMetalUnit, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   layout: PageLayout;
   glass: boolean;
   marks: boolean;
   theme: ThemeChoice;
   language: Language;
+  metalUnit: MetalUnit;
+  onMetalUnit: (unit: MetalUnit) => void;
   onLanguage: (l: Language) => void;
   onGlass: (on: boolean) => void;
   onMarks: (on: boolean) => void;
@@ -109,6 +112,17 @@ export default function Settings({ layout, glass, marks, theme, language, onLang
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-muted">{t("Drag the lines between the parts of the page to resize them.")}</p>
             <Button className="border border-line" disabled={!onResetSizes} onClick={onResetSizes}>{t("Reset sizes")}</Button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 font-semibold">{t("Weight of gold and silver")}</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {([["oz", "Troy ounce", "31.1 grams, as on world markets"], ["g", "Gram", "As for small bars"]] as const).map(([value, name, about]) => (
+              <label key={value} className={`${choice} px-3 py-2`}>
+                <input type="radio" name="metal-unit" className="sr-only" checked={value === metalUnit} onChange={() => onMetalUnit(value)} />
+                <span className="block font-medium">{t(name)}</span><span className="block text-xs text-muted">{t(about)}</span>
+              </label>
+            ))}
           </div>
         </fieldset>
         <fieldset>

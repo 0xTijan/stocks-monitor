@@ -25,7 +25,7 @@ function toRow({ item, extra_data }: Item): Row {
   return {
     id: i.symbol,
     group: group as string | null,
-    cells: { ...rest, symbol: i.symbol, name: tData(i.name), price: i.price, change: i.change, market_cap: i.marketCap, country: tData(i.country) },
+    cells: { ...rest, symbol: i.symbol, name: tData(i.name), price: i.price, change: i.change, market_cap: i.marketCap, country: i.country && tData(i.country) },
   };
 }
 

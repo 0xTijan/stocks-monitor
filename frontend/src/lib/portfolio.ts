@@ -1,4 +1,5 @@
 import { t } from "@/lib/language";
+import { isMetal } from "./metals";
 
 /**
  * All results of a portfolio, calculated from the entries that were typed in and the saved prices.
@@ -78,6 +79,8 @@ export interface Track {
 }
 
 const EPSILON = 1e-6;
+/** Less than this is nothing. A weight can be typed in one unit and sold in the other, which leaves a crumb. */
+export const crumb = (symbol: string | null) => (isMetal(symbol) ? 1e-4 : EPSILON);
 const DAY = 86_400_000;
 const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / DAY;
 
@@ -200,13 +203,13 @@ export function track(data: PortfolioData, ids: number[]): Track | null {
         }
         if (e.type === "sell") {
           const owned = Math.min(p.shares, e.shares!);
-          if (e.shares! - p.shares > EPSILON) result.issues.push({ kind: "shares", entry: e, owned: p.shares });
+          if (e.shares! - p.shares > crumb(e.symbol)) result.issues.push({ kind: "shares", entry: e, owned: p.shares });
           const cost = p.shares > 0 ? (p.cost * owned) / p.shares : 0;
           // shares that were never bought here bring no profit
           h.realized += effect - cost - (e.shares! - owned) * e.price!;
           p.shares -= owned;
           p.cost -= cost;
-          if (p.shares < EPSILON) p.shares = p.cost = 0;
+          if (p.shares < crumb(e.symbol)) p.shares = p.cost = 0;
         }
       }
 
@@ -406,6 +409,8 @@ export function parseNumber(text: string, whole = false): number | null {
 
 /** Puts the companies of a portfolio in place of the word `portfolio` in items=[...] */
 export function expandPortfolio(script: string, symbols: string[]): string {
+  // the script engine would count gold and silver as Slovenian
+  if (/\bcountry\b/.test(script)) symbols = symbols.filter((s) => !isMetal(s));
   return script.replace(/(items\s*=\s*\[)([^\]]*)(\])/g, (all, open, items: string, close) => {
     if (!/\bportfolio\b/.test(items.replace(/"[^"]*"/g, ""))) return all;
     if (symbols.length === 0) throw new Error(t("Your portfolio has no companies yet, so `portfolio` is empty"));

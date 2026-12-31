@@ -241,6 +241,9 @@ export const PRESETS: { group: Text; items: Preset[] }[] = [
       { title: "Croatia this year", about: "Largest stocks, start = 100", code: () => `FILTER(items=[stocks], conditions=[country = hr])\n  & SORT(property=market_cap, dir=desc, limit=8)\n  & CHART(from=${yearStart()}, rebase=100)`, countries: ["hr"] },
       { title: "Indexes, 3 years", about: "All indexes, start = 100", code: () => `CHART(items=[indexes], from=${yearsAgo(3)}, rebase=100)` },
       { title: "Slovenia / Croatia", about: "Ratio of the main indexes", code: () => "CHART(items=[SBITOP / CBX], timeframe=1w)", countries: ["si", "hr"] },
+      { title: "Gold, silver and stocks", about: "With the Slovenian index, start = 100", code: () => `CHART(items=[GOLD, SILVER, SBITOP], from=${yearsAgo(3)}, rebase=100)`, countries: ["si"] },
+      { title: "Gold and silver", about: "Three years, start = 100", code: () => `CHART(items=[GOLD, SILVER], from=${yearsAgo(3)}, rebase=100)` },
+      { title: "Gold / Silver", about: "How much silver one weight of gold buys", code: () => "CHART(items=[GOLD / SILVER], timeframe=1w)" },
     ],
   },
 ];

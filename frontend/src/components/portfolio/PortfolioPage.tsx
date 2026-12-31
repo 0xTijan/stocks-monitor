@@ -1,9 +1,10 @@
 "use client";
 
-import { capital, t, Text } from "@/lib/language";
+import { capital, t, tData, Text } from "@/lib/language";
+import { isMetal } from "@/lib/metals";
 import { FormEvent, ReactNode, useMemo, useState } from "react";
 import { createEntry, createPortfolio, deleteEntry, deletePortfolio, Instrument, updatePortfolio } from "@/lib/api";
-import { changeColor, countShares, formatDate, formatMoney, formatPercent, formatShares } from "@/lib/format";
+import { changeColor, countShares, formatDate, formatMoney, formatOwned, formatPercent } from "@/lib/format";
 import {
   CandleSize, candles, dayGain, Entry, EntryType, holdingValue, indexReturns, Issue, PERIODS, Period, periodStart, Portfolio, PortfolioData, returns, splitsFor, sum, track, yearlyReturn,
 } from "@/lib/portfolio";
@@ -120,7 +121,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
 
   const chartMoney = useMemo(() => (v: number) => money(v), [money]);
   const names = useMemo(() => new Map([
-    ...(data?.companies.map((c) => [c.symbol, shortName(c.name)] as const) ?? []), ...instruments.map((i) => [i.symbol, i.name] as const),
+    ...(data?.companies.map((c) => [c.symbol, isMetal(c.symbol) ? tData(c.name) : shortName(c.name)] as const) ?? []), ...instruments.map((i) => [i.symbol, i.name] as const),
   ]), [data, instruments]);
   const nameOf = (symbol: string) => names.get(symbol) ?? symbol;
 
@@ -321,7 +322,7 @@ function Problem({ issue, data, nameOf, money, onFix }: { issue: Issue; data: Po
       <span className="min-w-0 flex-1 basis-64">
         {issue.kind === "cash"
           ? <>{several && `${data.portfolios.find((p) => p.id === issue.portfolio)?.name}: `}{t("From {date} the cash falls to {amount}. A deposit is probably missing.", { date: formatDate(issue.date), amount: money(-issue.amount) })}</>
-          : t("The sale of {shares} of {company} on {date} is more than the {owned} you owned. A purchase is probably missing.", { shares: countShares(issue.entry.shares!), company: nameOf(issue.entry.symbol!), date: formatDate(issue.entry.date), owned: formatShares(issue.owned) })}
+          : t("The sale of {shares} of {company} on {date} is more than the {owned} you owned. A purchase is probably missing.", { shares: countShares(issue.entry.symbol, issue.entry.shares!), company: nameOf(issue.entry.symbol!), date: formatDate(issue.entry.date), owned: formatOwned(issue.entry.symbol, issue.owned) })}
       </span>
       <Button className="border border-line" onClick={onFix}>{issue.kind === "cash" ? t("Add the deposit") : t("Edit the sale")}</Button>
     </div>
