@@ -105,6 +105,10 @@ export async function saveUserData(key: string, value: unknown) {
   if (!res.ok) throw new Error(`The backend answered ${res.status}`);
 }
 
+export interface PhoneCode { url: string; svg: string }
+/** Addresses of this computer for a phone: on the Wi-Fi, and with Tailscale */
+export const loadPhoneCodes = () => getJson<{ home: PhoneCode | null; away: PhoneCode | null }>("/api/phone");
+
 export const loadPortfolios = () => getJson<PortfolioData>("/api/portfolios");
 /** Price at the end of a day, or of the last trading day before it */
 export const loadClose = (symbol: string, date: string) => getJson<{ date: string; close: number } | null>(`/api/portfolios/close/${encodeURIComponent(symbol)}/${date}`);

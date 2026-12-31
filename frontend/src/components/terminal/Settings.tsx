@@ -1,7 +1,8 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
+import PhoneDialog from "./PhoneDialog";
 import { Button, Dialog, Icon } from "./ui";
 
 export type PageLayout = "market" | "classic";
@@ -66,7 +67,9 @@ export default function Settings({ layout, glass, marks, theme, onLayout, onGlas
   onResetSizes?: () => void;
   onClose: () => void;
 }) {
+  const [phone, setPhone] = useState(false);
   return (
+    <>
     <Dialog title="Settings" onClose={onClose} wide>
       <div className="flex flex-col gap-6 overflow-y-auto p-4 text-sm">
         <fieldset>
@@ -115,6 +118,10 @@ export default function Settings({ layout, glass, marks, theme, onLayout, onGlas
             </div>
           ))}
         </fieldset>
+        <section className="flex items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2">
+          <div><h3 className="font-semibold">Open on your phone</h3><p className="text-xs text-muted">Scan a code to use the app there</p></div>
+          <Button className="border border-line" onClick={() => setPhone(true)}>Show QR code</Button>
+        </section>
         <section>
           <h3 className="mb-2 font-semibold">Documentation</h3>
           <ul className="space-y-1">
@@ -129,5 +136,7 @@ export default function Settings({ layout, glass, marks, theme, onLayout, onGlas
         </section>
       </div>
     </Dialog>
+    {phone && <PhoneDialog onClose={() => setPhone(false)} />}
+    </>
   );
 }

@@ -13,6 +13,9 @@ Both show the same charts, lists and drawings, so you can switch at any time.
 
 **Glass bubbles** makes the Market layout see-through, rounder and shinier, in the colors of the chosen theme.
 
+## On your phone
+Choose **Settings > Open on your phone** and scan the code with the phone's camera. The phone must be on the same Wi-Fi, and the computer must stay on. Away from home, use Tailscale on both devices.
+
 ## Sizes
 Drag any line between two parts of the page to resize them: the market, the companies, the company details, the chart, its indicator panels and history strip, the script and its help. In the Classic layout, drag the drawing tools wider to see their names.
 

@@ -18,7 +18,7 @@ if you already have the latest ones. While the app stays open it checks again ev
 To update, close the app and start it again. If the update fails, for example without internet, the version you have starts.
 With `npm start` you run `git pull` yourself.
 
-**On your phone:** when the app starts, its window shows a QR code. Scan it with the phone's camera while the phone is on
+**On your phone:** when the app starts, its window shows a QR code, and so does **Settings > Open on your phone**. Scan it with the phone's camera while the phone is on
 the same Wi-Fi. The computer must stay on. Away from home, [Tailscale](https://tailscale.com) on both devices works too.
 The app has no password, so don't open port 3000 to the internet.
 
