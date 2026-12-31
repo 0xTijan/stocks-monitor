@@ -170,8 +170,8 @@ export default function Market({ instruments, lens, values, loading, group, owne
               <button key={d.symbol} type="button"
                 aria-label={`${byName.get(d.symbol)?.name}, ${formatLens(d.value, lens)}`}
                 onClick={() => onPick(d.symbol)} onMouseEnter={() => setHovered(d.symbol)} onFocus={() => setHovered(d.symbol)} onBlur={() => setHovered(null)}
-                style={{ transform: `translate(${d.x - size / 2}px, ${center + d.row * (size + GAP) - size / 2}px)` }}
-                className={`bubble absolute left-0 top-0 rounded-full transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none
+                style={{ translate: `${d.x - size / 2}px ${center + d.row * (size + GAP) - size / 2}px` }}
+                className={`bubble absolute left-0 top-0 rounded-full transition-[translate,opacity] duration-500 ease-out motion-reduce:transition-none
                   ${faded ? "opacity-15 hover:opacity-100" : ""} ${d.symbol === current ? "z-10 outline-3 outline-offset-1 outline-accent" : ""} hover:z-10`}>
                 <Logo symbol={d.symbol} size={size} />
                 {owned.has(d.symbol) && <span aria-hidden className="absolute -right-0.5 -top-0.5 z-10 size-2.5 rounded-full bg-accent ring-2 ring-page" />}

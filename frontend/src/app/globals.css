@@ -133,7 +133,8 @@ button:disabled {
   }
   :is(button:hover, button:active) > .word { scale: 1.05; }
 
-  .bubble { transition-timing-function: var(--spring); transition-property: transform, opacity, scale; }
+  /* its place is set with `translate`: a `transform` would be scaled too, and the bubble would jump away */
+  .bubble { transition-timing-function: var(--spring); transition-property: translate, opacity, scale; }
   .bubble:hover { scale: 1.25; }
   .bubble::after {
     content: "";
