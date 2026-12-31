@@ -1,6 +1,6 @@
 use std::pin::Pin;
 use parser_core::ast::{Comparator, LogicalExpr, LogicalOp, NamedArg, Operand, Value};
-use crate::{context::EvalContext, evaluator::evaluate_function_call, response_types::{ExtraValue, Item, TrackedItem}};
+use crate::{context::EvalContext, evaluator::evaluate_function_call, helpers::country_name, response_types::{ExtraValue, Item, TrackedItem}};
 
 
 pub async fn filter_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
@@ -87,25 +87,16 @@ async fn evaluate_operand(ctx: &mut EvalContext, operand: &Operand, item: &Track
                         }
                     },
                     "country" => {
-                        match data {
-                            Item::Stock(stock) => {
-                                if stock.mic == "XZAG" { 
-                                    ctx.save_extra_data(&stock.symbol, "country", ExtraValue::Text("Croatia".to_string()));
-                                    0.0
-                                } else {
-                                    ctx.save_extra_data(&stock.symbol, "country", ExtraValue::Text("Slovenia".to_string()));
-                                    1.0
-                                }
-                            }
-                            Item::Index(index) => {
-                                if index.mic == "XZAG" {
-                                    ctx.save_extra_data(&index.symbol, "country", ExtraValue::Text("Croatia".to_string()));
-                                    0.0
-                                } else {
-                                    ctx.save_extra_data(&index.symbol, "country", ExtraValue::Text("Slovenia".to_string()));
-                                    1.0
-                                }
-                            }
+                        let (symbol, mic) = match data {
+                            Item::Stock(stock) => (stock.symbol, stock.mic),
+                            Item::Index(index) => (index.symbol, index.mic),
+                        };
+                        let country = country_name(&mic);
+                        ctx.save_extra_data(&symbol, "country", ExtraValue::Text(country.to_string()));
+                        match country {
+                            "Croatia" => 0.0,
+                            "Austria" => 2.0,
+                            _ => 1.0,
                         }
                     },
                     "market_cap" => {

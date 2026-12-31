@@ -16,6 +16,14 @@ if you already have the latest ones. While the app stays open it checks again ev
 
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
+## What you can do
+- **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the symbol.
+- **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
+- **Watchlists and layouts:** your own lists, and saved chart setups.
+- **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The toolbar and the script stay in step.
+
+Everything you save is stored in the same local database.
+
 ## Project structure
 `/scripts`
 - saved price history and details that the backend imports, and the scripts to download them again
@@ -28,8 +36,8 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 `/frontend`
 - NextJS app
 
-`/screener`
-- ...
+`/parser`
+- scripting language, compiled to WASM for the website
 
 `/sql`
 - schema

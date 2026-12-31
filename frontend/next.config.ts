@@ -2,18 +2,21 @@ import type { NextConfig } from "next";
 import { API_URL } from "./src/config/api";
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
+  // Addresses of the old pages
   async redirects() {
     return [
-      {
-        source: '/',
-        destination: '/playground',
-        permanent: false, // use true if this should be cached permanently
-      },
+      { source: '/playground/:script', destination: '/?script=:script', permanent: false },
+      { source: '/(stocks|indexes)/:isin', destination: '/?isin=:isin', permanent: false },
+      { source: '/(playground|stocks|indexes)', destination: '/', permanent: false },
     ];
   },
-  // The playground (WASM) calls /api/* in the browser; forward it to the backend
+  // The browser calls these on the website's own address; forward them to the backend
   async rewrites() {
-    return [{ source: '/api/:path*', destination: `${API_URL}/api/:path*` }];
+    return [
+      { source: '/api/:path*', destination: `${API_URL}/api/:path*` },
+      { source: '/daily-update', destination: `${API_URL}/daily-update` },
+    ];
   },
 };
 

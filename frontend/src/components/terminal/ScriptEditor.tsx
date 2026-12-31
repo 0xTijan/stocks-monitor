@@ -1,0 +1,82 @@
+"use client";
+
+import { useState } from "react";
+import { INDICATORS, PRESETS } from "@/lib/script";
+import { Icon, Menu, MenuItem, PrimaryButton } from "./ui";
+
+const HELP: [string, string][] = [
+  ["FILTER(items=[stocks], conditions=[RSI(14) < 30 AND country = si])", "Find items. Use stocks, indexes, all, or symbols. Conditions can use price, change, market_cap, country (si, hr) and any indicator."],
+  ["SORT(property=market_cap, dir=desc, limit=10)", "Order the results by a value, an indicator, or a ratio such as MA(36) / MA(58)."],
+  ["GROUP(conditions=[MA(36) > MA(58)], name=\"Bull trend\")", "Give matching results a name. Chart one group with CHART(items=[\"Bull trend\"])."],
+  ["CHART(items=[KRKG, RSI(14)], timeframe=1w)", "Draw a chart. Optional: from=2024-01-01, to=today, rebase=100. Without items it draws the results so far."],
+];
+
+export default function ScriptEditor({ value, running, error, onChange, onRun }: {
+  value: string; running: boolean; error: string | null; onChange: (v: string) => void; onRun: (script: string) => void;
+}) {
+  const [help, setHelp] = useState(false);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 items-center gap-1 px-2 py-1.5">
+        <PrimaryButton onClick={() => onRun(value)} disabled={!value.trim() || running}>
+          <Icon name="play" size={14} filled />{running ? "Running…" : "Run"}
+        </PrimaryButton>
+        <Menu label="Examples" button={<>Examples<Icon name="down" size={16} /></>}>
+          {(close) => PRESETS.map(({ group, items }) => (
+            <div key={group}>
+              <p className="px-3 pb-1 pt-2 text-xs text-muted">{group}</p>
+              {items.map((p) => (
+                <MenuItem key={p.title} onClick={() => { const code = p.code(); onChange(code); onRun(code); close(); }}>
+                  <span className="py-1.5"><span className="block">{p.title}</span><span className="block text-xs text-muted">{p.about}</span></span>
+                </MenuItem>
+              ))}
+            </div>
+          ))}
+        </Menu>
+        <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className={`h-9 rounded px-2 text-sm hover:bg-raised ${help ? "text-accent" : ""}`}>Help</button>
+        <span className="ml-auto hidden text-xs text-muted sm:block">Shift + Enter to run</span>
+      </div>
+      {error && <p role="alert" className="mx-2 mb-1.5 rounded border border-down/50 bg-down/10 px-3 py-2 text-sm">{error}</p>}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <textarea
+          value={value}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          aria-label="Script"
+          placeholder="Write a script, or pick one from Examples"
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              if (value.trim() && !running) onRun(value);
+            }
+          }}
+          className="min-h-24 flex-1 resize-none bg-page p-3 font-mono text-base leading-relaxed focus:outline-none md:text-sm"
+        />
+        {help && (
+          <div className="max-h-[50%] overflow-y-auto border-line p-3 text-sm max-md:border-t md:max-h-none md:w-[45%] md:border-l">
+            <p className="text-muted">Join commands with &amp;. Each one works on the results of the previous one.</p>
+            {HELP.map(([code, about]) => (
+              <div key={code} className="mt-3">
+                <code className="block break-words font-mono text-xs text-accent">{code}</code>
+                <p className="mt-0.5 text-muted">{about}</p>
+              </div>
+            ))}
+            <p className="mt-3">Indicators</p>
+            <ul className="mt-1 space-y-1">
+              {INDICATORS.map((i) => (
+                <li key={i.key}>
+                  <code className="font-mono text-xs text-accent">
+                    {i.calls(i.params.map((p) => p.value)).map((c) => `${c.fn}(${c.args.join(", ")})`).join("  ")}
+                  </code>{" "}
+                  <span className="text-muted">{i.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

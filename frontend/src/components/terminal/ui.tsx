@@ -1,0 +1,167 @@
+"use client";
+
+import { ButtonHTMLAttributes, CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
+
+const PATHS = {
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14m5 12 4.5 4.5",
+  plus: "M12 5v14M5 12h14",
+  close: "M6 6l12 12M18 6 6 18",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  down: "M7 10l5 5 5-5",
+  star: "M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z",
+  eye: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6m9-2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
+  eyeOff: "M4 4l16 16M6.5 7.5C4.3 9.2 3 12 3 12s3.5 6 9 6c1.6 0 3-.5 4.2-1.2M10.5 6.2A8 8 0 0 1 12 6c5.5 0 9 6 9 6a16 16 0 0 1-2 2.6",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
+  trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7",
+  refresh: "M19 12a7 7 0 1 1-2-4.9M19 4v4h-4",
+  chart: "M4 19h16M6 15l4-5 3.5 3L19 6",
+  list: "M4 6h16M4 12h16M4 18h16",
+  code: "M9 7l-5 5 5 5M15 7l5 5-5 5",
+  table: "M4 5h16v14H4zM4 10h16M10 10v9",
+  layout: "M4 5h16v14H4zM14 5v14M4 13h10",
+  indicator: "M3 14c3 0 3-8 6-8s3 12 6 12 3-6 6-6",
+  compare: "M4 16l5-6 4 3 7-8M4 20h16M17 5h3v3",
+  pencil: "M5 19l1-4L16 5l3 3L9 18zM14 7l3 3",
+  play: "M8 5.5v13l10.5-6.5z",
+  cursor: "M6 4l12 8-5.5 1.3L10 19z",
+  trend: "M6.5 17.5l11-11M5 19a1.5 1.5 0 1 0 0-.1M19 5a1.5 1.5 0 1 0 0 .1",
+  ray: "M6 17L20 5M4.5 18.5a1.5 1.5 0 1 0 0-.1M12.5 11.5a1.5 1.5 0 1 0 0-.1",
+  hline: "M3 12h18M12 10.5v3",
+  vline: "M12 3v18M10.5 12h3",
+  rect: "M5 7h14v10H5z",
+  fib: "M4 5h16M4 10h16M4 14h16M4 19h16",
+  text: "M6 6h12M12 6v13",
+  measure: "M4 16L16 4l4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2",
+  candles: "M8 4v3M8 15v4M6 7h4v8H6zM16 5v4M16 16v4M14 9h4v7h-4z",
+  bars: "M8 5v14M5 9h3M8 15h3M17 4v14M14 14h3M17 8h3",
+  line: "M4 17l5-7 4 4 7-9",
+  area: "M4 15l5-6 4 3 7-7v14H4z",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 18, filled = false }: { name: IconName; size?: number; filled?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor"
+      strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean };
+
+/** Flat toolbar button */
+export function Button({ active, className = "", ...rest }: ButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded px-2 text-sm transition-colors disabled:opacity-40
+        ${active ? "bg-accent/20 text-accent" : "hover:bg-raised"} ${className}`}
+      {...rest}
+    />
+  );
+}
+
+export function IconButton({ icon, label, filled, size, ...rest }: ButtonProps & { icon: IconName; label: string; filled?: boolean; size?: number }) {
+  return (
+    <Button aria-label={label} title={label} {...rest}>
+      <Icon name={icon} filled={filled} size={size} />
+    </Button>
+  );
+}
+
+export function PrimaryButton({ className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" {...rest}
+      className={`flex h-9 shrink-0 items-center gap-1.5 rounded bg-accent px-3 text-sm font-semibold text-page transition-opacity hover:opacity-90 disabled:opacity-40 ${className}`} />
+  );
+}
+
+export const inputClass =
+  "h-9 w-full rounded border border-line bg-page px-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none";
+
+export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    // the browser would focus the close button
+    dialog.querySelector<HTMLElement>("input")?.focus();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onMouseDown={(e) => e.target === ref.current && onClose()}
+      className={`m-auto mt-[8dvh] w-[calc(100%-1.5rem)] rounded-lg border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/60 ${wide ? "max-w-2xl" : "max-w-md"}`}
+    >
+      <div className="flex max-h-[80dvh] flex-col">
+        <div className="flex items-center justify-between border-b border-line py-1.5 pl-4 pr-2">
+          <h2 className="font-semibold">{title}</h2>
+          <IconButton icon="close" label="Close" onClick={onClose} />
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+/** Button that opens a small menu below it */
+export function Menu({ label, button, children, align = "left" }: {
+  label: string; button: ReactNode; align?: "left" | "right"; children: (close: () => void) => ReactNode;
+}) {
+  const [at, setAt] = useState<CSSProperties | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const close = () => setAt(null);
+
+  useEffect(() => {
+    if (!at) return;
+    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setAt(null); };
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setAt(null); };
+    window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("keydown", escape);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", close);
+    };
+  }, [at]);
+
+  return (
+    <div ref={ref} className="shrink-0">
+      <Button aria-label={label} title={label} aria-haspopup="menu" aria-expanded={at !== null} onClick={(e) => {
+        if (at) return close();
+        const box = e.currentTarget.getBoundingClientRect();
+        // fixed, so that a scrolling toolbar does not cut it off
+        const below = window.innerHeight - box.bottom;
+        const vertical = below > 320 || below > box.top
+          ? { top: box.bottom + 4, maxHeight: below - 12 }
+          : { bottom: window.innerHeight - box.top + 4, maxHeight: box.top - 12 };
+        setAt(align === "right"
+          ? { ...vertical, right: Math.max(8, window.innerWidth - box.right) }
+          : { ...vertical, left: Math.max(8, Math.min(box.left, window.innerWidth - 270)) });
+      }}>
+        {button}
+      </Button>
+      {at && (
+        <div role="menu" style={at} className="fixed z-50 min-w-44 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-line bg-raised py-1 shadow-2xl">
+          {children(close)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MenuItem({ active, children, ...rest }: ButtonProps) {
+  return (
+    <button type="button" role="menuitem" {...rest}
+      className={`flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm hover:bg-line disabled:opacity-40 disabled:hover:bg-transparent ${active ? "text-accent" : ""}`}>
+      {children}
+    </button>
+  );
+}

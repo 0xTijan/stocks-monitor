@@ -25,6 +25,6 @@ export const getSymbolAll = async (req: Request<{ symbol: string }>, res: Respon
     const { from, until } = req.query;
     const prices = await fetchSymbolPrices(symbol, from as string, until as string);
     const info = await fetchSymbolInfo(symbol);
-    const type = info.quantity ? 'Stock' : 'Index';
+    const type = 'quantity' in info ? 'Stock' : 'Index';
     res.json({type: type, prices, info});
 };

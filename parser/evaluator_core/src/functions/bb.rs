@@ -1,45 +1,15 @@
-
-// Bollinger Bands (Middle, Upper, Lower, Width)
-pub fn bollinger_bands(
-    prices: &Vec<(String, (f64, f64, f64, f64))>, 
-    period: usize
+/// One Bollinger Band: the moving average plus `deviations` standard deviations
+pub fn bollinger_band(
+    prices: &Vec<(String, (f64, f64, f64, f64))>,
+    period: usize,
+    deviations: f64,
 ) -> Vec<(String, (f64, f64, f64, f64))> {
-    if prices.len() < period {
-        return vec![];
-    }
-
     let closes: Vec<f64> = prices.iter().map(|(_, v)| v.0).collect();
-    let dates: Vec<String> = prices.iter().map(|(d, _)| d.clone()).collect();
-
-    let mut bands = Vec::with_capacity(closes.len() - period + 1);
-
-    for i in period - 1..closes.len() {
-        let window = &closes[i + 1 - period..=i];
-        let sma = window.iter().sum::<f64>() / period as f64;
-        let std_dev = calculate_standard_deviation(window, sma);
-
-        let upper = sma + 2.0 * std_dev;
-        let lower = sma - 2.0 * std_dev;
-        let width = ((upper - lower) / sma) * 100.0;
-
-        bands.push((
-            dates[i].clone(),
-            (sma, upper, lower, width),
-        ));
-    }
-
-    bands
-}
-
-fn calculate_standard_deviation(window: &[f64], mean: f64) -> f64 {
-    let variance = window
-        .iter()
-        .map(|v| {
-            let diff = *v - mean;
-            diff * diff
-        })
-        .sum::<f64>() / window.len() as f64;
-    variance.sqrt()
+    let basis = rolling_sma(&closes, period);
+    let dev = rolling_stdev(&closes, period, &basis);
+    basis.iter().zip(&dev).enumerate()
+        .map(|(i, (mean, dev))| (prices[period - 1 + i].0.clone(), (mean + deviations * dev, 0.0, 0.0, 0.0)))
+        .collect()
 }
 
 /// Rolling standard deviation for one window (population stdev)

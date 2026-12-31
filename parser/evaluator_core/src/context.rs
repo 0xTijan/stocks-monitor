@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::types::{Stock, Index, DailyPrice, IndexValue};
 use chrono::NaiveDate;
 use crate::apis::*;
+use crate::timeframe::{Candle, Timeframe};
 
 
 #[derive(Debug)]
@@ -23,10 +24,24 @@ pub struct EvalContext {
     pub tracked_items: Vec<TrackedItem>,
     pub group_items: HashMap<String, Vec<TrackedItem>>,
     pub tracked_ids: HashSet<String>,
+    pub timeframe: Timeframe,
     pub rebase: Option<f64>,
     pub extra_data: HashMap<String, HashMap<String, ExtraValue>>,
 }
 
+
+fn candle(date: &str, close: Option<f64>, open: Option<f64>, high: Option<f64>, low: Option<f64>) -> Option<Candle> {
+    let close = close?;
+    Some((date.to_string(), (close, open.unwrap_or(close), high.unwrap_or(close), low.unwrap_or(close))))
+}
+
+fn stock_candles(prices: &[DailyPrice]) -> Vec<Candle> {
+    prices.iter().filter_map(|p| candle(&p.date, p.last_price, p.open_price, p.high_price, p.low_price)).collect()
+}
+
+fn index_candles(values: &[IndexValue]) -> Vec<Candle> {
+    values.iter().filter_map(|v| candle(&v.date, v.last_value, v.open_value, v.high_value, v.low_value)).collect()
+}
 
 impl EvalContext {
     pub fn init() -> Self {
@@ -39,6 +54,7 @@ impl EvalContext {
             date_range: ("2015-01-01".to_string(), get_today()),
             tracked_items: Vec::new(),
             tracked_ids: HashSet::new(),
+            timeframe: Timeframe::DAILY,
             rebase: None,
             extra_data: HashMap::new(),
             group_items: HashMap::new(),
@@ -58,8 +74,6 @@ impl EvalContext {
             return Some(ctx_prices.clone());
         }
 
-        println!("Fetching prices for item: {}, {}", &self.date_range.0, &self.date_range.1);
-
         // Attempt to fetch
         match fetch_api_data_async(item_id, &self.date_range.0, &self.date_range.1).await {
             Ok(api_response) => {
@@ -67,17 +81,7 @@ impl EvalContext {
                     ApiResponse::Stock(stock_res) => {
                         self.stocks.insert(item_id.to_string(), stock_res.info);
                         self.price_series.insert(item_id.to_string(), stock_res.prices.clone());
-                        let prices: Vec<(String, (f64, f64, f64, f64))> = stock_res
-                            .prices
-                            .iter()
-                            .filter_map(|p| Some(
-                                (p.date.clone(), (
-                                    p.last_price.unwrap_or(0.0),
-                                    p.open_price.unwrap_or(p.last_price.unwrap_or(0.0)),
-                                    p.high_price.unwrap_or(0.0),
-                                    p.low_price.unwrap_or(0.0)
-                                ))))
-                            .collect();
+                        let prices = self.timeframe.resample(stock_candles(&stock_res.prices));
                         self.derived_series.insert(item_id.to_string(), prices.clone());
                         if add_to_tracked  {    
                             if self.tracked_ids.insert(item_id.to_string()) {
@@ -92,17 +96,7 @@ impl EvalContext {
                     ApiResponse::Index(index_res) => {
                         self.indexes.insert(item_id.to_string(), index_res.info);
                         self.index_series.insert(item_id.to_string(), index_res.prices.clone());
-                        let prices: Vec<(String, (f64, f64, f64, f64))> = index_res
-                            .prices
-                            .iter()
-                            .filter_map(|p| Some(
-                                (p.date.clone(), (
-                                    p.last_value.unwrap_or(0.0),
-                                    p.open_value.unwrap_or(0.0),
-                                    p.high_value.unwrap_or(0.0),
-                                    p.low_value.unwrap_or(0.0)
-                                ))))
-                            .collect();
+                        let prices = self.timeframe.resample(index_candles(&index_res.prices));
                         self.derived_series.insert(item_id.to_string(), prices.clone());
                         if add_to_tracked {
                             if self.tracked_ids.insert(item_id.to_string()) {
@@ -163,16 +157,7 @@ impl EvalContext {
                     if let Some(prices_map) = all_prices {
                         if let Some(prices) = prices_map.get(&s.isin) {
                             self.index_series.insert(s.symbol.to_string(), prices.clone());
-                            let prices: Vec<(String, (f64, f64, f64, f64))> = prices
-                                .iter()
-                                .filter_map(|p| Some(
-                                    (p.date.clone(), (
-                                        p.last_value.unwrap_or(0.0),
-                                        p.open_value.unwrap_or(0.0),
-                                        p.high_value.unwrap_or(0.0),
-                                        p.low_value.unwrap_or(0.0)
-                                    ))))
-                                    .collect();
+                            let prices = self.timeframe.resample(index_candles(prices));
                             self.derived_series.insert(s.symbol.to_string(), prices.clone());
                         }
                     }
@@ -210,16 +195,7 @@ impl EvalContext {
                     if let Some(prices_map) = all_prices {
                         if let Some(prices) = prices_map.get(&s.isin) {
                             self.price_series.insert(s.symbol.to_string(), prices.clone());
-                            let prices: Vec<(String, (f64, f64, f64, f64))> = prices
-                                .iter()
-                                .filter_map(|p| Some(
-                                    (p.date.clone(), (
-                                        p.last_price.unwrap_or(0.0),
-                                        p.open_price.unwrap_or(p.last_price.unwrap_or(0.0)),
-                                        p.high_price.unwrap_or(0.0),
-                                        p.low_price.unwrap_or(0.0)
-                                    ))))
-                                .collect();
+                            let prices = self.timeframe.resample(stock_candles(prices));
                             self.derived_series.insert(s.symbol.to_string(), prices.clone());
                         }
                     }
@@ -242,7 +218,7 @@ impl EvalContext {
         }
     }
 
-    pub fn create_response(&mut self, has_plot: bool, has_backtest: bool) -> Response {
+    pub fn create_response(&mut self, has_plot: bool) -> Response {
         let rebase = self.rebase;
 
         let mut response = Response {
@@ -298,81 +274,72 @@ impl EvalContext {
 
                     let matches = self.get_matching_values_from_derived(id);
 
-                    // add all prices that are in derived
-                    for vec in matches {
-                        let chart_id = vec.0;
-                        let mut chart_type = ChartType::Price;
-                        let mut panel_id = 0;
-                        if chart_id.contains("_") {
-                            chart_type = ChartType::Indicator;
-                            panel_id = indicator_to_panel_id(&chart_id);
-                        }
-                        let mut chart_data = enum_to_chart_data(vec.1.clone());
-                        if let Some(rebase) = rebase {
-                            chart_data = rebase_data(&chart_data, rebase);
+                    let base_close = self.derived_series.get(id)
+                        .and_then(|prices| prices.first())
+                        .map_or(0.0, |first| first.1.0);
+
+                    for (chart_id, series) in matches {
+                        let is_price = &chart_id == id;
+                        let panel_id = indicator_to_panel_id(&chart_id);
+                        let mut data = enum_to_chart_data(series);
+                        let mut chart_type = if is_price { ChartType::Price } else { ChartType::Indicator };
+                        // indicators such as RSI have their own scale
+                        if let (Some(rebase), 0) = (rebase, panel_id) {
+                            data = rebase_data(&data, base_close, rebase);
                             chart_type = ChartType::Rebase;
                         }
-                        let chart = Chart {
-                            id: chart_id.to_string(),
-                            chart_type: chart_type,
-                            panel_id: panel_id,
-                            data: chart_data
-                        };
                         response.charts
                             .get_or_insert_with(Vec::new)
-                            .push(chart);
+                            .push(Chart { id: chart_id, chart_type, panel_id, data });
                     }
 
-                    // add volume - if stock - 4 letter id
-                    if id.chars().count() == 4 && rebase == None{
-                        let volume_data = self.get_volume_for_stock(id);
-                        let vol_data = vol_to_chart_data(volume_data);
-                        let volume_chart = Chart {
-                            id: id.to_string() + "_volume",
+                    if rebase.is_none() && self.price_series.contains_key(id) {
+                        let volume = Chart {
+                            id: format!("{}_volume", id),
                             chart_type: ChartType::Volume,
                             panel_id: 0,
-                            data: vol_data
+                            data: vol_to_chart_data(self.get_volume_for_stock(id)),
                         };
                         response.charts
                             .get_or_insert_with(Vec::new)
-                            .push(volume_chart);
-                    } 
+                            .push(volume);
+                    }
                 }
             }
-        }
-
-        if has_backtest {
-            // add backtest
         }
 
         response
     }
 
-    pub fn get_matching_values_from_derived(
-        &self,
-        x: &str,
-    ) -> Vec<(String, Vec<(String, (f64, f64, f64, f64))>)> {
-        self.derived_series
+    /// The item's own prices first, then its indicators (their ids end with "_" and the item's id)
+    pub fn get_matching_values_from_derived(&self, id: &str) -> Vec<(String, Vec<Candle>)> {
+        let suffix = format!("_{}", id);
+        let mut matches: Vec<_> = self.derived_series
             .iter()
-            .filter(|(key, _)| key.contains(x))
-            .map(|(key, vec)| (key.clone(), vec.clone()))
-            .collect()
+            .filter(|(key, _)| *key == id || key.ends_with(&suffix))
+            .map(|(key, series)| (key.clone(), series.clone()))
+            .collect();
+        matches.sort_by(|a, b| (a.0 != id, &a.0).cmp(&(b.0 != id, &b.0)));
+        matches
     }
 
-    pub fn get_volume_for_stock(&self, id: &String) -> Vec<(String, (f64, f64))> {
-        let mut res: Vec<(String, (f64, f64))> = Vec::new();
-        let prices = self.price_series.get(id);
-        if let Some(prices) = prices {
-            for price in prices {
-                let volume: Option<f64> = price.volume;
-                let date = price.date.clone();
-                let color = if price.change_prev_close_percentage.unwrap_or(0.0) >= 0.0 { 1.0 } else { 0.0 };
-                if let Some(vol) = volume {
-                    res.push((date, (vol as f64, color)));
-                }
-            }
-        }
-        res
+    /// (date, (volume, 1 if the price rose or stayed the same, otherwise 0))
+    pub fn get_volume_for_stock(&self, id: &str) -> Vec<(String, (f64, f64))> {
+        let daily = self.price_series.get(id).into_iter().flatten()
+            .filter(|p| p.last_price.is_some())
+            .map(|p| (p.date.clone(), p.volume.unwrap_or(0.0)))
+            .collect();
+        let candles = self.derived_series.get(id);
+        self.timeframe.sum(daily).into_iter()
+            .enumerate()
+            .map(|(i, (date, volume))| {
+                let rose = candles.is_none_or(|c| {
+                    let close = c[i].1.0;
+                    close >= if i > 0 { c[i - 1].1.0 } else { c[i].1.1 }
+                });
+                (date, (volume, if rose { 1.0 } else { 0.0 }))
+            })
+            .collect()
     }
 
     pub fn save_extra_data(&mut self, item_id: &str, key: &str, value: ExtraValue) {

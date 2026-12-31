@@ -82,3 +82,10 @@ CREATE TABLE IF NOT EXISTS sync_state (
     synced_through DATE,                  -- prices up to this day were downloaded (this day may be partial)
     checked_at BIGINT NOT NULL DEFAULT 0  -- time of the last check, unix ms
 );
+
+
+-- Table: user_data (watchlists, layouts, drawings and other things saved by the website)
+CREATE TABLE IF NOT EXISTS user_data (
+    key TEXT PRIMARY KEY,
+    value JSONB NOT NULL
+);

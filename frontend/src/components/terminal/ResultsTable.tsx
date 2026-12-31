@@ -1,0 +1,103 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { toInstrument } from "@/lib/api";
+import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
+import { Item } from "@/types/types";
+
+type Cell = string | number | null;
+interface Row { id: string; group: string | null; cells: Record<string, Cell> }
+
+const LABELS: Record<string, string> = {
+  symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
+  sector_id: "Sector", quantity: "Shares", mic: "Exchange", isin: "ISIN",
+};
+const label = (key: string) => LABELS[key] ?? key.replace("_", " ").replaceAll(",", " ");
+
+function toRow({ item, extra_data }: Item): Row {
+  const extra: Record<string, Cell> = {};
+  for (const [key, value] of extra_data) extra[key] = "Number" in value ? value.Number : value.Text;
+  const { group = null, ...rest } = extra;
+  if ("Derived" in item) return { id: item.Derived.id, group: group as string | null, cells: { symbol: item.Derived.id, ...rest } };
+  const i = toInstrument(item);
+  return {
+    id: i.symbol,
+    group: group as string | null,
+    cells: { ...rest, symbol: i.symbol, name: i.name, price: i.price, change: i.change, market_cap: i.marketCap, country: i.country },
+  };
+}
+
+function show(key: string, value: Cell | undefined) {
+  if (value === null || value === undefined || value === "") return "–";
+  if (typeof value === "string") return value;
+  if (key === "change") return formatPercent(value);
+  if (key === "market_cap" || key === "quantity") return formatCompact(value);
+  return formatPrice(value);
+}
+
+export default function ResultsTable({ items, current, onPick }: { items: Item[] | null; current: string; onPick: (symbol: string) => void }) {
+  const [sort, setSort] = useState<{ key: string; down: boolean; items: Item[] | null } | null>(null);
+  const rows = useMemo(() => (items ?? []).map(toRow), [items]);
+  // a new result comes in the order of its script
+  const active = sort?.items === items ? sort : null;
+
+  if (!items) return <p className="px-4 py-8 text-center text-sm text-muted">Run a screen in the Script tab to see matching stocks here.</p>;
+  if (rows.length === 0) return <p className="px-4 py-8 text-center text-sm text-muted">Nothing matches the conditions of this script.</p>;
+
+  const keys = ["symbol", "name", "price", "change", "market_cap", "country"];
+  for (const r of rows) for (const k of Object.keys(r.cells)) if (!keys.includes(k)) keys.push(k);
+  const isNumber = (key: string) => rows.some((r) => typeof r.cells[key] === "number");
+
+  const sorted = active
+    ? [...rows].sort((a, b) => {
+        const [x, y] = [a.cells[active.key] ?? null, b.cells[active.key] ?? null];
+        if (x === null || y === null) return Number(x === null) - Number(y === null);
+        const order = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+        return active.down ? -order : order;
+      })
+    : rows;
+  const groups = [...new Set(sorted.map((r) => r.group))];
+
+  return (
+    <div className="min-h-0 flex-1 overflow-auto">
+      <table className="w-full whitespace-nowrap text-sm">
+        <thead className="sticky top-0 z-10 bg-panel text-xs text-muted">
+          <tr>
+            {keys.map((k) => (
+              <th key={k} aria-sort={active?.key === k ? (active.down ? "descending" : "ascending") : undefined}
+                className={`p-0 font-normal ${isNumber(k) ? "text-right" : "text-left"} ${k === "symbol" ? "sticky left-0 bg-panel" : ""}`}>
+                <button type="button" className="h-8 px-3 hover:text-ink"
+                  onClick={() => setSort({ key: k, down: active?.key === k ? !active.down : isNumber(k), items })}>
+                  {label(k)}{active?.key === k ? (active.down ? " ↓" : " ↑") : ""}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {groups.map((group) => (
+          <tbody key={group ?? ""}>
+            {(group || groups.length > 1) && (
+              <tr><th colSpan={keys.length} className="bg-raised px-3 py-1.5 text-left font-semibold">
+                <span className="sticky left-3">{group ?? "No group"} ({sorted.filter((r) => r.group === group).length})</span>
+              </th></tr>
+            )}
+            {sorted.filter((r) => r.group === group).map((r) => (
+              <tr key={r.id} onClick={() => onPick(r.id)} className={`group cursor-pointer border-t border-line/60 ${r.id === current ? "bg-[#1b2740]" : "hover:bg-raised"}`}>
+                {keys.map((k) => (
+                  <td key={k} className={`px-3 py-1.5 tabular-nums ${isNumber(k) ? "text-right" : ""}
+                    ${k === "change" ? changeColor(r.cells.change as number | null) : ""}
+                    ${k === "name" ? "max-w-60 truncate" : ""}
+                    ${k === "symbol" ? `sticky left-0 font-medium ${r.id === current ? "bg-[#1b2740]" : "bg-panel group-hover:bg-raised"}` : ""}`}>
+                    {k === "symbol"
+                      ? <button type="button" className="hover:underline" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{r.id}</button>
+                      : show(k, r.cells[k])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  );
+}

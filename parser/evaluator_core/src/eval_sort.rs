@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use parser_core::ast::{NamedArg, Value};
-use crate::{context::EvalContext, evaluator::{compute_expr_series, evaluate_function_call}, helpers::expr_to_id, response_types::{Item, TrackedItem, ExtraValue}, types::Direction};
+use crate::{context::EvalContext, evaluator::{compute_expr_series, evaluate_function_call}, helpers::{country_name, expr_to_id}, response_types::{Item, TrackedItem, ExtraValue}, types::Direction};
 
 pub async  fn sort_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
     let mut direction: Direction = Direction::Asc;
@@ -67,7 +67,7 @@ pub async  fn sort_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                     panic!("Expected a Number for 'limit', got {:?}", arg.value);
                 }
             }
-            _ => println!("Unhandled argument in plot: {:?}", arg),
+            _ => {},
         }
     }
 
@@ -95,8 +95,8 @@ pub async  fn sort_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                 .cloned()
                 .unwrap_or((to.clone(), (f64::MIN, f64::MIN, f64::MIN, f64::MIN)));
 
-            let ordering = a_val
-                .partial_cmp(&b_val)
+            let ordering = a_val.1.0
+                .partial_cmp(&b_val.1.0)
                 .unwrap_or(std::cmp::Ordering::Equal);
 
             let a_data_id = match a_id.rfind('_') {
@@ -135,8 +135,8 @@ pub async  fn sort_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                 .cloned()
                 .unwrap_or((to.clone(), (f64::MIN, f64::MIN, f64::MIN, f64::MIN)));
 
-            let ordering = a_val
-                .partial_cmp(&b_val)
+            let ordering = a_val.1.0
+                .partial_cmp(&b_val.1.0)
                 .unwrap_or(std::cmp::Ordering::Equal);
 
             match direction {
@@ -237,12 +237,12 @@ pub async  fn sort_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                 }
                 Some("country") => {
                     let a_str = match a_item {
-                        Item::Stock(stock) => stock.isin.chars().nth(0).clone().unwrap_or_default(),
-                        Item::Index(index) => index.isin.chars().nth(0).clone().unwrap_or_default(),
+                        Item::Stock(stock) => country_name(&stock.mic),
+                        Item::Index(index) => country_name(&index.mic),
                     };
                     let b_str = match b_item {
-                        Item::Stock(stock) => stock.isin.chars().nth(0).clone().unwrap_or_default(),
-                        Item::Index(index) => index.isin.chars().nth(0).clone().unwrap_or_default(),
+                        Item::Stock(stock) => country_name(&stock.mic),
+                        Item::Index(index) => country_name(&index.mic),
                     };
                     // save to extra_data
                     ctx.save_extra_data(a_id, "country", ExtraValue::Text(a_str.to_string()));

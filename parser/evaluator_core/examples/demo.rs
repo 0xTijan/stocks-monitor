@@ -23,5 +23,5 @@ fn main() {
         "CHART(items=[ZVTG], from=2025-06-01, to=today)".to_string()
     };
 
-    block_on(evaluate_script(&input));
+    println!("{:#?}", block_on(evaluate_script(&input)));
 }

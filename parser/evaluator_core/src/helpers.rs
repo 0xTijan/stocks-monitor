@@ -7,66 +7,13 @@ pub fn get_today() -> String {
     Local::now().format("%Y-%m-%d").to_string()
 }
 
-pub fn all_stocks_symbols() -> Vec<String> {
-    vec![
-        "CICG".to_string(),
-        "EQNX".to_string(),
-        "KRKG".to_string(),
-        "LKPG".to_string(),
-        "NLBR".to_string(),
-        "PETG".to_string(),
-        "POSR".to_string(),
-        "TLSG".to_string(),
-        "UKIG".to_string(),
-        "ZVTG".to_string(),
-        "ADPL".to_string(),
-        "ADRS2".to_string(),
-        "ARNT".to_string(),
-        "ATGR".to_string(),
-        "AUHR".to_string(),
-        "BSQR".to_string(),
-        "DDJH".to_string(),
-        "DLKV".to_string(),
-        "ERNT".to_string(),
-        "GRNL".to_string(),
-        "HPB".to_string(),
-        "HT".to_string(),
-        "IG".to_string(),
-        "IGH".to_string(),
-        "IKBA".to_string(),
-        "INGR".to_string(),
-        "JDGT".to_string(),
-        "JDPL".to_string(),
-        "KODT".to_string(),
-        "KOEI".to_string(),
-        "KRAS".to_string(),
-        "KTJV".to_string(),
-        "LKPC".to_string(),
-        "LKRI".to_string(),
-        "MDKA".to_string(),
-        "MONP".to_string(),
-        "PLAG".to_string(),
-        "PODR".to_string(),
-        "RIVP".to_string(),
-        "SPAN".to_string(),
-        "ULPL".to_string(),
-        "VLEN".to_string(),
-        "ZABA".to_string(),
-        "ZB".to_string(),
-    ]
-}
-
-pub fn all_indexes_symbols() -> Vec<String> {
-    vec![
-        "SBITOP".to_string(),
-        "SBITR".to_string(),
-        "ADRPR".to_string(),
-        "C10TR".to_string(),
-        "CBX".to_string(),
-        "CBX10".to_string(),
-        "CBXPR".to_string(),
-        "CBXTR".to_string(),
-    ]
+/// Country of an exchange
+pub fn country_name(mic: &str) -> &'static str {
+    match mic {
+        "XZAG" => "Croatia",
+        "XWBO" => "Austria",
+        _ => "Slovenia",
+    }
 }
 
 pub fn create_function_id(name: &String, args: &Vec<FunctionArg>, item: &String) -> String {
@@ -149,20 +96,15 @@ pub fn vol_to_chart_data(series: Vec<(String, (f64, f64))>) -> Vec<ChartData> {
         .collect()
 }
 
-pub fn rebase_data(data: &Vec<ChartData>, rebase: f64) -> Vec<ChartData> {
-        if data.is_empty() {
-        return vec![];
-    }
-
-    let base_close = data[0].value.0;
-
+/// Scales prices so that `base_close` becomes `rebase`
+pub fn rebase_data(data: &Vec<ChartData>, base_close: f64, rebase: f64) -> Vec<ChartData> {
     data.iter()
         .map(|entry| {
+            let scale = |v: f64| if base_close != 0.0 { v / base_close * rebase } else { 0.0 };
             let (close, open, high, low) = entry.value;
-            let rebased_close = (close / base_close) * rebase;
             ChartData {
                 date: entry.date.clone(),
-                value: (rebased_close, open, high, low),
+                value: (scale(close), scale(open), scale(high), scale(low)),
             }
         })
         .collect()

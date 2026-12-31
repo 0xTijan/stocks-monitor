@@ -1,13 +1,12 @@
 import express from 'express';
 import routes from './routes';
 import bodyParser from 'body-parser';
-import cors from 'cors';
 
 const app = express();
 
-app.use(cors());
-
-app.use(bodyParser.json());
+// No CORS headers on purpose: the website reaches this API through its own address,
+// and other websites should not be able to read or change local data.
+app.use(bodyParser.json({ limit: '2mb' }));
 app.use('/', routes);
 
 export default app;

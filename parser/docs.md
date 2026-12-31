@@ -40,7 +40,7 @@ command & command & command
 For example:
 
 ```dsl
-FILTER(items=[stocks], conditions=[MA(36) > MA(58)]) & SORT(item=RSI(14), dir=asc, limit=10)
+FILTER(items=[stocks], conditions=[MA(36) > MA(58)]) & SORT(property=RSI(14), dir=asc, limit=10)
 ```
 
 This will:
@@ -77,18 +77,18 @@ FILTER(items=[stocks], conditions=[RSI(14) < 30 AND MA(50) > MA(200)])
 
 **Syntax:**
 ```dsl
-SORT(item=expression, dir=asc|desc, limit=number)
+SORT(property=expression, dir=asc|desc, limit=number)
 ```
 
 **Arguments:**
-- `item` (**required**) – The metric to sort by (e.g., `RSI(14)`, `market_cap`).
+- `property` (**required**) – The metric to sort by (e.g., `RSI(14)`, `market_cap`).
 - `dir` – Sort direction: `asc` (ascending) or `desc` (descending).
 - `limit` – Number of results to return.
 
 **Examples:**
 ```dsl
-FILTER(items=[stocks], conditions=[market_cap > 100000000]) & SORT(item=market_cap, dir=desc, limit=5)
-FILTER(items=[stocks], conditions=[RSI(14) > 50]) & SORT(item=RSI(14), dir=asc, limit=20)
+FILTER(items=[stocks], conditions=[market_cap > 100000000]) & SORT(property=market_cap, dir=desc, limit=5)
+FILTER(items=[stocks], conditions=[RSI(14) > 50]) & SORT(property=RSI(14), dir=asc, limit=20)
 ```
 
 > **Rule:** `SORT` can only be used after `FILTER`.
@@ -100,15 +100,15 @@ FILTER(items=[stocks], conditions=[RSI(14) > 50]) & SORT(item=RSI(14), dir=asc, 
 
 **Syntax:**
 ```dsl
-CHART(items=[list_of_items], from=date, to=date, timeframe=duration, rebase=yes|no)
+CHART(items=[list_of_items], from=date, to=date, timeframe=duration, rebase=number)
 ```
 
 **Arguments:**
 - `items` – List of symbols or arithmetic expressions.
 - `from` – Start date (`YYYY-MM-DD`), default: first available.
 - `to` – End date, default: today.
-- `timeframe` – Chart resolution: `1d`, `1w`, `1m`, etc.
-- `rebase` – Rebase values to a common starting point.
+- `timeframe` – Length of one candle: `1d`, `1w`, `1m` (month), `3m`, `1y`. The prices are daily, so nothing shorter exists. It applies to the whole script, so `FILTER(...) & CHART(timeframe=1w)` also filters on weekly indicators.
+- `rebase` – Let every item start at this value, e.g. `rebase=100`, to compare them.
 
 **Examples:**
 ```dsl
@@ -120,6 +120,8 @@ CHART(items=[AAPL / MSFT, RSI(14, SPY)])
 ---
 
 ### 2.4 BACKTEST
+> **Not available yet.** This is the planned syntax.
+
 **Purpose:** Tests a trading strategy over historical data.
 
 **Syntax:**
@@ -194,7 +196,7 @@ RSI(14) < 30 OR volume > 1000000
 
 Operators:
 - `AND`, `OR`
-- Comparators: `>`, `<`, `>=`, `<=`, `=`
+- Comparators: `>`, `<`, `>=`, `<=`, `=`, `!=`
 - Parentheses for grouping: `( ... )`
 
 ---
@@ -224,39 +226,32 @@ Operators:
 ---
 
 ### 3.4 Keywords
-| Keyword    | Purpose               |
-|------------|----------------------|
-| today     | Select instruments    |
-| stocks       | Order results         |
-| indexes       | Visualize data        |
-| asc   | Run strategy tests    |
-| desc   | Run strategy tests    |
-| market_cap     | Select instruments    |
-| quantity       | Order results         |
-| indexes       | Visualize data        |
-| asc   | Run strategy tests    |
-| desc   | Run strategy tests    |
+| Keyword | Meaning |
+|---------|---------|
+| `stocks`, `indexes`, `all` | Every stock, every index, or both |
+| `today` | Current date |
+| `asc`, `desc` | Sort direction |
+| `price`, `change` | Last price, change since the previous close in % |
+| `market_cap`, `quantity` | Company value in euros, number of shares |
+| `country` | `si`, `hr` or `at` |
 
 ---
 
 ### 3.5 Functions
-| Keyword       | Function Name                          |
-| ------------- | -------------------------------------- |
-| **RSI**       | Relative Strength Index                |
-| **RSI_MA**    | Moving Average of RSI                  |
-| **MACD**      | Moving Average Convergence Divergence  |
-| **STOCH_D**   | Stochastic Oscillator %D               |
-| **STOCH_K**   | Stochastic Oscillator %K               |
-| **MA**        | Moving Average                         |
-| **EMA**       | Exponential Moving Average             |
-| **BB_UP**  | Bollinger Band Upper                   |
-| **BB_LOW**  | Bollinger Band Lower                   |
-| **BB_MID** | Bollinger Band Middle                  |
-| **ADX**       | Average Directional Index              |
-| **TSEN** | Ichimoku Tenkan-sen Line               |
-| **KSEN**  | Ichimoku Kijun-sen Line                |
-| **BBWP**      | Bollinger Band Width Percentile        |
-| **BBWP_MA**   | Moving Average of Bollinger Band Width |
+The numbers in brackets are the defaults. Add a symbol at the end to use another item, e.g. `MA(36, SBITOP)`.
+
+| Function | Name |
+| -------- | ---- |
+| `MA(36)`, `EMA(20)`, `WMA(20)` | Simple, exponential and weighted moving average |
+| `BBUP(20, 2)`, `BBMID(20, 2)`, `BBLOW(20, 2)` | Bollinger Bands: length, width in deviations |
+| `RSI(14)` | Relative Strength Index |
+| `RSIMA(14, 14)` | Moving average of the RSI |
+| `MACD(12, 26)` | MACD line: fast, slow |
+| `MACDSIGNAL(12, 26, 9)`, `MACDHIST(12, 26, 9)` | MACD signal line and histogram |
+| `STOCHK(14, 3)`, `STOCHD(14, 3, 3)` | Stochastic %K and %D |
+| `ATR(14)` | Average True Range |
+| `BBWP(13, 252)` | Bollinger Band Width Percentile: length, lookback |
+| `BBWPMA(13, 252, 5)` | Moving average of the BBWP |
 
 ---
 
@@ -276,17 +271,17 @@ timeframe = 1d
 ### Example 1: Filter → Sort
 ```dsl
 FILTER(items=[stocks], conditions=[MA(36) > MA(58) AND market_cap <= 50000000]) & 
-SORT(item=RSI(14), dir=asc, limit=10)
+SORT(property=RSI(14), dir=asc, limit=10)
 ```
 
 ### Example 2: Filter → Sort → CHART
 ```dsl
 FILTER(items=[stocks], conditions=[RSI(14) < 30]) & 
-SORT(item=market_cap, dir=desc, limit=5) & 
+SORT(property=market_cap, dir=desc, limit=5) & 
 CHART(from=2018-01-01, to=today, timeframe=1d)
 ```
 
-### Example 3: Backtest with Conditions
+### Example 3: Backtest with Conditions (not available yet)
 ```dsl
 BACKTEST(items=[KRKA], 
          entry=[RSI(14) < 30 AND MA(36, SBITOP) > MA(58, SBITOP)], 

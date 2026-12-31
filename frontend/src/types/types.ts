@@ -80,7 +80,7 @@ export interface ChartData {
 
 export interface Item {
     item: MatchingItem;
-    extra_data: Record<string, ExtraValue>;
+    extra_data: Map<string, ExtraValue>;
 }
 
 export type MatchingItem = 

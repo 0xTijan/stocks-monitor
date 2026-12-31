@@ -1,0 +1,105 @@
+import { Index, Stock } from "@/types/types";
+
+export interface Instrument {
+  symbol: string;
+  isin: string;
+  kind: "stock" | "index";
+  name: string;
+  country: "Slovenia" | "Croatia" | "Austria";
+  price: number | null;
+  change: number | null;
+  marketCap: number | null;
+  sector?: string;
+  description?: string;
+  website?: string;
+  logo?: string;
+}
+
+const COUNTRIES: Record<string, Instrument["country"]> = { XZAG: "Croatia", XWBO: "Austria" };
+const toNumber = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
+
+const INDEX_NAMES: Record<string, string> = {
+  SBITOP: "Slovenian blue-chip index",
+  SBITR: "Slovenian total return index",
+  CBX: "Zagreb main index",
+  CBX10: "Zagreb top 10 index",
+  CBXTR: "Zagreb total return index",
+  CBXPR: "Zagreb prime index",
+  C10TR: "Zagreb top 10 total return index",
+  ADRPR: "Adria prime index",
+};
+
+export function toInstrument(item: { Stock: Stock } | { Index: Index }): Instrument {
+  if ("Stock" in item) {
+    const s = item.Stock;
+    const price = toNumber(s.last_price);
+    return {
+      symbol: s.symbol,
+      isin: s.isin,
+      kind: "stock",
+      name: s.name || s.symbol,
+      country: COUNTRIES[s.mic] ?? "Slovenia",
+      price,
+      change: toNumber(s.change_prev_close_percentage),
+      marketCap: price !== null && s.quantity ? price * Number(s.quantity) : null,
+      sector: s.sector_name || undefined,
+      description: s.description || undefined,
+      website: s.website_url || undefined,
+      logo: s.logo_url || undefined,
+    };
+  }
+  const i = item.Index;
+  return {
+    symbol: i.symbol,
+    isin: i.isin,
+    kind: "index",
+    name: i.name || INDEX_NAMES[i.symbol] || i.symbol,
+    country: COUNTRIES[i.mic] ?? "Slovenia",
+    price: toNumber(i.last_value),
+    change: toNumber(i.change_prev_close_percentage),
+    marketCap: null,
+  };
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`The backend answered ${res.status}`);
+  return res.json();
+}
+
+export async function loadInstruments(): Promise<Instrument[]> {
+  const [stocks, indexes] = await Promise.all([
+    getJson<Stock[]>("/api/stocks"),
+    getJson<Index[]>("/api/indexes"),
+  ]);
+  return [
+    ...stocks.map((s) => toInstrument({ Stock: s })),
+    ...indexes.map((i) => toInstrument({ Index: i })),
+  ];
+}
+
+/** Daily closes of the last year or so, oldest first */
+export async function loadCloses(symbol: string): Promise<{ date: string; close: number }[]> {
+  const from = new Date();
+  from.setDate(from.getDate() - 400);
+  const { prices } = await getJson<{ prices: Record<string, string>[] }>(
+    `/api/general/${encodeURIComponent(symbol)}?from=${from.toISOString().slice(0, 10)}`
+  );
+  return prices
+    .map((p) => ({ date: p.date, close: Number(p.last_price ?? p.last_value) }))
+    .filter((p) => p.close > 0);
+}
+
+export const downloadNewPrices = () =>
+  getJson<{ updated: number; upToDate: number; failed: string[] }>("/daily-update");
+
+export const loadUserData = () => getJson<Record<string, unknown>>("/api/user-data");
+
+export async function saveUserData(key: string, value: unknown) {
+  const res = await fetch(`/api/user-data/${encodeURIComponent(key)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value }),
+  });
+  if (!res.ok) throw new Error(`The backend answered ${res.status}`);
+}

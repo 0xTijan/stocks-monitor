@@ -5,6 +5,7 @@
 - `/evaluator_core`: core evaluator
 
 #### Examples:
+`BACKTEST` is planned, it does not run yet. See [docs.md](docs.md) for everything that works.
 ```js
 // gets 10 stocks in uptrend and mc below 50m, sorted by rsi - returns stocks objects
 FILTER(items=[stocks], conditions=[MA(36) > MA(58) AND market_cap <= 50000000])
@@ -23,9 +24,6 @@ CHART(items=[AAPL / MSFT, RSI(14, SPY)], ...) // CHARTs ratio of aapl and msft a
 
 // filters all stocks and backtests all slovenian stocks with entry condition (ma crossed above other ma) and exit condition, tests with size 1000 and fee 0.05% and CHARTs these slovenian stocks on chart (as well as mas)
 FILTER(items=[stocks], conditions=[country=si]) & BACKTEST(entry=[MA(36) > MA(58)], exit=[MA(36) > MA(58)], size=1000, fee=0.05) & CHART
-
-// gets all stocks that have mas crossed on (this day!) and sorts them by market cap
-FILTER(items=[stocks], conditions=[CROSSES(MA(36), MA(58), up)]) & SORT(property=market_cap, dir=desc)
 
 // backtests krka with this conditions and size, fee and CHARTs krka and mas charts
 BACKTEST(items=[KRKA], entry=[MA(36) > MA(58)], exit=[MA(36) > MA(58)], size=1000, fee=0.05) & CHART
@@ -71,16 +69,17 @@ FILTER(items=[stocks], conditions=[MA(36) > MA(58) AND market_cap <= 50000000])
         Stock {}, Stock {}, ...
     ],
     // because of CHART this is added
-    "charts": {
-        "{stock_1_id}": {x, y}[],   
-        "{stock_1_volume}": {x, y}[],
-        "{stock_1_ma_36}": {x, y}[],
-        "{stock_1_ma_58}": {x, y}[],
-        "{stock_1_rsi_14}": {x, y}[],
-        ... // for each stock
-    }
+    "charts": [
+        { "id": "KRKG", "chart_type": "Price", "panel_id": 0, "data": [{ "date": "2024-01-03", "value": [close, open, high, low] }] },
+        { "id": "RSI_14_KRKG", "chart_type": "Indicator", "panel_id": 1, "data": [...] },
+        ...
+    ]
 }
 ```
 
 #### Command to update parser to frontend
+From `/evaluator_core`:
+```sh
 wasm-pack build --target web --out-dir ../../frontend/public/wasm
+git checkout ../../frontend/public/wasm/package.json
+```

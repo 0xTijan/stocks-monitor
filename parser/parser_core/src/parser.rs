@@ -22,10 +22,10 @@ pub fn parse_pairs(pair: Pair<Rule>) -> Program {
 }
 
 fn parse_command(pair: Pair<Rule>) -> Vec<NamedArg> {
-    let args = pair.into_inner().next().unwrap(); // assumes `args` is inside
-    args.into_inner()
-        .map(parse_argument)
-        .collect()
+    match pair.into_inner().next() {
+        Some(args) => args.into_inner().map(parse_argument).collect(),
+        None => Vec::new(),
+    }
 }
 
 fn parse_argument(pair: Pair<Rule>) -> NamedArg {
@@ -51,7 +51,7 @@ fn parse_arg_value(pair: Pair<Rule>) -> Value {
     let inner = pair.into_inner().next().unwrap();
     match inner.as_rule() {
         Rule::number => Value::Number(inner.as_str().parse::<f64>().unwrap()),
-        Rule::string => Value::String(inner.as_str().to_string()),
+        Rule::string => Value::String(inner.as_str().trim_matches('"').to_string()),
         Rule::ident => Value::Ident(inner.as_str().to_string()),
         Rule::keyword => Value::Keyword(match inner.as_str() {
             "today" => Keyword::Today,
@@ -61,7 +61,7 @@ fn parse_arg_value(pair: Pair<Rule>) -> Value {
         }),
         Rule::date => Value::Date(inner.as_str().to_string()),
         Rule::duration => Value::Duration(inner.as_str().to_string()),
-        Rule::arithmetic_expr => Value::ArithmeticExpr(parse_arithmetic_expr(inner)),
+        Rule::arithmetic_expr | Rule::binary_expr => Value::ArithmeticExpr(parse_arithmetic_expr(inner)),
         Rule::logical_block => Value::LogicalExpr(parse_logical_block(inner)),
         Rule::list => Value::List(parse_list(inner)),
         Rule::function_call => Value::FunctionCall(parse_function_call(inner)),

@@ -10,14 +10,13 @@ use std::pin::Pin;
 use std::future::Future;
 use crate::functions::functions::handle_calculate_function;
 use crate::eval_sort::sort_eval;
+use crate::timeframe::Timeframe;
 
 
 pub async fn evaluate_input(program: &Program) -> Response {
     let mut is_first = true;
     let mut context = EvalContext::init();
     let mut has_plot = false;
-    let mut has_backtest = false;
-    let mut has_group = false;
 
     // set date range first
     for command in &program.commands {
@@ -26,8 +25,7 @@ pub async fn evaluate_input(program: &Program) -> Response {
                 evaluate_date_range(&mut context, args);
                 has_plot = true;
             },
-            Command::Backtest(_) => has_backtest = true,
-            Command::Group(_) => has_group = true,
+            Command::Backtest(_) => panic!("BACKTEST is not available yet"),
             _ => {}
         }
     }
@@ -39,22 +37,19 @@ pub async fn evaluate_input(program: &Program) -> Response {
         match command {
             Command::Filter(args) => evaluate_filter(&mut context, args, is_first).await,
             Command::Sort(args) => evaluate_sort(&mut context, args, is_first).await,
-            Command::Backtest(args) => evaluate_backtest(&mut context, args, is_first).await,
+            Command::Backtest(_) => {}
             Command::Group(args) => evaluate_group(&mut context, args, is_first).await,
             Command::Plot(args) => {
                 evaluate_plot(&mut context, args, is_first).await;
                 if count != len {
-                    panic!("Plot command must be the last command in the program.");
+                    panic!("CHART must be the last command");
                 }
             },
         }
         count += 1;
         is_first = false;
     }
-
-    //println!("Final tracked items: {:#?}", context);
-    println!("has plot {:?}", has_plot);
-    context.create_response(has_plot, has_backtest)
+    context.create_response(has_plot)
 }
 
 async fn evaluate_group(ctx: &mut EvalContext, args: &Vec<NamedArg>, is_first: bool) {
@@ -67,6 +62,8 @@ async fn evaluate_group(ctx: &mut EvalContext, args: &Vec<NamedArg>, is_first: b
 async fn evaluate_plot(ctx: &mut EvalContext, args: &Vec<NamedArg>, is_first: bool) {
     if is_first {
         evaluate_first(ctx, args).await;
+    } else if let Some(items) = args.iter().find(|arg| arg.name == "items") {
+        evaluate_items(ctx, items).await;
     }
     plot_eval(ctx, args);
 }
@@ -85,15 +82,8 @@ async fn evaluate_sort(ctx: &mut EvalContext, args: &Vec<NamedArg>, is_first: bo
     sort_eval(ctx, args).await;
 }
 
-async fn evaluate_backtest(ctx: &mut EvalContext, args: &Vec<NamedArg>, is_first: bool) {
-    if is_first {
-        evaluate_first(ctx, args).await;
-    }
-}
-
 fn evaluate_date_range(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
     for arg in args {
-        println!("Evaluating argument: {:?}", arg);
         match arg.name.as_str() {
             "from" => {
                 if let Value::Date(date_str) = &arg.value {
@@ -116,6 +106,13 @@ fn evaluate_date_range(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                     panic!("Expected a Date for 'to', got {:?}", arg.value);
                 }
             }
+            "timeframe" => {
+                if let Value::Duration(duration) = &arg.value {
+                    ctx.timeframe = Timeframe::parse(duration);
+                } else {
+                    panic!("Expected a timeframe like 1d, 1w or 1m");
+                }
+            }
             _ => {}
         }
     }
@@ -123,10 +120,11 @@ fn evaluate_date_range(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
 
 async fn evaluate_first(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
     evaluate_date_range(ctx, args);
+    let mut has_items = false;
     for arg in args {
-        println!("Evaluating argument: {:?}", arg);
         match arg.name.as_str() {
             "items" => {
+                has_items = true;
                 match &arg.value {
                     Value::List(items) => {
                         for item in items {
@@ -145,7 +143,6 @@ async fn evaluate_first(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                                     ctx.derived_series.insert(id, series);
                                 }
                                 Value::Ident(symbol) => {
-                                    println!("Ident found: {}", symbol);
                                     match symbol.as_str() {
                                         "stocks" => {
                                             ctx.add_all_stocks_to_tracked().await;
@@ -158,7 +155,9 @@ async fn evaluate_first(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                                             ctx.add_all_indexes_to_tracked().await;
                                         },
                                         _ => {
-                                            ctx.get_item_prices(symbol, true).await;
+                                            if ctx.get_item_prices(symbol, true).await.is_none() {
+                                                panic!("Could not load prices for {}", symbol);
+                                            }
                                         }
                                     }
                                 }
@@ -169,10 +168,11 @@ async fn evaluate_first(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                     _ => panic!("Expected a List for 'items', got {:?}", arg.value),
                 }
             }
-            _ => {
-                println!("Unhandled argument: {:?}", arg);
-            }
+            _ => {}
         }
+    }
+    if !has_items {
+        panic!("The first command needs items=[...]");
     }
 }
 
@@ -213,7 +213,7 @@ pub fn compute_expr_series<'a>(
                 if let Some(series) = ctx.get_item_prices(symbol, false).await {
                     series.clone()
                 } else {
-                    panic!("No series found for symbol {}", symbol);
+                    panic!("Could not load prices for {}", symbol);
                 }
             }
             Expr::FunctionCall(func_call) => {
@@ -304,7 +304,6 @@ pub async fn evaluate_items(ctx: &mut EvalContext, items_arg: &NamedArg) {
             for item in items {
                 match item {
                     Value::Ident(symbol) => {
-                        println!("Ident found: {}", symbol);
                         match symbol.as_str() {
                             "prev" => {
                                 // use previous tracked items - dont clear
@@ -322,7 +321,7 @@ pub async fn evaluate_items(ctx: &mut EvalContext, items_arg: &NamedArg) {
     // clear if no "prev" is used
     if clear_previous_tracked {
         ctx.tracked_items.clear();
-        ctx.derived_series.clear();
+        ctx.tracked_ids.clear();
     }
 
     match &items_arg.value {
@@ -343,7 +342,6 @@ pub async fn evaluate_items(ctx: &mut EvalContext, items_arg: &NamedArg) {
                         ctx.derived_series.insert(id, series);
                     }
                     Value::Ident(symbol) => {
-                        println!("Ident found: {}", symbol);
                         match symbol.as_str() {
                             "stocks" => {
                                 ctx.add_all_stocks_to_tracked().await;
@@ -359,7 +357,9 @@ pub async fn evaluate_items(ctx: &mut EvalContext, items_arg: &NamedArg) {
                                 // use previous tracked items + any additional items
                             },
                             _ => {
-                                ctx.get_item_prices(symbol, true).await;
+                                if ctx.get_item_prices(symbol, true).await.is_none() {
+                                                panic!("Could not load prices for {}", symbol);
+                                            }
                             }
                         }
                     }
