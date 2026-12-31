@@ -4,7 +4,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import { cookies } from "next/headers";
-import { THEME_CSS, THEME_NAMES } from "@/lib/theme";
+import { SYSTEM_THEMES, THEME_CSS, THEME_NAMES } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Stocks Monitor",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 const SET_THEME = `{
   const saved = localStorage.getItem("theme");
   document.documentElement.dataset.theme = ${JSON.stringify(THEME_NAMES)}.includes(saved)
-    ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "${SYSTEM_THEMES.dark}" : "${SYSTEM_THEMES.light}";
 }`;
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

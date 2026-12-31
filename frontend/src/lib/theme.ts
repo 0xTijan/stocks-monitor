@@ -164,7 +164,9 @@ export const THEMES = {
 } satisfies Record<string, Theme>;
 export type ThemeName = keyof typeof THEMES;
 export const THEME_NAMES = Object.keys(THEMES) as ThemeName[];
-/** "system" is light or dark, like the computer */
+/** The theme until another is chosen: one for a light computer, one for a dark one */
+export const SYSTEM_THEMES = { light: "light", dark: "black" } as const satisfies Record<string, ThemeName>;
+/** "system" is one of the two above, like the computer */
 export type ThemeChoice = ThemeName | "system";
 export const isThemeName = (name: string | null): name is ThemeName => name !== null && Object.hasOwn(THEMES, name);
 

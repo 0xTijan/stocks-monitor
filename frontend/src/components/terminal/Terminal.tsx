@@ -10,7 +10,7 @@ import { clearPriceCache, evaluate } from "@/lib/evaluator";
 import {
   buildScript, ChartConfig, freeColor, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, withTimeframe,
 } from "@/lib/script";
-import { isThemeName, SLOTS, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
+import { isThemeName, SLOTS, SYSTEM_THEMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import { findLens, lensName, lensScript, lensValues, Stat } from "@/lib/market";
 import { Item } from "@/types/types";
 import CompanyCard from "./CompanyCard";
@@ -171,7 +171,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     if (!ready) return; // until then the script in the page's head has decided
     const dark = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
-      const next = themeChoice === "system" ? (dark.matches ? "dark" : "light") : themeChoice;
+      const next = themeChoice === "system" ? (dark.matches ? SYSTEM_THEMES.dark : SYSTEM_THEMES.light) : themeChoice;
       document.documentElement.dataset.theme = next;
       setThemeName(next);
     };
@@ -578,7 +578,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   return (
     <Logos.Provider value={logos}>
     <ThemeContext.Provider value={theme}>
-    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""} ${isClassic && page === "portfolio" ? "square" : ""}`}>
+    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""} ${isClassic ? "square" : ""} ${isClassic && page === "portfolio" ? "tiles" : ""}`}>
       {/* On a phone the headers have no room for it */}
       <Brand className="h-8 shrink-0 justify-center px-3 md:hidden" />
       {page === "portfolio" ? (

@@ -2,7 +2,7 @@
 
 import { Language, LANGUAGES, t, Text } from "@/lib/language";
 import { ReactNode, useState } from "react";
-import { Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
+import { SYSTEM_THEMES, Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import PhoneDialog from "./PhoneDialog";
 import { Button, Dialog, Icon } from "./ui";
 
@@ -115,7 +115,7 @@ export default function Settings({ layout, glass, marks, theme, language, onLang
           <legend className="mb-2 font-semibold">{t("Theme")}</legend>
           <label className={`${choice} block px-3 py-2`}>
             <input type="radio" name="theme" className="sr-only" checked={theme === "system"} onChange={() => onTheme("system")} />
-            {t("Same as my computer")} <span className="text-muted">({t("{light} or {dark}", { light: t(THEMES.light.name), dark: t(THEMES.dark.name) })})</span>
+            {t("Same as my computer")} <span className="text-muted">({t("{light} or {dark}", { light: t(THEMES[SYSTEM_THEMES.light].name), dark: t(THEMES[SYSTEM_THEMES.dark].name) })})</span>
           </label>
           {[false, true].map((dark) => (
             <div key={String(dark)} role="group" aria-label={dark ? t("Dark") : t("Light")} className="mt-3">

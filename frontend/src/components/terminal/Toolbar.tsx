@@ -31,7 +31,7 @@ export default function Toolbar({ symbol, isScript, isComparison, timeframe, sty
 }) {
   const unavailable = isScript ? t("Not available for a script chart. Pick a company first.") : undefined;
   return (
-    <header className={`h-12 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-panel px-2 ${className}`}>
+    <header className={`h-12 shrink-0 *:shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-panel px-2 ${className}`}>
       <Brand className="ml-1 mr-3 max-w-48 shrink-0 max-md:hidden" />
       <Button aria-label={t("Change symbol")} title={t("Change company (or just start typing)")} className="font-semibold" onClick={onSymbol}>
         <Icon name="search" size={16} />{isScript ? t("Script") : symbol}

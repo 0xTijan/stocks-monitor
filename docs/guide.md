@@ -4,7 +4,7 @@
 Choose one in **Settings** (the gear).
 
 - **Market:** all companies on one line at the top, and the chart described as a sentence.
-- **Classic:** the chart first, with a toolbar above it, drawing tools on the left and the companies on the right. The portfolio has straight panels that touch.
+- **Classic:** the chart first, with a toolbar above it, drawing tools on the left and the companies on the right. Its buttons and panels have straight sides.
 
 Both show the same charts, lists and drawings, so you can switch at any time.
 
@@ -12,7 +12,7 @@ Both show the same charts, lists and drawings, so you can switch at any time.
 Choose English or Slovenian in **Settings**. Numbers, dates and this documentation change too. The descriptions of the companies are only in English. Every device remembers its own language.
 
 ## Themes
-**Settings** has nine light themes and ten dark ones. The quiet ones are Adriatic, Paper, Karst, Lavender, Night sea, Black, Graphite, Pine and Teran. The loud ones have a pattern behind the page: Soča, Honeycomb, Riso, Spritz, Blueprint, Phosphor, Neon, Licitar, White gold and Black gold. Paper, Black and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Night sea.
+**Settings** has nine light themes and ten dark ones. The quiet ones are Adriatic, Paper, Karst, Lavender, Night sea, Black, Graphite, Pine and Teran. The loud ones have a pattern behind the page: Soča, Honeycomb, Riso, Spritz, Blueprint, Phosphor, Neon, Licitar, White gold and Black gold. Paper, Black and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Black.
 
 **Glass bubbles** makes the Market layout see-through, rounder and shinier, in the colors of the chosen theme.
 
