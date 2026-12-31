@@ -186,7 +186,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
         </section>
 
         <div className="grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Section title={view.mode === "value" ? t("Value over time") : t("Compared with an index")}
+          <Section className="flex flex-col" title={view.mode === "value" ? t("Value over time") : t("Compared with an index")}
             about={<><span className={`text-sm tabular-nums ${changeColor(gain)}`}>{money(gain, true)} <span className="font-semibold">{formatPercent(own[own.length - 1] ?? 0)}</span></span> <span className="text-sm">{t(PERIOD_NAMES[view.period]).toLowerCase()}</span></>}
             actions={(
               <div className="flex flex-wrap items-center gap-1">

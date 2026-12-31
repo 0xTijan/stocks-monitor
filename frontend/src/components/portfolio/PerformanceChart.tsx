@@ -65,7 +65,8 @@ export default function PerformanceChart({ dates, lines, format, theme, label }:
           </span>
         ))}
       </div>
-      <div ref={box} role="img" aria-label={label} className="mt-2 h-64 md:h-72" />
+      {/* grows with the box it is in; the chart is laid over it, so its own size never keeps the box tall */}
+      <div className="relative mt-2 min-h-64 flex-1 md:min-h-72"><div ref={box} role="img" aria-label={label} className="absolute inset-0" /></div>
     </>
   );
 }
