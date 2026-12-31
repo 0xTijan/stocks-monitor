@@ -109,7 +109,8 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
       onMouseDown={(e) => e.target === ref.current && onClose()}
       className={`m-auto mt-[8dvh] w-[calc(100%-1.5rem)] rounded-2xl border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-page/75 ${wide ? "max-w-2xl" : "max-w-md"}`}
     >
-      <div className="flex max-h-[80dvh] flex-col">
+      {/* relative: hidden radio buttons scroll with their part, instead of giving the whole window a second scrollbar */}
+      <div className="flex max-h-[80dvh] flex-col *:relative">
         <div className="flex items-center justify-between border-b border-line py-1.5 pl-4 pr-2">
           <h2 className="font-display text-lg font-semibold">{title}</h2>
           <IconButton icon="close" label="Close" onClick={onClose} />
