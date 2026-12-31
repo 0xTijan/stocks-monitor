@@ -6,16 +6,29 @@ import { drawingSlot } from "@/lib/theme";
 import { ColorPicker } from "./IndicatorDialogs";
 import { Button, Icon, IconButton, IconName, inputClass } from "./ui";
 
+export const TOOLS_WIDTH = 45;
+const NAMES_WIDTH = 132;
+
+/** Dragging the column wider shows the names; there is no use for sizes in between */
+export const toolsWidth = (size: number, old: number | undefined) =>
+  size < (old === undefined ? TOOLS_WIDTH + 15 : NAMES_WIDTH - 20) ? undefined : Math.max(NAMES_WIDTH, size);
+
 /** All drawing tools in a column, for the classic layout */
-export function DrawingColumn({ tool, disabled, count, onTool, onClear }: {
-  tool: Tool; disabled: boolean; count: number; onTool: (t: Tool) => void; onClear: () => void;
+export function DrawingColumn({ tool, disabled, count, width, onTool, onClear }: {
+  tool: Tool; disabled: boolean; count: number; width: number | undefined; onTool: (t: Tool) => void; onClear: () => void;
 }) {
+  const row = width === undefined ? "" : "justify-start! truncate";
   return (
-    <div role="toolbar" aria-label="Drawing tools" aria-orientation="vertical" className="hidden shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-panel p-1 md:flex">
+    <div role="toolbar" aria-label="Drawing tools" aria-orientation="vertical" style={{ width: width ?? TOOLS_WIDTH }}
+      className="hidden shrink-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden bg-panel p-1 md:flex">
       {TOOLS.map((t) => (
-        <IconButton key={t.tool} icon={t.tool as IconName} label={t.name} active={tool === t.tool} disabled={disabled} onClick={() => onTool(t.tool)} />
+        <Button key={t.tool} aria-label={t.name} title={t.name} active={tool === t.tool} disabled={disabled} className={row} onClick={() => onTool(t.tool)}>
+          <Icon name={t.tool as IconName} />{width !== undefined && <span className="truncate">{t.name}</span>}
+        </Button>
       ))}
-      <IconButton icon="trash" label="Remove all drawings from this chart" disabled={disabled || count === 0} onClick={onClear} />
+      <Button aria-label="Remove all drawings from this chart" title="Remove all drawings from this chart" disabled={disabled || count === 0} className={row} onClick={onClear}>
+        <Icon name="trash" />{width !== undefined && <span className="truncate">Remove all</span>}
+      </Button>
     </div>
   );
 }

@@ -182,7 +182,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private drawMeasure(c: CanvasRenderingContext2D, d: Drawing, a: XY, b: XY) {
     const [from, to] = d.points;
     const diff = to.price - from.price;
-    const color = diff >= 0 ? this.theme.up : this.theme.down;
+    const color = diff >= 0 ? this.theme.chart.up : this.theme.chart.down;
     c.fillStyle = c.strokeStyle = color;
     c.globalAlpha = 0.18;
     c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);

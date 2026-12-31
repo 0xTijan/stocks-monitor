@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { CSSProperties, useState } from "react";
 import { INDICATORS, PRESETS } from "@/lib/script";
 import Credit from "./Credit";
+import Splitter from "./Splitter";
 import { Icon, Menu, MenuItem, PrimaryButton } from "./ui";
 
 const HELP: [string, string][] = [
@@ -12,10 +13,11 @@ const HELP: [string, string][] = [
   ["CHART(items=[KRKG, RSI(14)], timeframe=1w)", "Draw a chart. Optional: from=2024-01-01, to=today, rebase=100. Without items it draws the results so far."],
 ];
 
-export default function ScriptEditor({ value, running, error, onChange, onRun }: {
-  value: string; running: boolean; error: string | null; onChange: (v: string) => void; onRun: (script: string) => void;
+export default function ScriptEditor({ value, running, error, helpWidth, onHelpWidth, onChange, onRun }: {
+  value: string; running: boolean; error: string | null; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
 }) {
   const [help, setHelp] = useState(false);
+  const [helpHeight, setHelpHeight] = useState<number>(); // on a phone it is below the script
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-1 px-2 py-1.5">
@@ -53,10 +55,13 @@ export default function ScriptEditor({ value, running, error, onChange, onRun }:
               if (value.trim() && !running) onRun(value);
             }
           }}
-          className="min-h-24 flex-1 resize-none bg-transparent p-3 font-mono text-base leading-relaxed focus:outline-none md:text-sm"
+          className="min-h-24 min-w-0 flex-1 resize-none bg-transparent p-3 font-mono text-base leading-relaxed focus:outline-none md:text-sm"
         />
+        {help && <Splitter label="Width of the help" direction="x" target="after" min={200} minOther={240} className="max-md:hidden" onResize={onHelpWidth} onReset={() => onHelpWidth(undefined)} />}
+        {help && <Splitter label="Height of the help" direction="y" target="after" min={80} minOther={100} className="md:hidden" onResize={setHelpHeight} onReset={() => setHelpHeight(undefined)} />}
         {help && (
-          <div className="max-h-[50%] overflow-y-auto border-line p-3 text-sm max-md:border-t md:max-h-none md:w-[45%] md:border-l">
+          <div style={{ "--width": helpWidth === undefined ? "45%" : `${helpWidth}px`, "--height": helpHeight === undefined ? "50%" : `${helpHeight}px` } as CSSProperties}
+            className="shrink-0 overflow-y-auto p-3 text-sm max-md:h-[var(--height)] md:w-[var(--width)] md:max-w-[75%]">
             <p className="text-muted">Join commands with &amp;. Each one works on the results of the previous one.</p>
             {HELP.map(([code, about]) => (
               <div key={code} className="mt-3">

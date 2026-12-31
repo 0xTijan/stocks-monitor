@@ -26,7 +26,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
 - **Lists and layouts:** your own lists of companies, and saved chart setups.
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The chart and the script stay in step.
-- **Settings:** two page layouts (Market and Classic), light or dark theme, and the documentation.
+- **Settings:** two page layouts (Market and Classic), eight color themes, and the documentation. Drag the lines between the parts of the page to resize them.
 
 More in the [guide](docs/guide.md), which is also in the app at http://localhost:3000/docs.
 

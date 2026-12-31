@@ -58,6 +58,7 @@ export default function Sentence(props: {
 }) {
   const { config, isScript, hidden, theme } = props;
   const range = RANGES.find((r) => r.value === props.range)!;
+  const isComparison = !isScript && config.compare.length > 0; // always lines, without indicators
   const isRatio = config.symbol.includes("/");
   return (
     <div role="group" aria-label="Chart settings" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 font-display text-lg text-muted md:text-xl [&_button]:text-ink">
@@ -76,14 +77,14 @@ export default function Sentence(props: {
           </MenuItem>
         ))}
       </Menu>
-      <Menu label="Chart style" plain button={<Word>{props.style}</Word>}>
+      {isComparison ? <span>lines</span> : <Menu label="Chart style" plain button={<Word>{props.style}</Word>}>
         {(close) => (
           <>
             {STYLES.map((s) => <MenuItem key={s.value} active={s.value === props.style} onClick={() => { props.onStyle(s.value); close(); }}><Icon name={s.value} />{capital(s.name)}</MenuItem>)}
             {props.canLog && <div className="border-t border-line"><MenuItem active={props.log} onClick={() => { props.onLog(); close(); }}><span className="w-[18px]">{props.log && <Icon name="check" size={16} />}</span>Logarithmic scale</MenuItem></div>}
           </>
         )}
-      </Menu>
+      </Menu>}
       <span>{props.zoom ? "from" : "over"}</span>
       <Menu label="Visible dates" plain button={<Word>{props.zoom ? `${monthYear(props.zoom.from)} to ${monthYear(props.zoom.to)}` : range.name}</Word>}>
         {(close) => RANGES.map((r) => <MenuItem key={r.value} active={!props.zoom && r.value === props.range} onClick={() => { props.onRange(r.value); close(); }}>{capital(r.name)}</MenuItem>)}
@@ -91,8 +92,8 @@ export default function Sentence(props: {
 
       {!isScript && (
         <>
-          <span>with</span>
-          {config.indicators.map((i) => {
+          {!isComparison && <span>with</span>}
+          {!isComparison && config.indicators.map((i) => {
             const label = indicatorLabel(i);
             return (
               <Menu key={i.id} label={label} plain button={<Word color={slotColor(i.color, theme)} dashed={isDashed(i.color)} faded={hidden.has(i.id)}>{label}</Word>}>
@@ -106,8 +107,8 @@ export default function Sentence(props: {
               </Menu>
             );
           })}
-          <Add label="Add an indicator" onClick={props.onAddIndicator}>indicator</Add>
-          {config.compare.length > 0 && <span>against</span>}
+          {!isComparison && <Add label="Add an indicator" onClick={props.onAddIndicator}>indicator</Add>}
+          {isComparison && <span>against</span>}
           {config.compare.map((symbol, i) => (
             <Menu key={symbol} label={`Compared with ${symbol}`} plain button={<Word color={slotColor(compareSlot(i), theme)} dashed={isDashed(compareSlot(i))} faded={hidden.has(symbol)}>{props.nameOf(symbol)}</Word>}>
               {(close) => (
@@ -120,7 +121,7 @@ export default function Sentence(props: {
             </Menu>
           ))}
           <span className="flex items-center gap-1.5">
-            {config.compare.length === 0 && "against"}
+            {!isComparison && "against"}
             <Add label="Compare with another" onClick={props.onAddCompare}>company</Add>
           </span>
         </>

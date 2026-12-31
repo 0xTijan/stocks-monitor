@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Adriatic blue rises, terracotta falls. The chart has its own copy of these colors in src/lib/theme.ts */
+/* The colors come from src/lib/theme.ts. These values only tell Tailwind the names, and serve when no theme is set. */
 @theme {
   --color-page: #dde7e9;
   --color-panel: #f7fafa;
@@ -10,29 +10,11 @@
   --color-ink: #10262d;
   --color-muted: #506871;
   --color-accent: #0f5468;
-  --color-up: #1668c7;
-  --color-down: #b8431d;
+  --color-up: #125eb5;
+  --color-down: #ab3b16;
   --font-sans: "Geist Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
-}
-
-:root {
-  color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --color-page: #0a161a;
-  --color-panel: #132329;
-  --color-raised: #1c3037;
-  --color-line: #2b434b;
-  --color-selected: #24414b;
-  --color-ink: #e2ecee;
-  --color-muted: #90a7ae;
-  --color-accent: #8fd0e3;
-  --color-up: #62abf5;
-  --color-down: #f08a62;
 }
 
 body {

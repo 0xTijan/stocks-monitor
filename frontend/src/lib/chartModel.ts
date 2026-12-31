@@ -41,10 +41,13 @@ const volumes = (chart: Chart) =>
 
 export const indicatorLabel = (i: Indicator) => `${indicatorType(i.type).short} ${i.params.join(" ")}`;
 
+/** A comparison shows only the companies. The indicators stay in the settings and return after it. */
+export const shownConfig = (config: ChartConfig): ChartConfig => (config.compare.length > 0 ? { ...config, indicators: [] } : config);
+
 /** Indicators start at one end of the solid colors, comparisons at the other */
 export const compareSlot = (i: number) => (i < 4 ? 3 - i : (11 - i) % SLOTS);
 
-/** Chart made with the menus: one main item with its indicators and comparisons */
+/** Chart made with the menus: one main item with its indicators, or compared with others. `config` is what `shownConfig` returns. */
 export function configModel(config: ChartConfig, response: Response): ChartModel {
   const byId = new Map((response.charts ?? []).map((c) => [c.id, c]));
   const id = itemId(config.symbol);

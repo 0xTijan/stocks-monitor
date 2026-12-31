@@ -35,7 +35,7 @@ function Spark({ values }: { values: number[] }) {
   const size = Math.max(...values) - low || 1;
   const points = values.map((v, i) => `${((i / (values.length - 1)) * 54 + 1).toFixed(1)},${(21 - ((v - low) / size) * 18).toFixed(1)}`).join(" ");
   return (
-    <svg width={56} height={24} aria-hidden className="shrink-0">
+    <svg width={56} height={24} aria-hidden className="shrink-0 @max-[17rem]:hidden">
       <polyline points={points} fill="none" strokeWidth={1.5} strokeLinejoin="round" className={values[values.length - 1] >= values[0] ? "stroke-up" : "stroke-down"} />
     </svg>
   );
@@ -141,7 +141,7 @@ export default function Watchlist({ instruments, lists, matches, active, current
       <div className="px-3 pb-2">
         <input className={inputClass} placeholder="Filter this list" aria-label="Filter this list" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-1.5">
+      <div className="@container min-h-0 flex-1 overflow-y-auto px-1.5">
         {rows.map((i) => (
           <div key={i.symbol} className={`flex items-center rounded-lg ${i.symbol === current ? "bg-selected" : "hover:bg-ink/5"}`}>
             <button type="button" onClick={() => onPick(i.symbol)} aria-current={i.symbol === current || undefined} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left text-sm">

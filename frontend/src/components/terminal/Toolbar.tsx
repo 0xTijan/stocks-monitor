@@ -9,9 +9,11 @@ import { Button, Icon, Menu, MenuItem } from "./ui";
 const Divider = () => <span className="mx-1 h-5 w-px shrink-0 bg-line" />;
 
 /** Chart settings of the classic layout */
-export default function Toolbar({ symbol, isScript, timeframe, style, range, zoomed, onSymbol, onTimeframe, onStyle, onRange, onIndicators, onCompare, actions, className }: {
+export default function Toolbar({ symbol, isScript, isComparison, timeframe, style, range, zoomed, onSymbol, onTimeframe, onStyle, onRange, onIndicators, onCompare, actions, className }: {
   symbol: string;
   isScript: boolean;
+  /** Always lines, without indicators */
+  isComparison: boolean;
   timeframe: string;
   style: ChartStyle;
   range: Range;
@@ -38,19 +40,19 @@ export default function Toolbar({ symbol, isScript, timeframe, style, range, zoo
         ))}
       </div>
       <Divider />
-      <Menu label="Chart style" button={<><Icon name={style} /><Icon name="down" size={16} /></>}>
+      {isComparison ? <Button disabled aria-label="Chart style" title="A comparison is always drawn as lines"><Icon name="line" /></Button> : <Menu label="Chart style" button={<><Icon name={style} /><Icon name="down" size={16} /></>}>
         {(close) => STYLES.map((s) => (
           <MenuItem key={s.value} active={s.value === style} onClick={() => { onStyle(s.value); close(); }}>
             <Icon name={s.value} />{s.name[0].toUpperCase() + s.name.slice(1)}
           </MenuItem>
         ))}
-      </Menu>
+      </Menu>}
       <div className="shrink-0 md:hidden">
         <Menu label="Visible dates" button={<>{zoomed ? "Dates" : range}<Icon name="down" size={16} /></>}>
           {(close) => RANGES.map((r) => <MenuItem key={r.value} active={!zoomed && r.value === range} onClick={() => { onRange(r.value); close(); }}>{r.name[0].toUpperCase() + r.name.slice(1)}</MenuItem>)}
         </Menu>
       </div>
-      <Button disabled={isScript} title={unavailable ?? "Add an indicator"} onClick={onIndicators}><Icon name="indicator" />Indicators</Button>
+      <Button disabled={isScript || isComparison} title={unavailable ?? (isComparison ? "Indicators are hidden while you compare" : "Add an indicator")} onClick={onIndicators}><Icon name="indicator" />Indicators</Button>
       <Button disabled={isScript} title={unavailable ?? "Compare with another company"} onClick={onCompare}><Icon name="compare" />Compare</Button>
       <div className="flex-1" />
       {actions}

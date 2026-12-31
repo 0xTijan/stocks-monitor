@@ -8,6 +8,16 @@ Choose one in **Settings** (the gear).
 
 Both show the same charts, lists and drawings, so you can switch at any time.
 
+## Themes
+**Settings** has four light themes (Adriatic, Paper, Karst, Lavender) and four dark ones (Night sea, Graphite, Pine, Teran). Paper and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Night sea.
+
+## Sizes
+Drag any line between two parts of the page to resize them: the market, the companies, the company details, the chart, its indicator panels and history strip, the script and its help. In the Classic layout, drag the drawing tools wider to see their names.
+
+- Double-click a line for the normal size. The lines between the price and the indicators have no double-click.
+- With the keyboard, move to a line with `Tab` and use the arrow keys.
+- **Settings > Reset sizes** puts everything back.
+
 ## The market line
 Every logo is a company. Its place shows how it is doing, by the order you choose after "The market by": the day's change, a year, RSI, or your own formula such as `EMA(20) / EMA(100)`.
 
@@ -19,9 +29,9 @@ Every logo is a company. Its place shows how it is doing, by the order you choos
 ## The chart
 In the Market layout, every underlined word of the sentence opens a menu. In the Classic layout the same choices are in the toolbar.
 
-- Hollow blue candles rise, solid terracotta candles fall.
+- Hollow candles rise, solid candles fall. Their colors depend on the theme.
 - Drag the window in the strip below the chart to move through the years. Drag its edges to zoom.
-- **Compare** shows the change in percent since the first visible day.
+- **Compare** draws the companies as lines, with the change in percent since the first visible day. Your indicators and chart style are hidden meanwhile, and return when you remove the comparison.
 - For a ratio, search for two symbols with a slash: `SBITOP / CBX`.
 - **Draw** has lines, rectangles, Fibonacci levels, text and a measuring tool. Drawings are saved per symbol.
 

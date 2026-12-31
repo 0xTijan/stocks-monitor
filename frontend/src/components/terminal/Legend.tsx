@@ -44,7 +44,8 @@ export default function Legend({ model, theme, pane, time, hidden, isScript, con
   const rows = new Map<string, ModelLine[]>();
   for (const l of lines) {
     const id = l.indicator ?? l.id;
-    if (l !== price && (isScript || controls || l.volumes || !hidden.has(id))) rows.set(id, [...(rows.get(id) ?? []), l]);
+    // a comparison lists the main company too, like the others
+    if ((l !== price || model.percent) && (isScript || controls || l.volumes || !hidden.has(id))) rows.set(id, [...(rows.get(id) ?? []), l]);
   }
 
   const at = price && candleAt(price.candles, time);
@@ -58,10 +59,10 @@ export default function Legend({ model, theme, pane, time, hidden, isScript, con
       {at && (
         <p className="flex flex-wrap gap-x-3 rounded bg-panel/85 px-1 tabular-nums">
           <span className="font-semibold">{formatDate(at.candle.time)}</span>
-          {(["open", "high", "low", "close"] as const).map((k) => (
+          {!model.percent && (["open", "high", "low", "close"] as const).map((k) => (
             <span key={k} className={k === "close" ? "" : "hidden sm:inline"}><span className="text-muted">{k} </span>{formatPrice(at.candle[k])}</span>
           ))}
-          {change !== null && <span className={changeColor(change)}>{formatPercent(change)}</span>}
+          {!model.percent && change !== null && <span className={changeColor(change)}>{formatPercent(change)}</span>}
         </p>
       )}
       {many && (
@@ -76,7 +77,7 @@ export default function Legend({ model, theme, pane, time, hidden, isScript, con
             const main = group.find((l) => l.kind !== "histogram") ?? group[0];
             return (
               <li key={id} className="flex items-center" onMouseEnter={() => onHighlight(group[0].id)} onMouseLeave={() => onHighlight(null)}>
-                <button type="button" onClick={() => onToggle(id)} title={off ? "Show" : "Hide"} aria-pressed={!off} aria-label={`Show ${main.label}`}
+                <button type="button" disabled={main === price} onClick={() => onToggle(id)} title={main === price ? undefined : off ? "Show" : "Hide"} aria-pressed={!off} aria-label={`Show ${main.label}`}
                   className={`flex h-5 items-center gap-1.5 ${off ? "line-through opacity-50" : ""}`}>
                   {!main.volumes && <span className={`w-3.5 border-t-2 ${isDashed(main.slot) ? "border-dashed" : ""}`} style={{ borderColor: slotColor(main.slot, theme) }} />}
                   <span className="text-muted">{main.label}</span>

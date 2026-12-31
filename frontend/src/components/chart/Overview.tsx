@@ -94,7 +94,7 @@ export default function Overview({ chart, closes, onDone }: {
       aria-valuemax={count - 1}
       aria-valuenow={Math.round(Math.max(0, view.from))}
       aria-valuetext={`${closes[Math.max(0, Math.round(view.from))]?.time ?? ""} to ${closes[Math.min(closes.length - 1, Math.round(view.to))]?.time ?? ""}`}
-      className="relative h-10 min-w-0 flex-1 cursor-grab touch-none select-none overflow-hidden rounded-md bg-raised active:cursor-grabbing"
+      className="relative h-full min-w-0 flex-1 cursor-grab touch-none select-none overflow-hidden rounded-md bg-raised active:cursor-grabbing"
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onKeyDown={(e) => {
         if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;

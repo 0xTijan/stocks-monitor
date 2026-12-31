@@ -3,6 +3,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./globals.css";
+import { THEME_CSS, THEME_NAMES } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Stocks Monitor",
@@ -10,13 +11,19 @@ export const metadata: Metadata = {
 };
 
 // Set before the first paint, so that a dark page does not flash white
-const SET_THEME = `document.documentElement.dataset.theme =
-  localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")`;
+const SET_THEME = `{
+  const saved = localStorage.getItem("theme");
+  document.documentElement.dataset.theme = ${JSON.stringify(THEME_NAMES)}.includes(saved)
+    ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: SET_THEME }} /></head>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: SET_THEME }} />
+      </head>
       <body className="antialiased">{children}</body>
     </html>
   );

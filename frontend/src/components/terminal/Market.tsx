@@ -1,12 +1,12 @@
 "use client";
 
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Instrument } from "@/lib/api";
 import { customLens, formatLens, Lens, lensColor, LENSES } from "@/lib/market";
 import Logo from "./Logo";
 import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
 
-const SIZES = [36, 32, 28, 24, 20, 16];
+const SIZES = [56, 48, 42, 36, 32, 28, 24, 20, 16];
 const GAP = 3;
 const MARGIN = 28;
 
@@ -42,7 +42,7 @@ function place(values: [string, number][], toX: (v: number) => number, width: nu
 const quantile = (sorted: number[], q: number) => sorted[Math.round((sorted.length - 1) * q)] ?? 0;
 
 /** Every company of both exchanges on one line, in the order of a lens */
-export default function Market({ instruments, lens, values, loading, group, current, open, onOpen, onLens, onPick, actions, className }: {
+export default function Market({ instruments, lens, values, loading, group, current, open, height, onOpen, onLens, onPick, actions, className }: {
   instruments: Instrument[];
   lens: Lens;
   values: Map<string, number>;
@@ -51,6 +51,8 @@ export default function Market({ instruments, lens, values, loading, group, curr
   group: { name: string; symbols: Set<string> } | null;
   current: string;
   open: boolean;
+  /** When changed by hand */
+  height: number | undefined;
   onOpen: (open: boolean) => void;
   onLens: (id: string) => void;
   onPick: (symbol: string) => void;
@@ -100,7 +102,8 @@ export default function Market({ instruments, lens, values, loading, group, curr
   const center = (box.height - 26) / 2;
 
   return (
-    <section aria-label="Market" className={`shrink-0 flex-col ${className}`}>
+    <section aria-label="Market" className={`shrink-0 flex-col ${open ? "h-[var(--height,13rem)] max-h-[60dvh] max-md:h-[var(--height,16rem)]" : ""} ${className}`}
+      style={height === undefined ? undefined : { "--height": `${height}px` } as CSSProperties}>
       <div className="flex h-12 shrink-0 items-center gap-1 px-3">
         <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
           <span className="mr-1.5 hidden shrink-0 text-muted sm:block">The market by</span>
@@ -132,7 +135,7 @@ export default function Market({ instruments, lens, values, loading, group, curr
       </div>
 
       {open && (
-        <div ref={field} className="relative h-40 min-h-40 max-md:h-52" onMouseLeave={() => setHovered(null)}>
+        <div ref={field} className="relative min-h-0 flex-1" onMouseLeave={() => setHovered(null)}>
           {/* The scale: terracotta below the middle, blue above */}
           <div aria-hidden className="absolute inset-x-7 bottom-5 flex h-0.5">
             {middleX === null

@@ -1,14 +1,10 @@
 "use client";
 
 import { ReactNode } from "react";
-import { ThemeChoice } from "@/lib/theme";
-import { Dialog, Icon } from "./ui";
+import { Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
+import { Button, Dialog, Icon } from "./ui";
 
 export type PageLayout = "market" | "classic";
-
-const THEMES: { value: ThemeChoice; name: string }[] = [
-  { value: "system", name: "Same as my computer" }, { value: "light", name: "Light" }, { value: "dark", name: "Dark" },
-];
 
 /** Small drawings of the two pages */
 const PREVIEWS: Record<PageLayout, ReactNode> = {
@@ -37,17 +33,37 @@ const LAYOUTS: { value: PageLayout; name: string; about: string }[] = [
   { value: "classic", name: "Classic", about: "The chart first, with a toolbar and drawing tools" },
 ];
 
+/** A little chart in the colors of a theme */
+function ThemePreview({ theme }: { theme: ThemeName }) {
+  const t: Theme = THEMES[theme];
+  const candles = [[22, 12, 1], [17, 10, 1], [19, 9, 0], [12, 12, 1], [15, 11, 0], [8, 13, 1]];
+  return (
+    <svg viewBox="0 0 100 48" aria-hidden className="block w-full" style={{ background: t.page }}>
+      <path d="M22 48V12a5 5 0 0 1 5-5h73v41z" fill={t.panel} />
+      <path d="M5 15h11M5 23h11M5 31h11" stroke={t.muted} strokeWidth={2} strokeLinecap="round" />
+      <circle cx={8} cy={5} r={2.2} fill={t.accent} />
+      {candles.map(([y, h, up], i) => (
+        <rect key={i} x={33 + i * 10} y={y + 6} width={5} height={h} strokeWidth={1.4}
+          fill={up ? t.panel : t.chart.down} stroke={up ? t.chart.up : t.chart.down} />
+      ))}
+      <path d="M31 40c14 0 18-9 30-10s18-3 30-9" fill="none" stroke={t.series[0]} strokeWidth={1.8} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const choice = "has-checked:border-accent has-checked:bg-selected has-focus-visible:outline-2 cursor-pointer rounded-xl border-2 border-line outline-accent hover:border-muted";
 
-export default function Settings({ layout, theme, onLayout, onTheme, onClose }: {
+export default function Settings({ layout, theme, onLayout, onTheme, onResetSizes, onClose }: {
   layout: PageLayout;
   theme: ThemeChoice;
   onLayout: (l: PageLayout) => void;
   onTheme: (t: ThemeChoice) => void;
+  /** Missing when every part has its normal size */
+  onResetSizes?: () => void;
   onClose: () => void;
 }) {
   return (
-    <Dialog title="Settings" onClose={onClose}>
+    <Dialog title="Settings" onClose={onClose} wide>
       <div className="flex flex-col gap-6 overflow-y-auto p-4 text-sm">
         <fieldset>
           <legend className="mb-2 font-semibold">Page layout</legend>
@@ -61,16 +77,31 @@ export default function Settings({ layout, theme, onLayout, onTheme, onClose }: 
               </label>
             ))}
           </div>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <p className="text-xs text-muted">Drag the lines between the parts of the page to resize them.</p>
+            <Button className="border border-line" disabled={!onResetSizes} onClick={onResetSizes}>Reset sizes</Button>
+          </div>
         </fieldset>
         <fieldset>
           <legend className="mb-2 font-semibold">Theme</legend>
-          <div className="flex flex-wrap gap-2">
-            {THEMES.map((t) => (
-              <label key={t.value} className={`${choice} px-3 py-1.5`}>
-                <input type="radio" name="theme" className="sr-only" checked={t.value === theme} onChange={() => onTheme(t.value)} />{t.name}
-              </label>
-            ))}
-          </div>
+          <label className={`${choice} block px-3 py-2`}>
+            <input type="radio" name="theme" className="sr-only" checked={theme === "system"} onChange={() => onTheme("system")} />
+            Same as my computer <span className="text-muted">({THEMES.light.name} or {THEMES.dark.name})</span>
+          </label>
+          {[false, true].map((dark) => (
+            <div key={String(dark)} role="group" aria-label={dark ? "Dark" : "Light"} className="mt-3">
+              <p className="mb-1.5 text-xs text-muted">{dark ? "Dark" : "Light"}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {THEME_NAMES.filter((id) => THEMES[id].dark === dark).map((id) => (
+                  <label key={id} className={`${choice} overflow-hidden`}>
+                    <input type="radio" name="theme" className="sr-only" checked={id === theme} onChange={() => onTheme(id)} />
+                    <ThemePreview theme={id} />
+                    <span className="block px-2 py-1.5 font-medium">{THEMES[id].name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
         </fieldset>
         <section>
           <h3 className="mb-2 font-semibold">Documentation</h3>

@@ -3,17 +3,17 @@
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
 import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, saveUserData } from "@/lib/api";
-import { ChartModel, configModel, ModelLine, scriptModel } from "@/lib/chartModel";
+import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate } from "@/lib/evaluator";
 import {
   buildScript, ChartConfig, freeColor, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, withTimeframe,
 } from "@/lib/script";
-import { SLOTS, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
+import { isThemeName, SLOTS, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import { findLens, lensScript, lensValues, Stat } from "@/lib/market";
 import { Item } from "@/types/types";
 import CompanyCard from "./CompanyCard";
-import { DrawingBar, DrawingColumn, SelectedDrawing } from "./DrawingTools";
+import { DrawingBar, DrawingColumn, SelectedDrawing, TOOLS_WIDTH, toolsWidth } from "./DrawingTools";
 import { IndicatorPicker, IndicatorSettings } from "./IndicatorDialogs";
 import LayoutMenu, { NamedLayout } from "./LayoutMenu";
 import Legend from "./Legend";
@@ -23,6 +23,7 @@ import ResultsTable from "./ResultsTable";
 import ScriptEditor from "./ScriptEditor";
 import Sentence from "./Sentence";
 import Settings, { PageLayout } from "./Settings";
+import Splitter from "./Splitter";
 import SymbolSearch from "./SymbolSearch";
 import Toolbar, { RangeButtons } from "./Toolbar";
 import { ThemeContext } from "./theme-context";
@@ -42,7 +43,11 @@ interface Workspace {
 }
 type Layout = NamedLayout & { workspace: Workspace };
 
-interface Panels { page: PageLayout; market: boolean; sidebar: boolean; lens: string; bottom: boolean; bottomHeight: number; watchlist: string; layout: string | null }
+/** Parts of the page that were resized, in pixels */
+type Sizes = Partial<Record<"market" | "companies" | "card" | "bottom" | "strip" | "help" | "tools", number>>;
+const BOTTOM = 280;
+
+interface Panels { page: PageLayout; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null }
 
 const START: Workspace = {
   config: {
@@ -88,7 +93,7 @@ function useSaveSoon(key: string, value: unknown, ready: boolean, save: (key: st
 export default function Terminal() {
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", market: true, sidebar: true, lens: "day", bottom: false, bottomHeight: 280, watchlist: "all", layout: null });
+  const [panels, setPanels] = useState<Panels>({ page: "market", market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null });
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -123,7 +128,10 @@ export default function Terminal() {
   const { config, script } = work;
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("system");
-  useEffect(() => setThemeChoice((localStorage.getItem("theme") as ThemeName | null) ?? "system"), []);
+  useEffect(() => {
+    const saved = localStorage.getItem("theme");
+    if (isThemeName(saved)) setThemeChoice(saved);
+  }, []);
   useEffect(() => {
     if (!ready) return; // until then the script in the page's head has decided
     const dark = matchMedia("(prefers-color-scheme: dark)");
@@ -285,7 +293,7 @@ export default function Terminal() {
   }, [notice]);
 
   // ---- running scripts
-  const chartScript = useMemo(() => script ?? buildScript(config), [script, config]);
+  const chartScript = useMemo(() => script ?? buildScript(shownConfig(config)), [script, config]);
   const run = useRef(0);
 
   // The chart always shows the result of `chartScript`
@@ -296,7 +304,7 @@ export default function Terminal() {
     evaluate(chartScript)
       .then((response) => {
         if (id !== run.current) return;
-        setModel(script ? scriptModel(script, response) : configModel(config, response));
+        setModel(script ? scriptModel(script, response) : configModel(shownConfig(config), response));
         if (script) setResults(response.matching_items ?? []);
         setError(null);
       })
@@ -329,7 +337,11 @@ export default function Terminal() {
       setError(null);
       synced.current = text; // the toolbar may take over from here
       const parsed = parseScript(text, SLOTS);
-      if (parsed) setWork((w) => ({ ...w, config: parsed, script: null, hidden: [] }));
+      if (parsed) {
+        // the script of a comparison doesn't mention the indicators, which are only hidden
+        const keep = parsed.compare.length > 0 && parsed.indicators.length === 0;
+        setWork((w) => ({ ...w, config: keep ? { ...parsed, indicators: w.config.indicators } : parsed, script: null, hidden: [] }));
+      }
       else if (/\bCHART\b/.test(text)) setWork((w) => ({ ...w, script: text, hidden: [] }));
       else {
         const items = response.matching_items ?? [];
@@ -449,8 +461,15 @@ export default function Terminal() {
     setZoom(null);
   };
 
-  const resize = (height: number) =>
-    setPanels((p) => ({ ...p, bottomHeight: Math.round(Math.max(120, Math.min(window.innerHeight - 260, height))) }));
+  const { sizes } = panels;
+  const setSize = (part: keyof Sizes, size: number | undefined) => setPanels((p) => ({ ...p, sizes: { ...p.sizes, [part]: size } }));
+  const bottomSize = panels.bottom ? sizes.bottom ?? BOTTOM : 40;
+  // The closed panel is a single bar, which can be dragged open
+  const resizeBottom = (size: number) => {
+    if (!panels.bottom && size > 50) showPanel(bottomTab);
+    if (size < 90) setPanels((p) => ({ ...p, bottom: false }));
+    else setSize("bottom", Math.max(120, size));
+  };
 
   if (!ready) return <main className="flex h-dvh items-center justify-center text-muted">Loading…</main>;
 
@@ -489,7 +508,7 @@ export default function Terminal() {
       {isClassic ? (
         <Toolbar
           className={tab === "chart" ? "flex" : "hidden md:flex"}
-          symbol={config.symbol} isScript={!!script} timeframe={timeframe} style={work.style} range={work.range} zoomed={zoom !== null}
+          symbol={config.symbol} isScript={!!script} isComparison={!script && config.compare.length > 0} timeframe={timeframe} style={work.style} range={work.range} zoomed={zoom !== null}
           onSymbol={() => setPopup({ kind: "symbol", initial: "" })}
           onTimeframe={setTimeframe}
           onStyle={(style) => setWork((w) => ({ ...w, style }))}
@@ -508,7 +527,7 @@ export default function Terminal() {
       ) : <Market
         className={tab === "market" ? "flex" : "hidden md:flex"}
         instruments={instruments} lens={lens} values={values} loading={!lensReady} group={group} current={current}
-        open={panels.market || tab === "market"}
+        open={panels.market || tab === "market"} height={sizes.market}
         onOpen={(market) => setPanels((p) => ({ ...p, market }))}
         onLens={(id) => setPanels((p) => ({ ...p, lens: id }))}
         onPick={pickSymbol}
@@ -519,18 +538,27 @@ export default function Terminal() {
           </>
         )}
       />}
+      {!isClassic && (panels.market || tab === "market") && <Splitter label="Height of the market" direction="y" target="before" min={120} minOther={bottomSize + 260} quiet
+        className={tab === "market" ? "" : "max-md:hidden"} onResize={(size) => setSize("market", size)} onReset={() => setSize("market", undefined)} />}
 
       <div className="flex min-h-0 flex-1">
-        {isClassic && <DrawingColumn tool={tool} disabled={!item} count={itemDrawings.length} onTool={setTool} onClear={clearDrawings} />}
-        <aside aria-label="Companies" className={`min-h-0 w-full flex-col md:w-80 md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-last md:border-l md:border-line ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
+        {isClassic && <DrawingColumn tool={tool} disabled={!item} count={itemDrawings.length} width={sizes.tools} onTool={setTool} onClear={clearDrawings} />}
+        {isClassic && <Splitter label="Width of the drawing tools" direction="x" target="before" min={TOOLS_WIDTH} max={200} className="max-md:hidden"
+          onResize={(size) => setSize("tools", toolsWidth(size, sizes.tools))} onReset={() => setSize("tools", undefined)} />}
+        <aside aria-label="Companies" style={{ "--width": `${sizes.companies ?? 320}px` } as CSSProperties}
+          className={`min-h-0 w-full flex-col md:w-[var(--width)] md:max-w-[55vw] md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-2 ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
           <Watchlist
             instruments={instruments} lists={lists} matches={matches} active={panels.watchlist} current={current}
             lens={lens} values={values} stats={stats}
             onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
             onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
           />
-          {instrument && <div className="flex max-h-[48%] shrink-0 flex-col border-t border-line max-md:hidden">{card}</div>}
+          {instrument && <Splitter label="Height of the company details" direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
+            onResize={(size) => setSize("card", size)} onReset={() => setSize("card", undefined)} />}
+          {instrument && <div style={{ height: sizes.card }} className={`flex shrink-0 flex-col max-md:hidden ${sizes.card ? "max-h-[80%]" : "max-h-[48%]"}`}>{card}</div>}
         </aside>
+        {(!isClassic || panels.sidebar) && <Splitter label="Width of the companies" direction="x" target="before" reversed={isClassic} min={200} minOther={360} quiet={!isClassic}
+          className={`max-md:hidden ${isClassic ? "md:order-1" : ""}`} onResize={(size) => setSize("companies", size)} onReset={() => setSize("companies", undefined)} />}
 
         <div className={`min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic ? "" : "md:rounded-tl-3xl"} ${tab === "market" ? "hidden md:flex" : "flex"}`}>
           <section aria-label="Chart" className={`min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
@@ -561,7 +589,7 @@ export default function Terminal() {
                 <PriceChart
                   model={model}
                   theme={theme}
-                  style={work.style}
+                  style={model.percent ? "line" : work.style}
                   log={work.log}
                   hidden={hidden}
                   highlighted={highlighted}
@@ -574,6 +602,8 @@ export default function Terminal() {
                   onSelect={setSelected}
                   onToolDone={() => setTool("cursor")}
                   onZoom={(from, to) => setZoom({ from, to })}
+                  stripHeight={sizes.strip} onStripHeight={(h) => setSize("strip", h)}
+                  paneShares={panels.panes} onPaneShares={(panes) => setPanels((p) => ({ ...p, panes }))}
                   footer={isClassic ? (
                     <>
                       <div className="md:hidden">{drawingBar}</div>
@@ -604,16 +634,11 @@ export default function Terminal() {
           </section>
 
           {/* Script and results */}
-          <section aria-label="Script and results" style={{ "--height": `${panels.bottomHeight}px` } as CSSProperties}
-            className={`shrink-0 flex-col max-md:min-h-0 max-md:flex-1 ${tab === "chart" ? "hidden md:flex" : "flex"} ${panels.bottom ? "md:h-[var(--height)]" : ""}`}>
-            {panels.bottom && (
-              <div role="separator" aria-label="Resize panel" aria-orientation="horizontal" tabIndex={0}
-                className="hidden h-1.5 shrink-0 cursor-row-resize touch-none bg-line hover:bg-accent md:block"
-                onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") resize(panels.bottomHeight + (e.key === "ArrowUp" ? 20 : -20)); }}
-                onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-                onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) resize(window.innerHeight - e.clientY); }} />
-            )}
-            <div className="hidden h-10 shrink-0 items-center gap-1 border-t border-line px-3 md:flex">
+          <Splitter label="Height of the script and results" direction="y" target="after" min={40} minOther={200} className="max-md:hidden"
+            onResize={resizeBottom} onReset={() => setSize("bottom", undefined)} />
+          <section aria-label="Script and results" style={{ "--height": `${bottomSize}px` } as CSSProperties}
+            className={`shrink-0 flex-col max-md:min-h-0 max-md:flex-1 md:h-[var(--height)] md:max-h-[75%] ${tab === "chart" ? "hidden md:flex" : "flex"}`}>
+            <div className="hidden h-10 shrink-0 items-center gap-1 px-3 md:flex">
               {(["script", "results"] as const).map((t) => (
                 <button key={t} type="button" aria-pressed={panels.bottom && bottomTab === t} onClick={() => showPanel(t)}
                   className={`flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm ${panels.bottom && bottomTab === t ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
@@ -628,7 +653,7 @@ export default function Terminal() {
             </div>
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
               {bottomTab === "script"
-                ? <ScriptEditor value={editor} running={running} error={error} onChange={setEditor} onRun={runScript} />
+                ? <ScriptEditor value={editor} running={running} error={error} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
                 : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
             </div>
           </section>
@@ -647,7 +672,9 @@ export default function Terminal() {
 
       {popup?.kind === "symbol" && <SymbolSearch title="Change symbol" instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings layout={panels.page} theme={themeChoice} onTheme={chooseTheme} onClose={() => setPopup(null)}
+        <Settings layout={panels.page} theme={themeChoice} onTheme={chooseTheme}
+          onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
+          onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, page })); setDrawing(false); setTool("cursor"); }} />
       )}
       {popup?.kind === "about" && instrument && <Dialog title="Company" onClose={() => setPopup(null)}>{card}</Dialog>}
