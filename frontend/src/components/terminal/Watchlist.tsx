@@ -19,16 +19,16 @@ const BUILT_IN: { id: string; name: string; test: (i: Instrument) => boolean }[]
 
 export const COUNTRY_LISTS = ["si", "hr"];
 
-/** Id of the list that holds the companies found by the last script */
+/** Lists that the app fills in: what is owned, and the companies found by the last script */
+export const HOLDINGS = "holdings";
 export const MATCHES = "matches";
 
-export const listSymbols = (id: string, lists: WatchlistData[], instruments: Instrument[], matches: string[] | null): string[] => {
-  if (id === MATCHES && matches) return matches;
-  const own = lists.find((l) => l.id === id);
+export const listSymbols = (id: string, lists: WatchlistData[], instruments: Instrument[], automatic: WatchlistData[]): string[] => {
+  const own = [...automatic, ...lists].find((l) => l.id === id);
   return own?.symbols ?? instruments.filter((BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).test).map((i) => i.symbol);
 };
-export const listName = (id: string, lists: WatchlistData[], matches: string[] | null) =>
-  id === MATCHES && matches ? "Script matches" : (lists.find((l) => l.id === id) ?? BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).name;
+export const listName = (id: string, lists: WatchlistData[], automatic: WatchlistData[]) =>
+  ([...automatic, ...lists].find((l) => l.id === id) ?? BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).name;
 
 /** The past year in a few pixels */
 function Spark({ values }: { values: number[] }) {
@@ -47,11 +47,10 @@ type Order = "best" | "worst" | "name";
 const orderNames = (lens: Lens): Record<Order, string> =>
   lens.lowFirst ? { best: "Lowest first", worst: "Highest first", name: "A to Z" } : { best: "Highest first", worst: "Lowest first", name: "A to Z" };
 
-export default function Watchlist({ instruments, lists, matches, active, current, lens, values, stats, onActive, onLists, onPick, onAdd }: {
+export default function Watchlist({ instruments, lists, automatic, active, current, lens, values, stats, onActive, onLists, onPick, onAdd }: {
   instruments: Instrument[];
   lists: WatchlistData[];
-  /** Companies found by the last script */
-  matches: string[] | null;
+  automatic: WatchlistData[];
   active: string;
   current: string;
   lens: Lens;
@@ -70,13 +69,12 @@ export default function Watchlist({ instruments, lists, matches, active, current
   // with a single country, its list would be the same as all companies
   const builtIn = onlyCountry(instruments) ? BUILT_IN.filter((l) => !COUNTRY_LISTS.includes(l.id)) : BUILT_IN;
   const own = lists.find((l) => l.id === active);
-  const isMatches = active === MATCHES && matches !== null;
-  const name = listName(active, lists, matches);
+  const name = listName(active, lists, automatic);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const bySymbol = new Map(instruments.map((i) => [i.symbol, i]));
-    const found = listSymbols(active, lists, instruments, matches)
+    const found = listSymbols(active, lists, instruments, automatic)
       .flatMap((s) => bySymbol.get(s) ?? [])
       .filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
     if (order === "name") return found.sort((a, b) => a.name.localeCompare(b.name));
@@ -85,7 +83,7 @@ export default function Watchlist({ instruments, lists, matches, active, current
     const missing = highFirst ? -Infinity : Infinity;
     const value = (i: Instrument) => values.get(i.symbol) ?? missing;
     return found.sort((a, b) => (value(a) === value(b) ? 0 : highFirst ? value(b) - value(a) : value(a) - value(b)));
-  }, [instruments, active, lists, matches, order, query, values, lens]);
+  }, [instruments, active, lists, automatic, order, query, values, lens]);
 
   const saveName = () => {
     const name = naming?.name.trim();
@@ -105,7 +103,7 @@ export default function Watchlist({ instruments, lists, matches, active, current
         <Menu label="Choose a list" plain button={<span className="flex items-center gap-1 word border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
           {(close) => (
             <>
-              {matches && <MenuItem active={isMatches} onClick={() => { onActive(MATCHES); close(); }}>Script matches ({matches.length})</MenuItem>}
+              {automatic.map((l) => <MenuItem key={l.id} active={l.id === active} onClick={() => { onActive(l.id); setDeleting(false); close(); }}>{l.name} ({l.symbols.length})</MenuItem>)}
               {[...builtIn, ...lists].map((l, i) => (
                 <div key={l.id} className={i === builtIn.length ? "border-t border-line" : ""}>
                   <MenuItem active={l.name === name} onClick={() => { onActive(l.id); setDeleting(false); close(); }}>{l.name}</MenuItem>

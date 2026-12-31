@@ -30,13 +30,14 @@ export interface IndexRecord {
     turnover?: Num;
 }
 
-const HRK_PER_EUR = 7.5;
+export const HRK_PER_EUR = 7.5;
 
 // Prices before `firstDay` (first trading day after the split) are divided by `factor`.
-const SPLITS: Record<string, { firstDay: string; factor: number }> = {
+// `shares` is how many new shares an owner got for each old one.
+export const SPLITS: Record<string, { firstDay: string; factor: number; shares?: number }> = {
     SI0031110453: { firstDay: '2025-06-02', factor: 70.5 },
-    SI0031103805: { firstDay: '2022-08-16', factor: 10 },
-    SI0031102153: { firstDay: '2022-11-01', factor: 19.6 },
+    SI0031103805: { firstDay: '2022-08-16', factor: 10, shares: 10 },
+    SI0031102153: { firstDay: '2022-11-01', factor: 19.6, shares: 20 },
 };
 
 const STOCK_COLUMNS = [

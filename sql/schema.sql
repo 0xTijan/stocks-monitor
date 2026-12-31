@@ -98,3 +98,26 @@ CREATE TABLE IF NOT EXISTS logos (
     type TEXT,                   -- e.g. image/png
     checked_at BIGINT NOT NULL   -- time of the last download, unix ms
 );
+
+
+-- Table: portfolios
+CREATE TABLE IF NOT EXISTS portfolios (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    tracks_cash BOOLEAN NOT NULL DEFAULT TRUE  -- false: only the companies, money comes and goes with each trade
+);
+
+-- Table: portfolio_entries (everything typed in by hand; all results are calculated from it)
+CREATE TABLE IF NOT EXISTS portfolio_entries (
+    id SERIAL PRIMARY KEY,
+    portfolio_id INTEGER NOT NULL REFERENCES portfolios(id) ON DELETE CASCADE,
+    type TEXT NOT NULL CHECK (type IN ('buy', 'sell', 'dividend', 'split', 'deposit', 'withdrawal', 'interest', 'fee')),
+    date DATE NOT NULL,
+    stock_isin CHAR(12) REFERENCES stocks(isin),  -- buy, sell, dividend, split
+    shares NUMERIC(20, 6),   -- buy, sell; for a split the number of new shares for each old one
+    price NUMERIC(20, 6),    -- buy, sell: euros per share, as paid that day
+    amount NUMERIC(20, 2),   -- the other types: euros in total
+    fees NUMERIC(20, 2) NOT NULL DEFAULT 0,
+    note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS portfolio_entries_portfolio ON portfolio_entries (portfolio_id);

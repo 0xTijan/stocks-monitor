@@ -170,7 +170,7 @@ export function parseScript(script: string, paletteSize: number): ChartConfig | 
   }
 
   const symbol = items?.[0];
-  const keywords = ["stocks", "indexes", "all", "prev"];
+  const keywords = ["stocks", "indexes", "all", "prev", "portfolio"];
   const isSymbol = (s: string) => /^\w+$/.test(s) && !keywords.includes(s);
   if (!items || !symbol) return null;
   if (!isSymbol(symbol) && !/^\(?\s*\w+(\s*[/+]\s*\w+)+\s*\)?$/.test(symbol)) return null;
@@ -222,6 +222,14 @@ export const PRESETS: { group: string; items: Preset[] }[] = [
       { title: "Quiet Slovenian stocks", about: "Lowest volatility first, often before a move", code: () => "FILTER(items=[stocks], conditions=[country = si])\n  & SORT(property=BBWP(13, 252), dir=asc)", countries: ["si"] },
       { title: "Quiet stocks", about: "Lowest volatility first, often before a move", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & SORT(property=BBWP(13, 252), dir=asc)", countries: ["hr"] },
       { title: "Bull and bear", about: "Two groups by trend", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & GROUP(conditions=[MA(36) > MA(58)], name=\"Bull trend\")\n  & GROUP(conditions=[MA(36) <= MA(58)], name=\"Bear trend\")" },
+    ],
+  },
+  {
+    group: "Portfolio",
+    items: [
+      { title: "My companies", about: "Lowest RSI first", code: () => "FILTER(items=[portfolio], conditions=[price > 0])\n  & SORT(property=RSI(14), dir=asc)" },
+      { title: "Falling trend", about: "What you own with MA 36 below MA 58", code: () => "FILTER(items=[portfolio], conditions=[MA(36) < MA(58)])\n  & SORT(property=change, dir=asc)" },
+      { title: "My companies this year", about: "All on one chart, start = 100", code: () => `FILTER(items=[portfolio], conditions=[price > 0])\n  & CHART(from=${yearStart()}, rebase=100)` },
     ],
   },
   {

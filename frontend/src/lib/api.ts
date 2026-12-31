@@ -1,5 +1,6 @@
 import { Index, Stock } from "@/types/types";
 import { shortName, Stat } from "./market";
+import { NewEntry, Portfolio, PortfolioData } from "./portfolio";
 import { Country } from "./script";
 
 export interface Instrument {
@@ -103,3 +104,24 @@ export async function saveUserData(key: string, value: unknown) {
   });
   if (!res.ok) throw new Error(`The backend answered ${res.status}`);
 }
+
+export const loadPortfolios = () => getJson<PortfolioData>("/api/portfolios");
+/** Price at the end of a day, or of the last trading day before it */
+export const loadClose = (symbol: string, date: string) => getJson<{ date: string; close: number } | null>(`/api/portfolios/close/${encodeURIComponent(symbol)}/${date}`);
+
+async function send(method: string, path: string, body?: unknown) {
+  const res = await fetch(`/api/portfolios${path}`, {
+    method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => { throw new Error("Could not reach the backend. Is the app still running?"); });
+  if (!res.ok) {
+    const { error } = await res.json().catch(() => ({ error: null }));
+    throw new Error(error ?? "Could not save this. Is the app still running?");
+  }
+  return res.status === 204 ? null : res.json();
+}
+export const createPortfolio = (p: Omit<Portfolio, "id">): Promise<{ id: number }> => send("POST", "", p);
+export const updatePortfolio = ({ id, ...p }: Portfolio) => send("PUT", `/${id}`, p);
+export const deletePortfolio = (id: number) => send("DELETE", `/${id}`);
+export const createEntry = (e: NewEntry): Promise<{ id: number }> => send("POST", "/entries", e);
+export const updateEntry = (id: number, e: NewEntry) => send("PUT", `/entries/${id}`, e);
+export const deleteEntry = (id: number) => send("DELETE", `/entries/${id}`);

@@ -53,11 +53,13 @@ function ThemePreview({ theme }: { theme: ThemeName }) {
 
 const choice = "has-checked:border-accent has-checked:bg-selected has-focus-visible:outline-2 cursor-pointer rounded-xl border-2 border-line outline-accent hover:border-muted";
 
-export default function Settings({ layout, glass, theme, onLayout, onGlass, onTheme, onResetSizes, onClose }: {
+export default function Settings({ layout, glass, marks, theme, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   layout: PageLayout;
   glass: boolean;
+  marks: boolean;
   theme: ThemeChoice;
   onGlass: (on: boolean) => void;
+  onMarks: (on: boolean) => void;
   onLayout: (l: PageLayout) => void;
   onTheme: (t: ThemeChoice) => void;
   /** Missing when every part has its normal size */
@@ -82,6 +84,10 @@ export default function Settings({ layout, glass, theme, onLayout, onGlass, onTh
           <label className={`mt-3 flex items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 ${layout === "market" ? "cursor-pointer hover:border-muted" : "opacity-50"}`}>
             <span><span className="block font-semibold">Glass bubbles</span><span className="block text-xs text-muted">{layout === "market" ? "See-through, rounder and shinier. Works with every theme." : "Only for the Market layout"}</span></span>
             <input type="checkbox" role="switch" className="switch" checked={glass} disabled={layout !== "market"} onChange={(e) => onGlass(e.target.checked)} />
+          </label>
+          <label className="mt-3 flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 hover:border-muted">
+            <span><span className="block font-semibold">My trades on the chart</span><span className="block text-xs text-muted">Purchases, sales, dividends and your average price, from the portfolio</span></span>
+            <input type="checkbox" role="switch" className="switch" checked={marks} onChange={(e) => onMarks(e.target.checked)} />
           </label>
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-muted">Drag the lines between the parts of the page to resize them.</p>

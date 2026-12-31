@@ -7,7 +7,7 @@ import Splitter from "./Splitter";
 import { Icon, Menu, MenuItem, PrimaryButton } from "./ui";
 
 const help = (only: Country | null): [string, string][] => [
-  [`FILTER(items=[stocks], conditions=[RSI(14) < 30 AND ${only ? "price > 10" : "country = si"}])`, `Find items. Use stocks, indexes, all, or symbols. Conditions can use price, change, market_cap${only ? "" : ", country (si, hr)"} and any indicator.`],
+  [`FILTER(items=[stocks], conditions=[RSI(14) < 30 AND ${only ? "price > 10" : "country = si"}])`, `Find items. Use stocks, indexes, all, portfolio (what you own), or symbols. Conditions can use price, change, market_cap${only ? "" : ", country (si, hr)"} and any indicator.`],
   ["SORT(property=market_cap, dir=desc, limit=10)", "Order the results by a value, an indicator, or a ratio such as MA(36) / MA(58)."],
   ["GROUP(conditions=[MA(36) > MA(58)], name=\"Bull trend\")", "Give matching results a name. Chart one group with CHART(items=[\"Bull trend\"])."],
   [`CHART(items=[${only === "hr" ? "KOEI" : "KRKG"}, RSI(14)], timeframe=1w)`, "Draw a chart. Optional: from=2024-01-01, to=today, rebase=100. Without items it draws the results so far."],

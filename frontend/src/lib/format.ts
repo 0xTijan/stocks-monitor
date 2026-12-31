@@ -13,3 +13,13 @@ export const formatDate = (iso: string) =>
 
 export const changeColor = (v: number | null | undefined) =>
   !v ? "text-muted" : v > 0 ? "text-up" : "text-down";
+
+/** Euros; `sign` writes a plus for gains */
+export const formatMoney = (v: number, sign = false) => {
+  const text = two.format(Math.abs(v));
+  const zero = text === "0.00";
+  return `${zero ? "" : v < 0 ? "−" : sign ? "+" : ""}€${text}`;
+};
+const upToSix = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 });
+export const formatShares = (v: number) => upToSix.format(v);
+export const sentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCase();

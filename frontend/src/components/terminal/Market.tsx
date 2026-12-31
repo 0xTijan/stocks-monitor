@@ -42,13 +42,15 @@ function place(values: [string, number][], toX: (v: number) => number, width: nu
 const quantile = (sorted: number[], q: number) => sorted[Math.round((sorted.length - 1) * q)] ?? 0;
 
 /** Every company of both exchanges on one line, in the order of a lens */
-export default function Market({ instruments, lens, values, loading, group, current, open, height, onOpen, onLens, onPick, actions, className }: {
+export default function Market({ instruments, lens, values, loading, group, owned, current, open, height, onOpen, onLens, onPick, actions, className }: {
   instruments: Instrument[];
   lens: Lens;
   values: Map<string, number>;
   loading: boolean;
   /** Companies to keep in full color, with the name of their list */
   group: { name: string; symbols: Set<string> } | null;
+  /** Companies in the portfolio get a small mark */
+  owned: Set<string>;
   current: string;
   open: boolean;
   /** When changed by hand */
@@ -168,6 +170,7 @@ export default function Market({ instruments, lens, values, loading, group, curr
                 className={`bubble absolute left-0 top-0 rounded-full transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none
                   ${faded ? "opacity-15 hover:opacity-100" : ""} ${d.symbol === current ? "z-10 outline-3 outline-offset-1 outline-accent" : ""} hover:z-10`}>
                 <Logo symbol={d.symbol} size={size} />
+                {owned.has(d.symbol) && <span aria-hidden className="absolute -right-0.5 -top-0.5 z-10 size-2.5 rounded-full bg-accent ring-2 ring-page" />}
               </button>
             );
           })}

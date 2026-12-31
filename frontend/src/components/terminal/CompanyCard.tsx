@@ -2,23 +2,34 @@
 
 import { useState } from "react";
 import { Instrument } from "@/lib/api";
-import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
+import { changeColor, formatCompact, formatMoney, formatPercent, formatPrice, formatShares, sentenceCase } from "@/lib/format";
 import { Period, Stat } from "@/lib/market";
+import { Holding, holdingValue } from "@/lib/portfolio";
 import Logo from "./Logo";
+import { Button } from "./ui";
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: "week", label: "1W" }, { id: "month", label: "1M" }, { id: "quarter", label: "3M" },
   { id: "half", label: "6M" }, { id: "ytd", label: "YTD" }, { id: "year", label: "1Y" },
 ];
 
-export default function CompanyCard({ instrument, stat }: { instrument: Instrument; stat: Stat | undefined }) {
+export default function CompanyCard({ instrument, stat, holding, hideMoney, onPortfolio, onAddTrade }: {
+  instrument: Instrument;
+  stat: Stat | undefined;
+  /** When it is in the portfolio */
+  holding: Holding | undefined;
+  hideMoney: boolean;
+  onPortfolio: () => void;
+  onAddTrade: () => void;
+}) {
   const [more, setMore] = useState(false);
   const facts = [
     ["Market cap", instrument.marketCap && `€${formatCompact(instrument.marketCap)}`],
-    ["Sector", instrument.sector && instrument.sector.charAt(0) + instrument.sector.slice(1).toLowerCase()],
+    ["Sector", instrument.sector && sentenceCase(instrument.sector)],
     ["Country", instrument.country],
     ["ISIN", instrument.isin],
   ].filter(([, v]) => v);
+  const gain = holding ? holdingValue(holding) - holding.cost : 0;
 
   return (
     <section aria-label={instrument.name} className="overflow-y-auto px-4 py-3 text-sm">
@@ -44,6 +55,13 @@ export default function CompanyCard({ instrument, stat }: { instrument: Instrume
           );
         })}
       </dl>
+
+      {holding ? (
+        <button type="button" onClick={onPortfolio} title="Open the portfolio" className="tile mt-1 flex w-full items-center justify-between gap-3 rounded bg-raised px-2 py-1.5 text-left tabular-nums hover:bg-selected">
+          <span><span className="block text-xs text-muted">You own {formatShares(holding.shares)}</span>{hideMoney ? "€ •••" : formatMoney(holdingValue(holding))}</span>
+          <span className="text-right"><span className="block text-xs text-muted">Bought at {formatPrice(holding.cost / holding.shares)}</span><span className={changeColor(gain)}>{holding.cost > 0 ? formatPercent((gain / holding.cost) * 100) : "–"}</span></span>
+        </button>
+      ) : instrument.kind === "stock" && <Button className="mt-2 border border-line" onClick={onAddTrade}>Add to portfolio</Button>}
 
       <dl className="mt-3 space-y-1">
         {facts.map(([label, value]) => (

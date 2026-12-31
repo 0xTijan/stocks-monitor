@@ -31,6 +31,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Market:** every company on one line, placed by the day's change, a year, RSI, or your own formula such as `EMA(20) / EMA(100)`.
 - **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the company.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
+- **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk and a comparison with an index.
 - **Lists and layouts:** your own lists of companies, and saved chart setups.
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The chart and the script stay in step.
 - **Settings:** two page layouts (Market and Classic), eight color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.

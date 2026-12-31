@@ -39,6 +39,21 @@ In the Market layout, every underlined word of the sentence opens a menu. In the
 - For a ratio, search for two symbols with a slash: `KRKG / SBITOP`.
 - **Draw** has lines, rectangles, Fibonacci levels, text and a measuring tool. Drawings are saved per symbol.
 
+## Portfolio
+Open it with the **Portfolio** button. Type in what you bought, sold and received, and the app follows the value with the saved prices.
+
+- **Several portfolios:** make one for each broker or family member. "All portfolios" adds them together.
+- **Cash:** with **Track cash** on, enter deposits and withdrawals too. The app tells you when a deposit seems to be missing. With it off, only the companies count.
+- **Average price:** every purchase and its fees go into one average. The profit of a sale is measured against it.
+- **Return:** the percentage leaves out the effect of money you add or take out, so you can compare it with an index. The yearly return on your money does count when and how much you put in.
+- **Before 2023** you can type Croatian prices in kuna. They become euros at the official rate, 7.5345.
+- **Share splits:** the app finds most of them and corrects your number of shares, shown in the history. Add the others yourself with **Share split**, such as when ten shares become one.
+- **On the charts:** purchases, sales, dividends and your average price are marked. Turn this off in **Settings**. Companies you own have a dot on the market line, and their own list, "My holdings".
+- **In scripts:** `portfolio` means the companies you own, as in `FILTER(items=[portfolio], conditions=[RSI(14) > 70])`.
+- The eye next to the total hides all amounts. **Export** saves all entries as a file for Excel.
+
+The portfolio always counts everything you own, also when `SHOW_ONLY` hides one country from the rest of the app.
+
 ## Lists and saved charts
 - Create your own lists from the menu above the companies.
 - **Layouts** saves the current chart: symbol, candles, indicators and visible dates.

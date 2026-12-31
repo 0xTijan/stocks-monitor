@@ -229,6 +229,7 @@ Operators:
 | Keyword | Meaning |
 |---------|---------|
 | `stocks`, `indexes`, `all` | Every stock, every index, or both |
+| `portfolio` | The companies you own now, from the Portfolio page. Only inside `items=[...]` |
 | `today` | Current date |
 | `asc`, `desc` | Sort direction |
 | `price`, `change` | Last price, change since the previous close in % |

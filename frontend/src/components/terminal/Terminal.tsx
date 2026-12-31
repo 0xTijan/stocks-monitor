@@ -13,6 +13,10 @@ import { isThemeName, SLOTS, ThemeChoice, ThemeName, THEMES } from "@/lib/theme"
 import { findLens, lensScript, lensValues, Stat } from "@/lib/market";
 import { Item } from "@/types/types";
 import CompanyCard from "./CompanyCard";
+import PortfolioPage, { PortfolioView, START_VIEW } from "@/components/portfolio/PortfolioPage";
+import { EntryStart } from "@/components/portfolio/EntryDialog";
+import { Mark, usePortfolios } from "@/components/portfolio/usePortfolios";
+import { expandPortfolio } from "@/lib/portfolio";
 import { DrawingBar, DrawingColumn, SelectedDrawing, TOOLS_WIDTH, toolsWidth } from "./DrawingTools";
 import { IndicatorPicker, IndicatorSettings } from "./IndicatorDialogs";
 import LayoutMenu, { NamedLayout } from "./LayoutMenu";
@@ -29,7 +33,7 @@ import Toolbar, { RangeButtons } from "./Toolbar";
 import { ThemeContext } from "./theme-context";
 import Credit from "./Credit";
 import { Button, Dialog, Icon, IconButton, IconName } from "./ui";
-import Watchlist, { listName, listSymbols, MATCHES, COUNTRY_LISTS, WatchlistData } from "./Watchlist";
+import Watchlist, { HOLDINGS, listName, listSymbols, MATCHES, COUNTRY_LISTS, WatchlistData } from "./Watchlist";
 
 /** Everything a layout remembers */
 interface Workspace {
@@ -47,7 +51,7 @@ type Layout = NamedLayout & { workspace: Workspace };
 type Sizes = Partial<Record<"market" | "companies" | "card" | "bottom" | "strip" | "help" | "tools", number>>;
 const BOTTOM = 280;
 
-interface Panels { page: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null }
+interface Panels { page: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
 
 const START: Workspace = {
   config: {
@@ -68,6 +72,7 @@ const START: Workspace = {
 };
 
 type Tab = "market" | "chart" | "script" | "results";
+const NO_MARKS: Mark[] = [];
 const TABS: { tab: Tab; label: string; icon: IconName }[] = [
   { tab: "market", label: "Market", icon: "market" },
   { tab: "chart", label: "Chart", icon: "chart" },
@@ -97,7 +102,7 @@ function useSaveSoon(key: string, value: unknown, ready: boolean, save: (key: st
 export default function Terminal() {
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", glass: false, market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null });
+  const [panels, setPanels] = useState<Panels>({ page: "market", glass: false, market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -130,6 +135,26 @@ export default function Terminal() {
   const [updating, setUpdating] = useState(false);
 
   const { config, script } = work;
+
+  // The portfolio is a page of its own, with an address, so that Back and bookmarks work
+  const [page, setPage] = useState<"charts" | "portfolio">("charts");
+  useEffect(() => {
+    const read = () => {
+      setPage(window.location.hash === "#portfolio" ? "portfolio" : "charts");
+      setZoom(null); // the chart starts over
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  const showPortfolio = () => { window.location.hash = "portfolio"; };
+  const showCharts = () => {
+    if (window.location.hash !== "") window.history.pushState(null, "", "/");
+    setPage("charts");
+  };
+  const portfolio = usePortfolios(refresh);
+  const { holdings, marksOf } = portfolio;
+  const [entry, setEntry] = useState<Omit<EntryStart, "portfolio"> | null>(null);
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("system");
   useEffect(() => {
@@ -214,7 +239,7 @@ export default function Terminal() {
         next = parsed ? { ...next, script: null, config: parsed } : { ...next, script: /\bCHART\b/.test(linkedScript) ? linkedScript : null };
         if (!parsed) setEditor(linkedScript);
       }
-      if (window.location.search) window.history.replaceState(null, "", "/");
+      if (window.location.search) window.history.replaceState(null, "", `/${window.location.hash}`);
       setWork(next);
       setReady(true);
       // With the backend unreachable nothing was loaded, so nothing may be overwritten either
@@ -282,12 +307,17 @@ export default function Terminal() {
   // Companies found by the last screen; they stay in color on the market line
   const [matches, setMatches] = useState<string[] | null>(null);
   const only = useMemo(() => onlyCountry(instruments), [instruments]);
+  const automatic = useMemo((): WatchlistData[] => [
+    ...(holdings.length > 0 ? [{ id: HOLDINGS, name: "My holdings", symbols: holdings.map((h) => h.symbol) }] : []),
+    ...(matches ? [{ id: MATCHES, name: "Script matches", symbols: matches }] : []),
+  ], [holdings, matches]);
+  const owned = useMemo(() => new Set(holdings.map((h) => h.symbol)), [holdings]);
   const activeList = only && COUNTRY_LISTS.includes(panels.watchlist) ? "all" : panels.watchlist;
   const group = useMemo(() => {
     const id = activeList;
-    if (id === "all" || id === "indexes" || (id === MATCHES && !matches)) return null;
-    return { name: listName(id, lists, matches), symbols: new Set(listSymbols(id, lists, instruments, matches)) };
-  }, [activeList, lists, instruments, matches]);
+    if (id === "all" || id === "indexes" || ((id === MATCHES || id === HOLDINGS) && !automatic.some((l) => l.id === id))) return null;
+    return { name: listName(id, lists, automatic), symbols: new Set(listSymbols(id, lists, instruments, automatic)) };
+  }, [activeList, lists, instruments, automatic]);
 
   const canSave = useRef(false);
   const save = useCallback((key: string, value: unknown) => {
@@ -308,13 +338,18 @@ export default function Terminal() {
   // ---- running scripts
   const chartScript = useMemo(() => script ?? buildScript(shownConfig(config)), [script, config]);
   const run = useRef(0);
+  // `portfolio` in a script means the companies that are owned, as far as they are on the website
+  const ownedList = holdings.map((h) => h.symbol).filter((s) => instruments.some((i) => i.symbol === s)).sort().join(",");
+  const expand = useCallback((text: string) => expandPortfolio(text, ownedList ? ownedList.split(",") : []), [ownedList]);
+  const usesPortfolio = /\bportfolio\b/.test(chartScript);
+  const waiting = usesPortfolio && !portfolio.data && !portfolio.error;
 
   // The chart always shows the result of `chartScript`
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || waiting) return;
     const id = ++run.current;
     setRunning(true);
-    evaluate(chartScript)
+    Promise.resolve().then(() => evaluate(expand(chartScript)))
       .then((response) => {
         if (id !== run.current) return;
         setModel(script ? scriptModel(script, response) : configModel(shownConfig(config), response));
@@ -325,7 +360,7 @@ export default function Terminal() {
       .finally(() => id === run.current && setRunning(false));
     // colors change without a new script
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, chartScript, config, refresh]);
+  }, [ready, waiting, chartScript, config, refresh, usesPortfolio ? expand : null]);
 
   // Keep the editor in step with the toolbar, unless it holds something else
   const synced = useRef("");
@@ -345,7 +380,7 @@ export default function Terminal() {
     const id = ++run.current;
     setRunning(true);
     try {
-      const response = await evaluate(text);
+      const response = await evaluate(expand(text));
       if (id !== run.current) return;
       setError(null);
       synced.current = text; // the toolbar may take over from here
@@ -380,6 +415,7 @@ export default function Terminal() {
     setSelected(null);
     setPopup(null);
     setTab("chart");
+    showCharts();
   };
 
   const addIndicator = (key: string) =>
@@ -430,9 +466,9 @@ export default function Terminal() {
     const before = itemDrawings;
     changeDrawings([]);
     setSelected(null);
-    setUndo(() => () => changeDrawings(before));
+    setUndo({ text: "Drawings removed", run: () => changeDrawings(before) });
   };
-  const [undo, setUndo] = useState<(() => void) | null>(null);
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
   useEffect(() => {
     if (!undo) return;
     const timer = setTimeout(() => setUndo(null), 8000);
@@ -444,8 +480,8 @@ export default function Terminal() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (popup || e.ctrlKey || e.metaKey || e.altKey || target.closest("input, textarea, dialog, [role=menu]")) return;
-      const timeframe = TIMEFRAMES[Number(e.key) - 1];
+      if (popup || document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || target.closest("input, textarea, dialog, [role=menu]")) return;
+      const timeframe = page === "charts" && TIMEFRAMES[Number(e.key) - 1];
       if (timeframe) setTimeframeRef.current(timeframe.value);
       else if (e.key === "Escape") { setTool("cursor"); setSelected(null); }
       else if ((e.key === "Delete" || e.key === "Backspace") && chosen) deleteSelected();
@@ -453,7 +489,7 @@ export default function Terminal() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [popup, chosen, deleteSelected]);
+  }, [popup, chosen, deleteSelected, page]);
 
   // ---- layouts
   const openLayout = (id: string) => {
@@ -466,7 +502,12 @@ export default function Terminal() {
 
   const instrument = instruments.find((i) => i.symbol === config.symbol && !script);
   const current = script ? "" : config.symbol;
-  const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stat={stats.get(instrument.symbol)} />;
+  const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stat={stats.get(instrument.symbol)}
+    holding={holdings.find((h) => h.symbol === instrument.symbol)} hideMoney={panels.portfolio.hideMoney}
+    onPortfolio={() => { setPopup(null); showPortfolio(); }}
+    onAddTrade={() => { setPopup(null); showPortfolio(); setEntry({ type: "buy", symbol: instrument.symbol }); }} />;
+  const single = panels.marks && model?.item && !model.percent ? model.item : null;
+  const average = holdings.find((h) => h.symbol === single);
   const nameOf = (symbol: string) => instruments.find((i) => i.symbol === symbol)?.name ?? symbol;
   const setRange = (range: Range) => {
     setWork((w) => ({ ...w, range }));
@@ -484,6 +525,8 @@ export default function Terminal() {
     else setSize("bottom", Math.max(120, size));
   };
 
+  const marks = useMemo(() => (single ? marksOf(single) : NO_MARKS), [single, marksOf]);
+
   if (!ready) return <main className="flex h-dvh items-center justify-center text-muted">Loading…</main>;
 
   const layoutMenu = (
@@ -500,12 +543,17 @@ export default function Terminal() {
       onDelete={(id) => { changeLayouts(layouts.filter((l) => l.id !== id)); setPanels((p) => ({ ...p, layout: null })); }}
     />
   );
-  const commonActions = (
-    <>
+  const settingsButton = <IconButton icon="gear" label="Settings" className={isClassic && page === "charts" ? "max-md:order-first" : ""} onClick={() => setPopup({ kind: "preferences" })} />;
+  const refreshButton = (
       <span className={updating ? "animate-pulse" : ""}>
         <IconButton icon="refresh" label={updating ? "Downloading prices" : "Check for new prices"} disabled={updating} onClick={() => updatePrices(true)} />
       </span>
-      <IconButton icon="gear" label="Settings" className={isClassic ? "max-md:order-first" : ""} onClick={() => setPopup({ kind: "preferences" })} />
+  );
+  const commonActions = (
+    <>
+      <Button className="max-md:hidden" title="Your portfolio" onClick={showPortfolio}><Icon name="portfolio" /><span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>Portfolio</span></Button>
+      {refreshButton}
+      {settingsButton}
     </>
   );
   const drawingBar = (
@@ -518,6 +566,15 @@ export default function Terminal() {
     <Logos.Provider value={logos}>
     <ThemeContext.Provider value={theme}>
     <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""}`}>
+      {page === "portfolio" ? (
+        <PortfolioPage
+          data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} theme={theme}
+          view={{ ...START_VIEW, ...panels.portfolio }} onView={(change) => setPanels((p) => ({ ...p, portfolio: { ...START_VIEW, ...p.portfolio, ...change } }))}
+          actions={<>{refreshButton}{settingsButton}</>}
+          entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onCharts={showCharts}
+          onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
+        />
+      ) : <>
       {isClassic ? (
         <Toolbar
           className={tab === "chart" ? "flex" : "hidden md:flex"}
@@ -539,7 +596,7 @@ export default function Terminal() {
         />
       ) : <Market
         className={tab === "market" ? "flex" : "hidden md:flex"}
-        instruments={instruments} lens={lens} values={values} loading={!lensReady} group={group} current={current}
+        instruments={instruments} lens={lens} values={values} loading={!lensReady} group={group} owned={owned} current={current}
         open={panels.market || tab === "market"} height={sizes.market}
         onOpen={(market) => setPanels((p) => ({ ...p, market }))}
         onLens={(id) => setPanels((p) => ({ ...p, lens: id }))}
@@ -561,7 +618,7 @@ export default function Terminal() {
         <aside aria-label="Companies" style={{ "--width": `${sizes.companies ?? 320}px` } as CSSProperties}
           className={`min-h-0 w-full flex-col md:w-[var(--width)] md:max-w-[55vw] md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-2 ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
           <Watchlist
-            instruments={instruments} lists={lists} matches={matches} active={activeList} current={current}
+            instruments={instruments} lists={lists} automatic={automatic} active={activeList} current={current}
             lens={lens} values={values} stats={stats}
             onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
             onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
@@ -610,6 +667,7 @@ export default function Terminal() {
                   range={{ value: work.range, nonce: rangeNonce }}
                   tool={item ? tool : "cursor"}
                   drawingColor={drawingColor}
+                  marks={marks} average={average ? average.cost / average.shares : null}
                   drawings={itemDrawings}
                   selected={selected}
                   onDrawings={changeDrawings}
@@ -674,19 +732,25 @@ export default function Terminal() {
         </div>
       </div>
 
+      </>}
+
       {/* Phone navigation */}
       <nav className="surface flex h-14 shrink-0 border-t border-line bg-page md:hidden">
         {TABS.map((t) => (
-          <button key={t.tab} type="button" aria-current={tab === t.tab ? "page" : undefined} onClick={() => setTab(t.tab)}
-            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${tab === t.tab ? "font-semibold text-accent" : "text-muted"}`}>
+          <button key={t.tab} type="button" aria-current={page === "charts" && tab === t.tab ? "page" : undefined} onClick={() => { showCharts(); setTab(t.tab); }}
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "charts" && tab === t.tab ? "font-semibold text-accent" : "text-muted"}`}>
             <Icon name={t.icon} />{t.label}
           </button>
         ))}
+        <button type="button" aria-current={page === "portfolio" ? "page" : undefined} onClick={showPortfolio}
+          className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "portfolio" ? "font-semibold text-accent" : "text-muted"}`}>
+          <Icon name="portfolio" />Portfolio
+        </button>
       </nav>
 
       {popup?.kind === "symbol" && <SymbolSearch title="Change symbol" instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} theme={themeChoice} onTheme={chooseTheme}
+        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, page })); setDrawing(false); setTool("cursor"); }} />
@@ -709,8 +773,8 @@ export default function Terminal() {
       )}
       {(notice || undo) && (
         <div role="status" className="fixed bottom-16 left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-page shadow-xl md:bottom-12">
-          {undo ? "Drawings removed" : notice}
-          {undo && <button type="button" className="font-semibold underline" onClick={() => { undo(); setUndo(null); }}>Undo</button>}
+          {undo ? undo.text : notice}
+          {undo && <button type="button" className="font-semibold underline" onClick={() => { undo.run(); setUndo(null); }}>Undo</button>}
         </div>
       )}
     </main>

@@ -2,7 +2,7 @@
 
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
-  AreaSeries, BarSeries, CandlestickSeries, createChart, CrosshairMode, HistogramSeries, IChartApi, ISeriesApi,
+  AreaSeries, BarSeries, CandlestickSeries, createChart, createSeriesMarkers, CrosshairMode, HistogramSeries, IChartApi, ISeriesApi,
   LineSeries, LineStyle, Logical, MouseEventParams, PriceScaleMode, SeriesType, Time,
 } from "lightweight-charts";
 import { Candle, ChartModel, ModelLine } from "@/lib/chartModel";
@@ -11,6 +11,7 @@ import { formatPrice } from "@/lib/format";
 import { newId } from "@/lib/script";
 import { isDashed, REST, slotColor, Theme } from "@/lib/theme";
 import { DrawingLayer } from "./DrawingLayer";
+import { Mark } from "@/components/portfolio/usePortfolios";
 import Splitter from "@/components/terminal/Splitter";
 import Overview from "./Overview";
 
@@ -37,6 +38,9 @@ interface Props {
   range: { value: Range; nonce: number };
   tool: Tool;
   drawingColor: string;
+  /** Trades from the portfolio, and the average price of the shares that are owned */
+  marks: Mark[];
+  average: number | null;
   drawings: Drawing[];
   selected: string | null;
   onDrawings: (drawings: Drawing[]) => void;
@@ -117,7 +121,7 @@ function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: Chart
 }
 
 export default function PriceChart(props: Props) {
-  const { model, theme, glass, style, log, hidden, highlighted, range, tool, drawings, selected, legend } = props;
+  const { model, theme, glass, style, log, hidden, highlighted, range, tool, drawings, selected, legend, marks, average } = props;
   const background = glass ? "rgba(0, 0, 0, 0)" : theme.panel;
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -308,6 +312,36 @@ export default function PriceChart(props: Props) {
     applyShares();
     requestAnimationFrame(measurePanes);
   }, [props.paneShares, applyShares, measurePanes]);
+
+  useEffect(() => {
+    const main = [...seriesRef.current.values()].find((s) => s.line.kind === "price");
+    if (!main || (marks.length === 0 && average === null)) return;
+    const candles = main.line.candles;
+    // everything of one kind that falls into the same candle becomes one mark
+    const grouped = new Map<string, { time: string; kind: Mark["kind"]; texts: string[] }>();
+    for (const m of marks) {
+      const time = candles.findLast((c) => c.time <= m.date)?.time;
+      if (!time) continue;
+      const key = `${time} ${m.kind}`;
+      const group = grouped.get(key) ?? { time, kind: m.kind, texts: [] };
+      group.texts.push(m.text);
+      grouped.set(key, group);
+    }
+    const plugin = createSeriesMarkers(main.series, [...grouped.values()].sort((a, b) => a.time.localeCompare(b.time)).map(({ time, kind, texts }) => ({
+      time, position: kind === "sell" ? "aboveBar" as const : "belowBar" as const,
+      shape: kind === "buy" ? "arrowUp" as const : kind === "sell" ? "arrowDown" as const : "circle" as const,
+      color: kind === "dividend" ? theme.muted : theme.ink,
+      text: kind === "dividend" ? "Dividend" : texts.length > 3 ? `${texts.length} ${kind === "buy" ? "purchases" : "sales"}` : texts.join("  "),
+    })));
+    const line = average === null ? null : main.series.createPriceLine({
+      price: average, color: theme.ink, lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, axisLabelColor: theme.ink, axisLabelTextColor: theme.panel, title: "Your average",
+    });
+    return () => {
+      if (!chartRef.current) return; // the whole chart is gone
+      plugin.detach();
+      if (line) main.series.removePriceLine(line);
+    };
+  }, [marks, average, model, hidden, style, theme, background]);
 
   // Zoom to the chosen range for a new chart, or when a range is clicked
   useEffect(() => {
