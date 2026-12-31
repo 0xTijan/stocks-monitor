@@ -207,7 +207,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
         await reloadInstruments();
         setRefresh((n) => n + 1);
       }
-      if (failed.length > 0) setNotice(t("No new prices for {n} symbols. Check your internet connection.", { n: failed.length }));
+      if (failed.length > 0 && failed.length <= 3) setNotice(t("No new prices for {names}. The reason is in the window where the app runs.", { names: failed.join(", ") }));
+      else if (failed.length > 0) setNotice(t("No new prices for {n} symbols. Check your internet connection.", { n: failed.length }));
       else if (announce) setNotice(updated > 0 ? t("Prices are up to date") : t("You already have the latest prices"));
     } catch {
       if (announce) setNotice(t("Could not check for new prices. Is the backend running?"));

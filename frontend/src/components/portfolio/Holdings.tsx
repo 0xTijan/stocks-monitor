@@ -81,7 +81,7 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
               </th>
               <td className="px-2 max-lg:hidden">{formatShares(r.shares)}</td>
               <td className="px-2 max-lg:hidden">{formatPrice(r.average)}</td>
-              <td className="px-2 max-md:hidden">{formatPrice(r.price)}</td>
+              <td className="px-2 max-md:hidden">{r.price > 0 ? formatPrice(r.price) : "–"}{r.h.estimated && r.price > 0 && <span className="block text-xs text-muted">{t("your last trade")}</span>}</td>
               <td className="px-2 font-medium">{money(r.value)}</td>
               <td className="px-2 max-xl:hidden">{withPercent(formatOne(r.weight))}</td>
               <td className="px-2 max-md:hidden"><Gain euros={r.day} percent={r.dayPercent} money={money} /></td>
@@ -91,9 +91,10 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
             {open === r.h.symbol && (
               <tr className="border-b border-line/60 bg-ink/5 text-left">
                 <td colSpan={COLUMNS.length} className="px-2 pb-3 pt-2">
+                  {r.h.estimated && <p className="mb-2 text-xs text-muted">{t("The exchange has not sent prices for this company yet, so the price of your last trade is used.")}</p>}
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
                     {detail(t("Average price, with fees"), formatPrice(r.average))}
-                    {detail(t("Price"), formatPrice(r.price))}
+                    {detail(t("Price"), r.price > 0 ? formatPrice(r.price) : "–")}
                     {detail(t("Paid for these shares"), money(r.h.cost))}
                     {detail(t("Share of total"), withPercent(formatOne(r.weight)))}
                     {detail(t("Day"), <span className={changeColor(r.day)}>{money(r.day, true)}</span>)}

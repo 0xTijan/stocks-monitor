@@ -42,6 +42,8 @@ export interface Holding {
   /** What the shares that are still owned cost, with fees */
   cost: number;
   price: number;
+  /** The price comes from a trade of the user, because none are saved for this company */
+  estimated: boolean;
   /** Profit of sold shares, against the average price */
   realized: number;
   dividends: number;
@@ -139,7 +141,7 @@ export function track(data: PortfolioData, ids: number[]): Track | null {
 
   const result: Track = {
     dates, last: last < 0 ? dates.length - 1 : last, values: zeros(), flows: zeros(), inflows: zeros(), fresh: zeros(), gifts: zeros(),
-    holdings: symbols.map((symbol) => ({ symbol, shares: 0, cost: 0, price: 0, realized: 0, dividends: 0, values: zeros(), flows: zeros() })),
+    holdings: symbols.map((symbol) => ({ symbol, shares: 0, cost: 0, price: 0, estimated: closes.get(symbol)!.size === 0, realized: 0, dividends: 0, values: zeros(), flows: zeros() })),
     cash: 0, tracksCash: chosen.some((p) => p.cash), interest: 0, fees: 0, issues: [],
   };
   const holdings = new Map(result.holdings.map((h) => [h.symbol, h]));
@@ -186,12 +188,14 @@ export function track(data: PortfolioData, ids: number[]): Track | null {
         const p = positions.get(e.symbol) ?? { shares: 0, cost: 0, price: before(e.symbol, date) };
         positions.set(e.symbol, p);
         h.flows[i] -= effect;
+        // without saved prices, the last trade is the best guess; free shares take the price of the next one
+        if (h.estimated && e.price) p.price = e.price;
         if (e.type === "split") split(e.symbol, e.shares!);
         if (e.type === "dividend") h.dividends += effect;
         if (e.type === "buy") {
           p.shares += e.shares!;
           p.cost -= effect;
-          p.price ??= e.price!;
+          p.price ??= e.price || (entries.slice(next).find((x) => x.symbol === e.symbol && x.price)?.price ?? 0);
           bought.push(e);
         }
         if (e.type === "sell") {

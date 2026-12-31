@@ -16,6 +16,8 @@ interface Instrument {
     synced_through: string | null;
     newest: string | null;
     checked_at: number | null;
+    /** First trading day on the exchange */
+    listed: string | null;
 }
 
 export interface SyncResult {
@@ -83,14 +85,16 @@ const isNothing = (err: unknown) => axios.isAxiosError(err) && err.response?.sta
 
 /**
  * Everything since FIRST_DATE for a stock or index without any saved prices. Asked year by year, because the
- * exchanges can refuse a long range. Returned together, so a broken download is started again from the beginning.
+ * exchanges can refuse a long range, and not for the time before the listing, which they can refuse too. Returned together, so a broken download is started again from the beginning.
  */
 const fetchEverything = async (item: Instrument, till: string) => {
     const all: (StockRecord | IndexRecord)[] = [];
-    for (let year = Number(FIRST_DATE.slice(0, 4)); year <= Number(till.slice(0, 4)); year++) {
+    const first = item.listed && item.listed > FIRST_DATE && item.listed <= till ? item.listed : FIRST_DATE;
+    for (let year = Number(first.slice(0, 4)); year <= Number(till.slice(0, 4)); year++) {
         const end = `${year}-12-31`;
         try {
-            all.push(...await fetchExchange(item, `${year}-01-01`, end < till ? end : till));
+            const start = `${year}-01-01`;
+            all.push(...await fetchExchange(item, start > first ? start : first, end < till ? end : till));
         } catch (err) {
             if (!isNothing(err)) throw err; // not listed yet in that year
         }
@@ -130,11 +134,11 @@ const syncOne = async (item: Instrument) => {
 
 const loadInstruments = async (): Promise<Instrument[]> => {
     const { rows } = await pool.query(`
-        SELECT s.isin, s.symbol, 'stock' AS kind, s.web_id, st.synced_through, st.checked_at,
+        SELECT s.isin, s.symbol, 'stock' AS kind, s.web_id, st.synced_through, st.checked_at, s.first_trading_date AS listed,
                (SELECT MAX(date) FROM daily_prices WHERE stock_isin = s.isin) AS newest
         FROM stocks s LEFT JOIN sync_state st ON st.isin = s.isin
         UNION ALL
-        SELECT i.isin, i.symbol, 'index', NULL, st.synced_through, st.checked_at,
+        SELECT i.isin, i.symbol, 'index', NULL, st.synced_through, st.checked_at, NULL,
                (SELECT MAX(date) FROM index_values WHERE index_isin = i.isin)
         FROM indexes i LEFT JOIN sync_state st ON st.isin = i.isin`);
     return rows;
