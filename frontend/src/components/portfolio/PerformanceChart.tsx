@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AreaSeries, createChart, CrosshairMode, IChartApi, LineSeries, LineStyle, LineType } from "lightweight-charts";
-import { formatDate } from "@/lib/format";
+import { chartLocale, formatDate } from "@/lib/format";
 import { Theme } from "@/lib/theme";
 
 export interface Line { name: string; color: string; values: number[]; look: "area" | "line" | "steps" }
@@ -24,7 +24,7 @@ export default function PerformanceChart({ dates, lines, format, theme, label }:
       grid: { vertLines: { visible: false } },
       crosshair: { mode: CrosshairMode.Magnet, horzLine: { visible: false, labelVisible: false } },
       rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, minBarSpacing: 0.001 },
-      localization: { dateFormat: "dd MMM yyyy" },
+      localization: chartLocale(),
     });
     chart.current = c;
     c.subscribeCrosshairMove((p) => setHovered((p.time as string | undefined) ?? null));
@@ -41,7 +41,7 @@ export default function PerformanceChart({ dates, lines, format, theme, label }:
     });
     const series = lines.map((line) => {
       const common = {
-        priceFormat: { type: "custom" as const, formatter: (v: number) => format(v).replace(/\.00(?=%?$)/, ""), minMove: 0.01 },
+        priceFormat: { type: "custom" as const, formatter: (v: number) => format(v).replace(/[.,]00(?=\s?[%€]?$)/, ""), minMove: 0.01 },
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 4, lineWidth: 2 as const,
       };
       const s = line.look === "area"

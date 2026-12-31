@@ -1,5 +1,6 @@
 "use client";
 
+import { t, tData } from "@/lib/language";
 import { useMemo, useState } from "react";
 import { Instrument, onlyCountry } from "@/lib/api";
 import { changeColor, formatPercent } from "@/lib/format";
@@ -27,7 +28,7 @@ export default function SymbolSearch({ title, instruments, initial = "", allowRa
     return instruments
       .filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q) || i.isin.toLowerCase() === q)
       .sort((a, b) => Number(b.symbol.toLowerCase().startsWith(q)) - Number(a.symbol.toLowerCase().startsWith(q)))
-      .map((i) => ({ symbol: i.symbol, name: i.name, detail: `${i.country} ${i.kind}`, change: i.change }));
+      .map((i) => ({ symbol: i.symbol, name: i.name, detail: t(i.kind === "stock" ? "{country} stock" : "{country} index", { country: tData(i.country) }), change: i.change }));
   }, [query, instruments, allowRatio]);
 
   return (
@@ -37,8 +38,8 @@ export default function SymbolSearch({ title, instruments, initial = "", allowRa
           autoFocus
           className={inputClass}
           value={query}
-          aria-label="Search by symbol or name"
-          placeholder={allowRatio ? `Symbol, name, or a ratio like ${{ si: "KRKG / SBITOP", hr: "KOEI / CBX", both: "SBITOP / CBX" }[onlyCountry(instruments) ?? "both"]}` : "Symbol or name"}
+          aria-label={t("Search by symbol or name")}
+          placeholder={allowRatio ? t("Symbol, name, or a ratio like {ratio}", { ratio: { si: "KRKG / SBITOP", hr: "KOEI / CBX", both: "SBITOP / CBX" }[onlyCountry(instruments) ?? "both"] }) : t("Symbol or name")}
           onChange={(e) => { setQuery(e.target.value); setIndex(0); }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -57,12 +58,12 @@ export default function SymbolSearch({ title, instruments, initial = "", allowRa
             className={`flex w-full items-center gap-3 px-4 py-2 text-left text-sm ${i === index ? "bg-raised" : ""}`}>
             {o.name !== "Ratio" && <Logo symbol={o.symbol} size={24} />}
             <span className={`shrink-0 font-semibold ${o.name === "Ratio" ? "" : "w-16"}`}>{o.symbol}</span>
-            <span className="min-w-0 flex-1 truncate">{o.name}</span>
+            <span className="min-w-0 flex-1 truncate">{o.name === "Ratio" ? t("Ratio") : o.name}</span>
             <span className="hidden text-xs text-muted sm:block">{o.detail}</span>
             {o.change !== null && <span className={`w-16 text-right tabular-nums ${changeColor(o.change)}`}>{formatPercent(o.change)}</span>}
           </button>
         ))}
-        {options.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted">Nothing matches “{query}”.</p>}
+        {options.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted">{t("Nothing matches “{query}”.", { query })}</p>}
       </div>
     </Dialog>
   );

@@ -1,7 +1,8 @@
 "use client";
 
+import { t, Text } from "@/lib/language";
 import { Fragment, ReactNode, useState } from "react";
-import { changeColor, formatPercent, formatPrice, formatShares } from "@/lib/format";
+import { changeColor, countShares, formatOne, formatPercent, formatPrice, formatShares, withPercent } from "@/lib/format";
 import { dayGain, EntryType, Holding, holdingValue, Track } from "@/lib/portfolio";
 import Logo from "../terminal/Logo";
 import { Button, Icon } from "../terminal/ui";
@@ -9,7 +10,7 @@ import { Button, Icon } from "../terminal/ui";
 export type Money = (v: number, sign?: boolean) => string;
 type Key = "name" | "shares" | "average" | "price" | "value" | "weight" | "day" | "gain" | "dividends";
 
-const COLUMNS: { key: Key; label: string; className: string }[] = [
+const COLUMNS: { key: Key; label: Text; className: string }[] = [
   { key: "name", label: "Company", className: "text-left!" },
   { key: "shares", label: "Shares", className: "max-lg:hidden" },
   { key: "average", label: "Average price", className: "max-lg:hidden" },
@@ -53,7 +54,7 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
     return sort.down ? -order : order;
   });
 
-  if (rows.length === 0) return <p className="text-sm text-muted">You own no shares at the moment.</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted">{t("You own no shares at the moment.")}</p>;
   const detail = (label: string, value: ReactNode) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="tabular-nums">{value}</dd></div>;
 
   return (
@@ -63,7 +64,7 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
           {COLUMNS.map((c) => (
             <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.down ? "descending" : "ascending") : undefined} className={`px-2 text-right font-normal first:pl-0 last:pr-0 max-xl:nth-last-2:pr-0 ${c.className}`}>
               <button type="button" className={`h-9 hover:text-ink ${sort.key === c.key ? "font-semibold text-ink" : ""}`}
-                onClick={() => setSort({ key: c.key, down: sort.key === c.key ? !sort.down : c.key !== "name" })}>{c.label}{sort.key === c.key ? (sort.down ? " ↓" : " ↑") : ""}</button>
+                onClick={() => setSort({ key: c.key, down: sort.key === c.key ? !sort.down : c.key !== "name" })}>{t(c.label)}{sort.key === c.key ? (sort.down ? " ↓" : " ↑") : ""}</button>
             </th>
           ))}
         </tr>
@@ -75,14 +76,14 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
               <th scope="row" className="py-1.5 pr-2 text-left font-normal">
                 <button type="button" aria-expanded={open === r.h.symbol} className="flex w-full items-center gap-2.5 text-left">
                   <Logo symbol={r.h.symbol} size={30} />
-                  <span className="min-w-0"><span className="block font-medium">{r.name}</span><span className="block text-xs text-muted">{r.h.symbol}<span className="lg:hidden">, {formatShares(r.shares)} shares</span></span></span>
+                  <span className="min-w-0"><span className="block font-medium">{r.name}</span><span className="block text-xs text-muted">{r.h.symbol}<span className="lg:hidden">, {countShares(r.shares)}</span></span></span>
                 </button>
               </th>
               <td className="px-2 max-lg:hidden">{formatShares(r.shares)}</td>
               <td className="px-2 max-lg:hidden">{formatPrice(r.average)}</td>
               <td className="px-2 max-md:hidden">{formatPrice(r.price)}</td>
               <td className="px-2 font-medium">{money(r.value)}</td>
-              <td className="px-2 max-xl:hidden">{r.weight.toFixed(1)}%</td>
+              <td className="px-2 max-xl:hidden">{withPercent(formatOne(r.weight))}</td>
               <td className="px-2 max-md:hidden"><Gain euros={r.day} percent={r.dayPercent} money={money} /></td>
               <td className="pl-2 max-xl:pr-0 xl:px-2"><Gain euros={r.gain} percent={r.gainPercent} money={money} /></td>
               <td className="pl-2 max-xl:hidden">{r.dividends > 0 ? money(r.dividends) : "–"}</td>
@@ -91,20 +92,20 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
               <tr className="border-b border-line/60 bg-ink/5 text-left">
                 <td colSpan={COLUMNS.length} className="px-2 pb-3 pt-2">
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-                    {detail("Average price, with fees", formatPrice(r.average))}
-                    {detail("Price", formatPrice(r.price))}
-                    {detail("Paid for these shares", money(r.h.cost))}
-                    {detail("Share of total", `${r.weight.toFixed(1)}%`)}
-                    {detail("Day", <span className={changeColor(r.day)}>{money(r.day, true)}</span>)}
-                    {detail("From sold shares", <span className={changeColor(r.h.realized)}>{money(r.h.realized, true)}</span>)}
-                    {detail("Dividends", money(r.dividends))}
-                    {detail("Everything together", <span className={changeColor(r.gain + r.h.realized + r.dividends)}>{money(r.gain + r.h.realized + r.dividends, true)}</span>)}
+                    {detail(t("Average price, with fees"), formatPrice(r.average))}
+                    {detail(t("Price"), formatPrice(r.price))}
+                    {detail(t("Paid for these shares"), money(r.h.cost))}
+                    {detail(t("Share of total"), withPercent(formatOne(r.weight)))}
+                    {detail(t("Day"), <span className={changeColor(r.day)}>{money(r.day, true)}</span>)}
+                    {detail(t("From sold shares"), <span className={changeColor(r.h.realized)}>{money(r.h.realized, true)}</span>)}
+                    {detail(t("Dividends"), money(r.dividends))}
+                    {detail(t("Everything together"), <span className={changeColor(r.gain + r.h.realized + r.dividends)}>{money(r.gain + r.h.realized + r.dividends, true)}</span>)}
                   </dl>
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onOpen(r.h.symbol)}><Icon name="chart" size={16} />Chart</Button>}
-                    {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onAdd("buy", r.h.symbol)}>Buy more</Button>}
-                    <Button className="border border-line" onClick={() => onAdd("sell", r.h.symbol)}>Sell</Button>
-                    <Button className="border border-line" onClick={() => onAdd("dividend", r.h.symbol)}>Dividend</Button>
+                    {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onOpen(r.h.symbol)}><Icon name="chart" size={16} />{t("Chart")}</Button>}
+                    {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onAdd("buy", r.h.symbol)}>{t("Buy more")}</Button>}
+                    <Button className="border border-line" onClick={() => onAdd("sell", r.h.symbol)}>{t("Sell")}</Button>
+                    <Button className="border border-line" onClick={() => onAdd("dividend", r.h.symbol)}>{t("Dividend")}</Button>
                   </div>
                 </td>
               </tr>

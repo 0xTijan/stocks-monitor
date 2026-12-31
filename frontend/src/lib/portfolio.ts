@@ -1,3 +1,5 @@
+import { t } from "@/lib/language";
+
 /**
  * All results of a portfolio, calculated from the entries that were typed in and the saved prices.
  * Nothing here depends on the page or the database.
@@ -63,6 +65,8 @@ export interface Track {
   inflows: number[];
   /** Gain until the evening of what was bought that day */
   fresh: number[];
+  /** Value of the shares received for free (bought at 0): money from outside, not a gain in percent */
+  gifts: number[];
   holdings: Holding[];
   cash: number;
   tracksCash: boolean;
@@ -134,7 +138,7 @@ export function track(data: PortfolioData, ids: number[]): Track | null {
   };
 
   const result: Track = {
-    dates, last: last < 0 ? dates.length - 1 : last, values: zeros(), flows: zeros(), inflows: zeros(), fresh: zeros(),
+    dates, last: last < 0 ? dates.length - 1 : last, values: zeros(), flows: zeros(), inflows: zeros(), fresh: zeros(), gifts: zeros(),
     holdings: symbols.map((symbol) => ({ symbol, shares: 0, cost: 0, price: 0, realized: 0, dividends: 0, values: zeros(), flows: zeros() })),
     cash: 0, tracksCash: chosen.some((p) => p.cash), interest: 0, fees: 0, issues: [],
   };
@@ -213,7 +217,11 @@ export function track(data: PortfolioData, ids: number[]): Track | null {
         result.values[i] += value;
         holdings.get(symbol)!.values[i] += value;
       }
-      for (const e of bought) result.fresh[i] += e.shares! * positions.get(e.symbol!)!.price! + cashEffect(e);
+      for (const e of bought) {
+        const value = e.shares! * positions.get(e.symbol!)!.price!;
+        if (e.price === 0) result.gifts[i] += value;
+        else result.fresh[i] += value + cashEffect(e);
+      }
     });
 
     result.cash += cash;
@@ -259,14 +267,14 @@ export function returns(t: Track, start: number): number[] {
   return t.dates.slice(start + 1).map((_, k) => {
     const i = start + 1 + k;
     const before = i > 0 ? Math.max(0, t.values[i - 1]) : 0;
-    const gain = t.values[i] - (i > 0 ? t.values[i - 1] : 0) - t.flows[i];
+    const gain = t.values[i] - (i > 0 ? t.values[i - 1] : 0) - t.flows[i] - t.gifts[i];
     const grow = (part: number, of: number) => { if (of > 0.005) growth *= Math.max(0, 1 + part / of); };
-    if (before < t.inflows[i] * 0.01) grow(gain, before + t.inflows[i]);
+    if (before < t.inflows[i] * 0.01) grow(gain, before + t.inflows[i] + t.gifts[i]);
     else {
       // what was there in the morning, then what was bought during the day
       const old = gain - t.fresh[i];
       grow(old, before);
-      grow(t.fresh[i], before + old + Math.max(0, t.flows[i]));
+      grow(t.fresh[i], before + old + Math.max(0, t.flows[i]) + t.gifts[i]);
     }
     return (growth - 1) * 100;
   });
@@ -362,7 +370,7 @@ export function parseNumber(text: string, whole = false): number | null {
 export function expandPortfolio(script: string, symbols: string[]): string {
   return script.replace(/(items\s*=\s*\[)([^\]]*)(\])/g, (all, open, items: string, close) => {
     if (!/\bportfolio\b/.test(items.replace(/"[^"]*"/g, ""))) return all;
-    if (symbols.length === 0) throw new Error("Your portfolio has no companies yet, so `portfolio` is empty");
+    if (symbols.length === 0) throw new Error(t("Your portfolio has no companies yet, so `portfolio` is empty"));
     return open + items.replace(/"[^"]*"|\bportfolio\b/g, (word) => (word === "portfolio" ? symbols.join(", ") : word)) + close;
   });
 }

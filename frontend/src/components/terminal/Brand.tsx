@@ -7,7 +7,7 @@ import { loadBranding } from "@/lib/api";
 let request: Promise<string | null> | null = null;
 let known: string | null = null;
 
-/** The name from backend/.env with a small market line as its sign. Nothing when branding is off. */
+/** The name from backend/.env with the icon of the app. Nothing when branding is off. */
 export default function Brand({ className = "", large }: { className?: string; large?: boolean }) {
   const [name, setName] = useState(known);
   useEffect(() => {
@@ -31,10 +31,8 @@ export default function Brand({ className = "", large }: { className?: string; l
   if (!name) return null;
   return (
     <span data-brand className={`flex min-w-0 items-center font-display font-bold tracking-tight text-ink ${large ? "gap-3 text-3xl" : "gap-1.5 text-base"} ${className}`}>
-      <svg viewBox="0 0 24 24" aria-hidden className={`shrink-0 ${large ? "size-10" : "size-5"}`}>
-        <path d="M2 20.5h20" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-        <circle cx={5} cy={14} r={3} className="fill-down" /><circle cx={12} cy={10} r={3} className="fill-accent" /><circle cx={19} cy={5} r={3} className="fill-up" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icon.svg" alt="" className={`shrink-0 ${large ? "size-12" : "size-6"}`} />
       <span className="truncate">{name}</span>
     </span>
   );

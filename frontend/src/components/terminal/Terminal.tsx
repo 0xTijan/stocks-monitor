@@ -1,5 +1,6 @@
 "use client";
 
+import { Language, setLanguage, t, tData, Text } from "@/lib/language";
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
 import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveUserData } from "@/lib/api";
@@ -10,7 +11,7 @@ import {
   buildScript, ChartConfig, freeColor, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, withTimeframe,
 } from "@/lib/script";
 import { isThemeName, SLOTS, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
-import { findLens, lensScript, lensValues, Stat } from "@/lib/market";
+import { findLens, lensName, lensScript, lensValues, Stat } from "@/lib/market";
 import { Item } from "@/types/types";
 import CompanyCard from "./CompanyCard";
 import PortfolioPage, { PortfolioView, START_VIEW } from "@/components/portfolio/PortfolioPage";
@@ -74,7 +75,7 @@ const START: Workspace = {
 
 type Tab = "market" | "chart" | "script" | "results";
 const NO_MARKS: Mark[] = [];
-const TABS: { tab: Tab; label: string; icon: IconName }[] = [
+const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
   { tab: "market", label: "Market", icon: "market" },
   { tab: "chart", label: "Chart", icon: "chart" },
   { tab: "script", label: "Script", icon: "code" },
@@ -100,7 +101,9 @@ function useSaveSoon(key: string, value: unknown, ready: boolean, save: (key: st
   }, [key, value, ready, save]);
 }
 
-export default function Terminal() {
+/** `language` is the saved choice, as the server knows it */
+export default function Terminal({ language: saved }: { language: Language }) {
+  const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
   const [panels, setPanels] = useState<Panels>({ page: "market", glass: false, market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
@@ -108,7 +111,9 @@ export default function Terminal() {
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
 
-  const [instruments, setInstruments] = useState<Instrument[]>([]);
+  const [loaded, setInstruments] = useState<Instrument[]>([]);
+  // the names of the indexes are not in the database
+  const instruments = useMemo(() => (language === "sl" ? loaded.map((i) => (i.kind === "index" ? { ...i, name: tData(i.name) } : i)) : loaded), [loaded, language]);
   const [model, setModel] = useState<ChartModel | null>(null);
   const [results, setResults] = useState<Item[] | null>(null);
   const [editor, setEditor] = useState("");
@@ -179,12 +184,17 @@ export default function Terminal() {
     else localStorage.setItem("theme", choice);
     setThemeChoice(choice);
   };
+  const changeLanguage = (next: Language) => {
+    setLanguage(next);
+    setLanguageState(next);
+    setZoom(null); // the chart starts over
+  };
   const isClassic = panels.page === "classic";
   const glass = panels.glass && !isClassic; // see globals.css
 
   // ---- loading and saving
   const reloadInstruments = useCallback(
-    () => loadInstruments().then(setInstruments).catch(() => setNotice("Could not load the stocks. Is the backend running?")),
+    () => loadInstruments().then(setInstruments).catch(() => setNotice(t("Could not load the stocks. Is the backend running?"))),
     []
   );
 
@@ -197,10 +207,10 @@ export default function Terminal() {
         await reloadInstruments();
         setRefresh((n) => n + 1);
       }
-      if (failed.length > 0) setNotice(`No new prices for ${failed.length} symbols. Check your internet connection.`);
-      else if (announce) setNotice(updated > 0 ? "Prices are up to date" : "You already have the latest prices");
+      if (failed.length > 0) setNotice(t("No new prices for {n} symbols. Check your internet connection.", { n: failed.length }));
+      else if (announce) setNotice(updated > 0 ? t("Prices are up to date") : t("You already have the latest prices"));
     } catch {
-      if (announce) setNotice("Could not check for new prices. Is the backend running?");
+      if (announce) setNotice(t("Could not check for new prices. Is the backend running?"));
     } finally {
       setUpdating(false);
     }
@@ -213,7 +223,7 @@ export default function Terminal() {
         loadInstruments().catch(() => [] as Instrument[]),
       ]);
       setInstruments(all);
-      if (!saved) setNotice("Could not reach the backend. Start the app again and reload this page.");
+      if (!saved) setNotice(t("Could not reach the backend. Start the app again and reload this page."));
       // One country has its own last chart, so the one for both comes back later
       const only = onlyCountry(all);
       const own = only && (saved?.[`workspace:${only}`] as Workspace | undefined);
@@ -291,7 +301,7 @@ export default function Terminal() {
       .then((response) => active && setCalculated({ lens: lens.id, values: lensValues(response.matching_items ?? []) }))
       .catch((e) => {
         if (!active) return;
-        setNotice(lens.id.startsWith("=") ? `Can’t order the market by “${lens.name}”` : message(e));
+        setNotice(lens.id.startsWith("=") ? t("Can’t order the market by “{name}”", { name: lensName(lens) }) : message(e));
         setPanels((p) => ({ ...p, lens: "day" }));
       });
     return () => { active = false; };
@@ -309,9 +319,10 @@ export default function Terminal() {
   const [matches, setMatches] = useState<string[] | null>(null);
   const only = useMemo(() => onlyCountry(instruments), [instruments]);
   const automatic = useMemo((): WatchlistData[] => [
-    ...(holdings.length > 0 ? [{ id: HOLDINGS, name: "My holdings", symbols: holdings.map((h) => h.symbol) }] : []),
-    ...(matches ? [{ id: MATCHES, name: "Script matches", symbols: matches }] : []),
-  ], [holdings, matches]);
+    ...(holdings.length > 0 ? [{ id: HOLDINGS, name: t("My holdings"), symbols: holdings.map((h) => h.symbol) }] : []),
+    ...(matches ? [{ id: MATCHES, name: t("Script matches"), symbols: matches }] : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [holdings, matches, language]);
   const owned = useMemo(() => new Set(holdings.map((h) => h.symbol)), [holdings]);
   const activeList = only && COUNTRY_LISTS.includes(panels.watchlist) ? "all" : panels.watchlist;
   const group = useMemo(() => {
@@ -322,7 +333,7 @@ export default function Terminal() {
 
   const canSave = useRef(false);
   const save = useCallback((key: string, value: unknown) => {
-    if (canSave.current) saveUserData(key, value).catch(() => setNotice("Your last change could not be saved. Is the backend running?"));
+    if (canSave.current) saveUserData(key, value).catch(() => setNotice(t("Your last change could not be saved. Is the backend running?")));
   }, []);
   useSaveSoon(only ? `workspace:${only}` : "workspace", work, ready, save);
   useSaveSoon("panels", panels, ready, save);
@@ -467,7 +478,7 @@ export default function Terminal() {
     const before = itemDrawings;
     changeDrawings([]);
     setSelected(null);
-    setUndo({ text: "Drawings removed", run: () => changeDrawings(before) });
+    setUndo({ text: t("Drawings removed"), run: () => changeDrawings(before) });
   };
   const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
   useEffect(() => {
@@ -528,14 +539,14 @@ export default function Terminal() {
 
   const marks = useMemo(() => (single ? marksOf(single) : NO_MARKS), [single, marksOf]);
 
-  if (!ready) return <main className="flex h-dvh flex-col items-center justify-center gap-4 bg-page text-muted"><Brand large className="max-w-[90vw]" /><p>Loading…</p></main>;
+  if (!ready) return <main className="flex h-dvh flex-col items-center justify-center gap-4 bg-page text-muted"><Brand large className="max-w-[90vw]" /><p>{t("Loading…", undefined, language)}</p></main>;
 
   const layoutMenu = (
     <LayoutMenu
       layouts={only ? layouts.filter((l) => l.workspace.script || isKnown(l.workspace, instruments)) : layouts}
       current={panels.layout}
       onOpen={openLayout}
-      onSave={() => { changeLayouts(layouts.map((l) => (l.id === panels.layout ? { ...l, workspace: work } : l))); setNotice("Layout saved"); }}
+      onSave={() => { changeLayouts(layouts.map((l) => (l.id === panels.layout ? { ...l, workspace: work } : l))); setNotice(t("Layout saved")); }}
       onSaveAs={(name) => {
         const layout = { id: newId(), name, workspace: work };
         changeLayouts([...layouts, layout]);
@@ -544,15 +555,15 @@ export default function Terminal() {
       onDelete={(id) => { changeLayouts(layouts.filter((l) => l.id !== id)); setPanels((p) => ({ ...p, layout: null })); }}
     />
   );
-  const settingsButton = <IconButton icon="gear" label="Settings" className={isClassic && page === "charts" ? "max-md:order-first" : ""} onClick={() => setPopup({ kind: "preferences" })} />;
+  const settingsButton = <IconButton icon="gear" label={t("Settings")} className={isClassic && page === "charts" ? "max-md:order-first" : ""} onClick={() => setPopup({ kind: "preferences" })} />;
   const refreshButton = (
       <span className={updating ? "animate-pulse" : ""}>
-        <IconButton icon="refresh" label={updating ? "Downloading prices" : "Check for new prices"} disabled={updating} onClick={() => updatePrices(true)} />
+        <IconButton icon="refresh" label={updating ? t("Downloading prices") : t("Check for new prices")} disabled={updating} onClick={() => updatePrices(true)} />
       </span>
   );
   const commonActions = (
     <>
-      <Button className="max-md:hidden" title="Your portfolio" onClick={showPortfolio}><Icon name="portfolio" /><span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>Portfolio</span></Button>
+      <Button className="max-md:hidden" title={t("Your portfolio")} onClick={showPortfolio}><Icon name="portfolio" /><span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>{t("Portfolio")}</span></Button>
       {refreshButton}
       {settingsButton}
     </>
@@ -561,7 +572,7 @@ export default function Terminal() {
     <DrawingBar open={drawing && !!item} tool={tool} disabled={!item} count={itemDrawings.length}
       onOpen={(open) => { setDrawing(open); setTool("cursor"); }} onTool={setTool} onClear={clearDrawings} />
   );
-  const about = instrument && <IconButton icon="info" label={`About ${instrument.name}`} className="md:hidden" onClick={() => setPopup({ kind: "about" })} />;
+  const about = instrument && <IconButton icon="info" label={t("About {name}", { name: instrument.name })} className="md:hidden" onClick={() => setPopup({ kind: "about" })} />;
 
   return (
     <Logos.Provider value={logos}>
@@ -571,6 +582,7 @@ export default function Terminal() {
       <Brand className="h-8 shrink-0 justify-center px-3 md:hidden" />
       {page === "portfolio" ? (
         <PortfolioPage
+          key={language}
           data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} theme={theme}
           view={{ ...START_VIEW, ...panels.portfolio }} onView={(change) => setPanels((p) => ({ ...p, portfolio: { ...START_VIEW, ...p.portfolio, ...change } }))}
           actions={<>{refreshButton}{settingsButton}</>}
@@ -593,7 +605,7 @@ export default function Terminal() {
               {about}
               {layoutMenu}
               {commonActions}
-              <IconButton icon="list" label="Companies panel" className="max-md:hidden" active={panels.sidebar} onClick={() => setPanels((p) => ({ ...p, sidebar: !p.sidebar }))} />
+              <IconButton icon="list" label={t("Companies panel")} className="max-md:hidden" active={panels.sidebar} onClick={() => setPanels((p) => ({ ...p, sidebar: !p.sidebar }))} />
             </>
           )}
         />
@@ -606,19 +618,19 @@ export default function Terminal() {
         onPick={pickSymbol}
         actions={(
           <>
-            <Button title="Find a company (or just start typing)" onClick={() => setPopup({ kind: "symbol", initial: "" })}><Icon name="search" /><span className="hidden lg:block">Find a company</span></Button>
+            <Button title={t("Find a company (or just start typing)")} onClick={() => setPopup({ kind: "symbol", initial: "" })}><Icon name="search" /><span className="hidden lg:block">{t("Find a company")}</span></Button>
             {commonActions}
           </>
         )}
       />}
-      {!isClassic && (panels.market || tab === "market") && <Splitter label="Height of the market" direction="y" target="before" min={120} minOther={bottomSize + 260} quiet gap
+      {!isClassic && (panels.market || tab === "market") && <Splitter label={t("Height of the market")} direction="y" target="before" min={120} minOther={bottomSize + 260} quiet gap
         className={tab === "market" ? "" : "max-md:hidden"} onResize={(size) => setSize("market", size)} onReset={() => setSize("market", undefined)} />}
 
       <div className="flex min-h-0 flex-1">
         {isClassic && <DrawingColumn tool={tool} disabled={!item} count={itemDrawings.length} width={sizes.tools} onTool={setTool} onClear={clearDrawings} />}
-        {isClassic && <Splitter label="Width of the drawing tools" direction="x" target="before" min={TOOLS_WIDTH} max={200} className="max-md:hidden"
+        {isClassic && <Splitter label={t("Width of the drawing tools")} direction="x" target="before" min={TOOLS_WIDTH} max={200} className="max-md:hidden"
           onResize={(size) => setSize("tools", toolsWidth(size, sizes.tools))} onReset={() => setSize("tools", undefined)} />}
-        <aside aria-label="Companies" style={{ "--width": `${sizes.companies ?? 320}px` } as CSSProperties}
+        <aside aria-label={t("Companies")} style={{ "--width": `${sizes.companies ?? 320}px` } as CSSProperties}
           className={`min-h-0 w-full flex-col md:w-[var(--width)] md:max-w-[55vw] md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-2 ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
           <Watchlist
             instruments={instruments} lists={lists} automatic={automatic} active={activeList} current={current}
@@ -626,15 +638,15 @@ export default function Terminal() {
             onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
             onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
           />
-          {instrument && <Splitter label="Height of the company details" gap direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
+          {instrument && <Splitter label={t("Height of the company details")} gap direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
             onResize={(size) => setSize("card", size)} onReset={() => setSize("card", undefined)} />}
           {instrument && <div style={{ height: sizes.card }} className={`surface flex shrink-0 flex-col max-md:hidden ${sizes.card ? "max-h-[80%]" : "max-h-[48%]"}`}>{card}</div>}
         </aside>
-        {(!isClassic || panels.sidebar) && <Splitter label="Width of the companies" direction="x" target="before" reversed={isClassic} min={200} minOther={360} quiet={!isClassic} gap
+        {(!isClassic || panels.sidebar) && <Splitter label={t("Width of the companies")} direction="x" target="before" reversed={isClassic} min={200} minOther={360} quiet={!isClassic} gap
           className={`max-md:hidden ${isClassic ? "md:order-1" : ""}`} onResize={(size) => setSize("companies", size)} onReset={() => setSize("companies", undefined)} />}
 
         <div className={`sheet min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic ? "" : "md:rounded-tl-3xl"} ${tab === "market" ? "hidden md:flex" : "flex"}`}>
-          <section aria-label="Chart" className={`surface min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
+          <section aria-label={t("Chart")} className={`surface min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
             {!isClassic && <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-3 md:px-5">
               <Sentence
                 config={config} isScript={!!script} name={instrument?.name ?? config.symbol} timeframe={timeframe} style={work.style}
@@ -660,6 +672,7 @@ export default function Terminal() {
             <div className="relative min-h-0 flex-1">
               {model && model.lines.length > 0 && (
                 <PriceChart
+                  key={language}
                   model={model}
                   theme={theme}
                   glass={glass}
@@ -696,35 +709,35 @@ export default function Terminal() {
                   )}
                 />
               )}
-              {model && model.lines.length === 0 && !error && <p className="flex h-full items-center justify-center text-sm text-muted">There are no prices to show.</p>}
+              {model && model.lines.length === 0 && !error && <p className="flex h-full items-center justify-center text-sm text-muted">{t("There are no prices to show.")}</p>}
               {chosen && <SelectedDrawing drawing={chosen} onDelete={deleteSelected}
                 onChange={(d) => { setDrawingColor(d.color); changeDrawings(itemDrawings.map((x) => (x.id === d.id ? d : x))); }} />}
               {error && (
                 <div role="alert" className={`absolute inset-x-3 bottom-16 z-20 mx-auto flex w-fit ${panels.bottom && bottomTab === "script" ? "md:hidden" : ""} max-w-lg items-center gap-2 rounded-xl border border-down/60 bg-panel py-1 pl-3 pr-1 text-sm shadow-xl`}>
                   <span>{error}</span>
-                  <IconButton icon="close" label="Close message" onClick={() => setError(null)} />
+                  <IconButton icon="close" label={t("Close message")} onClick={() => setError(null)} />
                 </div>
               )}
             </div>
           </section>
 
           {/* Script and results */}
-          <Splitter label="Height of the script and results" gap direction="y" target="after" min={40} minOther={200} className="max-md:hidden"
+          <Splitter label={t("Height of the script and results")} gap direction="y" target="after" min={40} minOther={200} className="max-md:hidden"
             onResize={resizeBottom} onReset={() => setSize("bottom", undefined)} />
-          <section aria-label="Script and results" style={{ "--height": `${bottomSize}px` } as CSSProperties}
+          <section aria-label={t("Script and results")} style={{ "--height": `${bottomSize}px` } as CSSProperties}
             className={`surface shrink-0 flex-col max-md:min-h-0 max-md:flex-1 md:h-[var(--height)] md:max-h-[75%] ${tab === "chart" ? "hidden md:flex" : "flex"}`}>
             <div className="hidden h-10 shrink-0 items-center gap-1 px-3 md:flex">
-              {(["script", "results"] as const).map((t) => (
-                <button key={t} type="button" aria-pressed={panels.bottom && bottomTab === t} onClick={() => showPanel(t)}
-                  className={`flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm ${panels.bottom && bottomTab === t ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-                  {t === "script" ? "Script" : `Results${results ? ` (${results.length})` : ""}`}
+              {(["script", "results"] as const).map((x) => (
+                <button key={x} type="button" aria-pressed={panels.bottom && bottomTab === x} onClick={() => showPanel(x)}
+                  className={`flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm ${panels.bottom && bottomTab === x ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+                  {x === "script" ? t("Script") : `${t("Results")}${results ? ` (${results.length})` : ""}`}
                 </button>
               ))}
               {/* The sentence above in the scripting language */}
-              {!panels.bottom && <button type="button" aria-label="Edit the script" title="Edit the script" onClick={() => showPanel("script")} className="min-w-0 flex-1 truncate px-2 text-left font-mono text-xs text-muted hover:text-ink">{chartScript.replace(/\s+/g, " ")}</button>}
+              {!panels.bottom && <button type="button" aria-label={t("Edit the script")} title={t("Edit the script")} onClick={() => showPanel("script")} className="min-w-0 flex-1 truncate px-2 text-left font-mono text-xs text-muted hover:text-ink">{chartScript.replace(/\s+/g, " ")}</button>}
               {panels.bottom && <div className="flex-1" />}
               <Credit className="hidden shrink-0 lg:block" />
-              {panels.bottom && <IconButton icon="down" label="Close panel" onClick={() => setPanels((p) => ({ ...p, bottom: false }))} />}
+              {panels.bottom && <IconButton icon="down" label={t("Close panel")} onClick={() => setPanels((p) => ({ ...p, bottom: false }))} />}
             </div>
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
               {bottomTab === "script"
@@ -739,33 +752,33 @@ export default function Terminal() {
 
       {/* Phone navigation */}
       <nav className="surface flex h-14 shrink-0 border-t border-line bg-page md:hidden">
-        {TABS.map((t) => (
-          <button key={t.tab} type="button" aria-current={page === "charts" && tab === t.tab ? "page" : undefined} onClick={() => { showCharts(); setTab(t.tab); }}
-            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "charts" && tab === t.tab ? "font-semibold text-accent" : "text-muted"}`}>
-            <Icon name={t.icon} />{t.label}
+        {TABS.map((x) => (
+          <button key={x.tab} type="button" aria-current={page === "charts" && tab === x.tab ? "page" : undefined} onClick={() => { showCharts(); setTab(x.tab); }}
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "charts" && tab === x.tab ? "font-semibold text-accent" : "text-muted"}`}>
+            <Icon name={x.icon} />{t(x.label)}
           </button>
         ))}
         <button type="button" aria-current={page === "portfolio" ? "page" : undefined} onClick={showPortfolio}
           className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "portfolio" ? "font-semibold text-accent" : "text-muted"}`}>
-          <Icon name="portfolio" />Portfolio
+          <Icon name="portfolio" />{t("Portfolio")}
         </button>
       </nav>
 
-      {popup?.kind === "symbol" && <SymbolSearch title="Change symbol" instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
+      {popup?.kind === "symbol" && <SymbolSearch title={t("Change symbol")} instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme}
+        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, page })); setDrawing(false); setTool("cursor"); }} />
       )}
-      {popup?.kind === "about" && instrument && <Dialog title="Company" onClose={() => setPopup(null)}>{card}</Dialog>}
+      {popup?.kind === "about" && instrument && <Dialog title={t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
       {popup?.kind === "compare" && (
-        <SymbolSearch title={`Compare ${config.symbol} with`} onClose={() => setPopup(null)}
+        <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}
           onPick={(s) => { setConfig({ compare: [...config.compare, s] }); setPopup(null); }} />
       )}
       {popup?.kind === "watch" && (
-        <SymbolSearch title="Add to the list" onClose={() => setPopup(null)}
+        <SymbolSearch title={t("Add to the list")} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => !lists.find((l) => l.id === panels.watchlist)?.symbols.includes(i.symbol))}
           onPick={(s) => changeLists(lists.map((l) => (l.id === panels.watchlist ? { ...l, symbols: [...l.symbols, s] } : l)))} />
       )}
@@ -777,7 +790,7 @@ export default function Terminal() {
       {(notice || undo) && (
         <div role="status" className="fixed bottom-16 left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-page shadow-xl md:bottom-12">
           {undo ? undo.text : notice}
-          {undo && <button type="button" className="font-semibold underline" onClick={() => { undo.run(); setUndo(null); }}>Undo</button>}
+          {undo && <button type="button" className="font-semibold underline" onClick={() => { undo.run(); setUndo(null); }}>{t("Undo")}</button>}
         </div>
       )}
     </main>

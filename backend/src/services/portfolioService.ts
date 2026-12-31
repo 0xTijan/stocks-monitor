@@ -146,7 +146,7 @@ const cleanEntry = async (body: any) => {
     return [
         portfolio, type, date, isin,
         isTrade ? positive(body.shares, 'the number of shares') : type === 'split' ? positive(body.shares, 'the new shares for each old one') : null,
-        isTrade ? positive(body.price, 'the price of one share') : null,
+        isTrade ? (type === 'buy' && body.price === 0 ? 0 : positive(body.price, 'the price of one share')) : null,
         isTrade || type === 'split' ? null : positive(body.amount, 'the amount'),
         fees,
         typeof note === 'string' ? note.trim().slice(0, 500) : '',

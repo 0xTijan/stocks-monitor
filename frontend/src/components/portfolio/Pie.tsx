@@ -1,5 +1,6 @@
 "use client";
 
+import { formatOne, withPercent } from "@/lib/format";
 import Logo from "../terminal/Logo";
 
 export interface Slice { name: string; value: number; color: string; symbol?: string }
@@ -10,7 +11,7 @@ const at = (turn: number, radius: number) => {
   const angle = turn * 2 * Math.PI - Math.PI / 2;
   return [SIZE / 2 + Math.cos(angle) * radius, SIZE / 2 + Math.sin(angle) * radius] as const;
 };
-export const share = (part: number) => `${(part * 100).toFixed(1)}%`;
+export const share = (part: number) => withPercent(formatOne(part * 100));
 
 /** Slices clockwise from the top, in the given order. The list next to it has the exact numbers. */
 export default function Pie({ slices, active, onActive, label }: {
@@ -43,7 +44,7 @@ export default function Pie({ slices, active, onActive, label }: {
         })}
         {parts.filter((p) => p.part >= 0.04).map((p) => {
           const [x, y] = at(p.middle, RADIUS + 14);
-          return <text key={p.name} x={x} y={y} textAnchor="middle" dominantBaseline="central" className="fill-ink text-xs font-medium tabular-nums">{Math.round(p.part * 100)}%</text>;
+          return <text key={p.name} x={x} y={y} textAnchor="middle" dominantBaseline="central" className="fill-ink text-xs font-medium tabular-nums">{withPercent(Math.round(p.part * 100))}</text>;
         })}
       </svg>
       {parts.filter((p) => p.symbol && p.part >= 0.06).map((p) => {

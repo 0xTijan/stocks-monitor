@@ -1,25 +1,54 @@
-const number = (digits: number) =>
-  new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const two = number(2);
-const four = number(4);
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+import { getLanguage, Language, shareWord } from "./language";
 
-export const formatPrice = (v: number) => (Math.abs(v) > 0 && Math.abs(v) < 1 ? four : two).format(v).replace("-", "−");
-export const formatCompact = (v: number) => compact.format(v);
-export const formatPercent = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${two.format(Math.abs(v))}%`;
+// Slovenian writes 1.234,56 € and 5,20 %, with a space that does not break
+const FORMATS = Object.fromEntries((["en", "sl"] as const).map((language) => {
+  const locale = language === "sl" ? "sl-SI" : "en-US";
+  // Slovenian would write 1000 but 10.000, which looks uneven in a column
+  const useGrouping = "always" as unknown as boolean;
+  const digits = (min: number, max = min) => new Intl.NumberFormat(locale, { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping });
+  return [language, {
+    one: digits(1), two: digits(2), four: digits(4), upToSix: digits(0, 6),
+    compact: new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 }),
+  }];
+})) as Record<Language, Record<"one" | "two" | "four" | "upToSix" | "compact", Intl.NumberFormat>>;
+const use = () => FORMATS[getLanguage()];
+const inSlovenian = () => getLanguage() === "sl";
 
-export const formatDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const withPercent = (text: string | number) => (inSlovenian() ? `${text}\u00a0%` : `${text}%`);
+export const withEuro = (text: string) => (inSlovenian() ? `${text}\u00a0€` : `€${text}`);
+
+export const formatPrice = (v: number) => (Math.abs(v) > 0 && Math.abs(v) < 1 ? use().four : use().two).format(v).replace("-", "−");
+export const formatCompact = (v: number) => use().compact.format(v);
+export const formatPercent = (v: number) => withPercent(`${v > 0 ? "+" : v < 0 ? "−" : ""}${use().two.format(Math.abs(v))}`);
+/** One decimal, without a sign */
+export const formatOne = (v: number) => use().one.format(Math.abs(v));
+
+const date = (iso: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(inSlovenian() ? "sl-SI" : "en-GB", { ...options, timeZone: "UTC" });
+export const formatDate = (iso: string) => date(iso, { day: "numeric", month: "short", year: "numeric" });
+export const formatMonth = (iso: string) => date(iso, { month: "short", year: "numeric" });
+export const monthNames = () => Array.from({ length: 12 }, (_, i) => date(`2025-${String(i + 1).padStart(2, "0")}-01`, { month: "short" }));
+/** Dates and percentages on the axes of a chart */
+export const chartLocale = () => ({
+  ...(inSlovenian() ? { locale: "sl-SI", dateFormat: "dd. MMM yyyy" } : { dateFormat: "dd MMM yyyy" }),
+  percentageFormatter: (v: number) => formatPercent(v).replace("+", ""),
+});
 
 export const changeColor = (v: number | null | undefined) =>
   !v ? "text-muted" : v > 0 ? "text-up" : "text-down";
 
 /** Euros; `sign` writes a plus for gains */
 export const formatMoney = (v: number, sign = false) => {
-  const text = two.format(Math.abs(v));
-  const zero = text === "0.00";
-  return `${zero ? "" : v < 0 ? "−" : sign ? "+" : ""}€${text}`;
+  const zero = Math.abs(v) < 0.005;
+  return `${zero ? "" : v < 0 ? "−" : sign ? "+" : ""}${withEuro(use().two.format(Math.abs(v)))}`;
 };
-const upToSix = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 });
-export const formatShares = (v: number) => upToSix.format(v);
+export const formatShares = (v: number) => use().upToSix.format(v);
+export const countShares = (v: number, of = false) => `${formatShares(v)} ${shareWord(v, of)}`;
 export const sentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCase();
+/** A number as it is typed in a form */
+export const typed = (v: number | null | undefined) => {
+  if (v === null || v === undefined) return "";
+  // 1.234 would be read as a thousand
+  const text = String(v).replace(/^([1-9]\d{0,2}\.\d{3})$/, "$10");
+  return inSlovenian() ? text.replace(".", ",") : text;
+};

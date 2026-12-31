@@ -1,5 +1,6 @@
 "use client";
 
+import { Language, LANGUAGES, t, Text } from "@/lib/language";
 import { ReactNode, useState } from "react";
 import { Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import PhoneDialog from "./PhoneDialog";
@@ -29,36 +30,38 @@ const PREVIEWS: Record<PageLayout, ReactNode> = {
     </>
   ),
 };
-const LAYOUTS: { value: PageLayout; name: string; about: string }[] = [
+const LAYOUTS: { value: PageLayout; name: Text; about: Text }[] = [
   { value: "market", name: "Market", about: "All companies on one line, and the chart as a sentence" },
   { value: "classic", name: "Classic", about: "The chart first, with a toolbar and drawing tools" },
 ];
 
 /** A little chart in the colors of a theme */
 function ThemePreview({ theme }: { theme: ThemeName }) {
-  const t: Theme = THEMES[theme];
+  const c: Theme = THEMES[theme];
   const candles = [[22, 12, 1], [17, 10, 1], [19, 9, 0], [12, 12, 1], [15, 11, 0], [8, 13, 1]];
   return (
-    <svg viewBox="0 0 100 48" aria-hidden className="block w-full" style={{ backgroundColor: t.page, backgroundImage: t.pattern }}>
-      <path d="M22 48V12a5 5 0 0 1 5-5h73v41z" fill={t.panel} />
-      <path d="M5 15h11M5 23h11M5 31h11" stroke={t.muted} strokeWidth={2} strokeLinecap="round" />
-      <circle cx={8} cy={5} r={2.2} fill={t.accent} />
+    <svg viewBox="0 0 100 48" aria-hidden className="block w-full" style={{ backgroundColor: c.page, backgroundImage: c.pattern }}>
+      <path d="M22 48V12a5 5 0 0 1 5-5h73v41z" fill={c.panel} />
+      <path d="M5 15h11M5 23h11M5 31h11" stroke={c.muted} strokeWidth={2} strokeLinecap="round" />
+      <circle cx={8} cy={5} r={2.2} fill={c.accent} />
       {candles.map(([y, h, up], i) => (
         <rect key={i} x={33 + i * 10} y={y + 6} width={5} height={h} strokeWidth={1.4}
-          fill={up ? t.panel : t.chart.down} stroke={up ? t.chart.up : t.chart.down} />
+          fill={up ? c.panel : c.chart.down} stroke={up ? c.chart.up : c.chart.down} />
       ))}
-      <path d="M31 40c14 0 18-9 30-10s18-3 30-9" fill="none" stroke={t.series[0]} strokeWidth={1.8} strokeLinecap="round" />
+      <path d="M31 40c14 0 18-9 30-10s18-3 30-9" fill="none" stroke={c.series[0]} strokeWidth={1.8} strokeLinecap="round" />
     </svg>
   );
 }
 
 const choice = "has-checked:border-accent has-checked:bg-selected has-focus-visible:outline-2 cursor-pointer rounded-xl border-2 border-line outline-accent hover:border-muted";
 
-export default function Settings({ layout, glass, marks, theme, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+export default function Settings({ layout, glass, marks, theme, language, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   layout: PageLayout;
   glass: boolean;
   marks: boolean;
   theme: ThemeChoice;
+  language: Language;
+  onLanguage: (l: Language) => void;
   onGlass: (on: boolean) => void;
   onMarks: (on: boolean) => void;
   onLayout: (l: PageLayout) => void;
@@ -70,48 +73,59 @@ export default function Settings({ layout, glass, marks, theme, onLayout, onGlas
   const [phone, setPhone] = useState(false);
   return (
     <>
-    <Dialog title="Settings" onClose={onClose} wide>
+    <Dialog title={t("Settings")} onClose={onClose} wide>
       <div className="flex flex-col gap-6 overflow-y-auto p-4 text-sm">
         <fieldset>
-          <legend className="mb-2 font-semibold">Page layout</legend>
+          <legend className="mb-2 font-semibold">{t("Language")}</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {LANGUAGES.map((l) => (
+              <label key={l.value} lang={l.value} className={`${choice} px-3 py-2 text-center font-medium`}>
+                <input type="radio" name="language" className="sr-only" checked={l.value === language} onChange={() => onLanguage(l.value)} />
+                {l.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 font-semibold">{t("Page layout")}</legend>
           <div className="grid grid-cols-2 gap-3">
             {LAYOUTS.map((l) => (
               <label key={l.value} className={`${choice} p-2.5`}>
                 <input type="radio" name="layout" className="sr-only" checked={l.value === layout} onChange={() => onLayout(l.value)} />
                 <svg viewBox="0 0 120 75" fill="none" strokeWidth={1.2} strokeLinecap="round" aria-hidden className="w-full rounded-md border border-line bg-panel">{PREVIEWS[l.value]}</svg>
-                <span className="mt-2 block font-semibold">{l.name}</span>
-                <span className="block text-xs text-muted">{l.about}</span>
+                <span className="mt-2 block font-semibold">{t(l.name)}</span>
+                <span className="block text-xs text-muted">{t(l.about)}</span>
               </label>
             ))}
           </div>
           <label className={`mt-3 flex items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 ${layout === "market" ? "cursor-pointer hover:border-muted" : "opacity-50"}`}>
-            <span><span className="block font-semibold">Glass bubbles</span><span className="block text-xs text-muted">{layout === "market" ? "See-through, rounder and shinier. Works with every theme." : "Only for the Market layout"}</span></span>
+            <span><span className="block font-semibold">{t("Glass bubbles")}</span><span className="block text-xs text-muted">{layout === "market" ? t("See-through, rounder and shinier. Works with every theme.") : t("Only for the Market layout")}</span></span>
             <input type="checkbox" role="switch" className="switch" checked={glass} disabled={layout !== "market"} onChange={(e) => onGlass(e.target.checked)} />
           </label>
           <label className="mt-3 flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 hover:border-muted">
-            <span><span className="block font-semibold">My trades on the chart</span><span className="block text-xs text-muted">Purchases, sales, dividends and your average price, from the portfolio</span></span>
+            <span><span className="block font-semibold">{t("My trades on the chart")}</span><span className="block text-xs text-muted">{t("Purchases, sales, dividends and your average price, from the portfolio")}</span></span>
             <input type="checkbox" role="switch" className="switch" checked={marks} onChange={(e) => onMarks(e.target.checked)} />
           </label>
           <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-muted">Drag the lines between the parts of the page to resize them.</p>
-            <Button className="border border-line" disabled={!onResetSizes} onClick={onResetSizes}>Reset sizes</Button>
+            <p className="text-xs text-muted">{t("Drag the lines between the parts of the page to resize them.")}</p>
+            <Button className="border border-line" disabled={!onResetSizes} onClick={onResetSizes}>{t("Reset sizes")}</Button>
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-2 font-semibold">Theme</legend>
+          <legend className="mb-2 font-semibold">{t("Theme")}</legend>
           <label className={`${choice} block px-3 py-2`}>
             <input type="radio" name="theme" className="sr-only" checked={theme === "system"} onChange={() => onTheme("system")} />
-            Same as my computer <span className="text-muted">({THEMES.light.name} or {THEMES.dark.name})</span>
+            {t("Same as my computer")} <span className="text-muted">({t("{light} or {dark}", { light: t(THEMES.light.name), dark: t(THEMES.dark.name) })})</span>
           </label>
           {[false, true].map((dark) => (
-            <div key={String(dark)} role="group" aria-label={dark ? "Dark" : "Light"} className="mt-3">
-              <p className="mb-1.5 text-xs text-muted">{dark ? "Dark" : "Light"}</p>
+            <div key={String(dark)} role="group" aria-label={dark ? t("Dark") : t("Light")} className="mt-3">
+              <p className="mb-1.5 text-xs text-muted">{dark ? t("Dark") : t("Light")}</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {THEME_NAMES.filter((id) => THEMES[id].dark === dark).map((id) => (
                   <label key={id} className={`${choice} overflow-hidden`}>
                     <input type="radio" name="theme" className="sr-only" checked={id === theme} onChange={() => onTheme(id)} />
                     <ThemePreview theme={id} />
-                    <span className="block px-2 py-1.5 font-medium">{THEMES[id].name}</span>
+                    <span className="block px-2 py-1.5 font-medium">{t(THEMES[id].name)}</span>
                   </label>
                 ))}
               </div>
@@ -119,13 +133,13 @@ export default function Settings({ layout, glass, marks, theme, onLayout, onGlas
           ))}
         </fieldset>
         <section className="flex items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2">
-          <div><h3 className="font-semibold">Open on your phone</h3><p className="text-xs text-muted">Scan a code to use the app there</p></div>
-          <Button className="border border-line" onClick={() => setPhone(true)}>Show QR code</Button>
+          <div><h3 className="font-semibold">{t("Open on your phone")}</h3><p className="text-xs text-muted">{t("Scan a code to use the app there")}</p></div>
+          <Button className="border border-line" onClick={() => setPhone(true)}>{t("Show QR code")}</Button>
         </section>
         <section>
-          <h3 className="mb-2 font-semibold">Documentation</h3>
+          <h3 className="mb-2 font-semibold">{t("Documentation")}</h3>
           <ul className="space-y-1">
-            {[["/docs#guide", "Guide", "What everything does, and the keyboard keys"], ["/docs#custom-financial-scripting-language-documentation", "Script language", "Every command, indicator and example"]].map(([href, name, about]) => (
+            {[["/docs#guide", t("Guide"), t("What everything does, and the keyboard keys")], ["/docs#script", t("Script language"), t("Every command, indicator and example")]].map(([href, name, about]) => (
               <li key={href}>
                 <a href={href} target="_blank" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-raised">
                   <Icon name="book" /><span><span className="block font-medium">{name}</span><span className="block text-xs text-muted">{about}</span></span>

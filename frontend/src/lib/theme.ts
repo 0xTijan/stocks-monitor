@@ -1,9 +1,11 @@
+import { Text } from "@/lib/language";
+
 /**
  * Every color of the app. The page gets them as CSS variables (--color-page and so on), the chart uses them directly.
  * Lines need less contrast than text, so the chart has its own up and down.
  */
 export interface Theme {
-  name: string;
+  name: Text;
   dark: boolean;
   page: string; panel: string; raised: string; line: string; selected: string;
   ink: string; muted: string; accent: string; up: string; down: string;
@@ -170,7 +172,7 @@ export const THEME_CSS = THEME_NAMES.map((id) => {
 
 /** Colors are saved as a number, so that they suit every theme: four hues, then the same ones dashed */
 export const SLOTS = 8;
-export const SLOT_NAMES = [
+export const SLOT_NAMES: Text[] = [
   "Gold", "Violet", "Pink", "Green",
   "Gold, dashed", "Violet, dashed", "Pink, dashed", "Green, dashed",
 ];

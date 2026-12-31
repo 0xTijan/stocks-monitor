@@ -1,5 +1,6 @@
 "use client";
 
+import { t, tData, Text } from "@/lib/language";
 import { useMemo, useState } from "react";
 import { toInstrument } from "@/lib/api";
 import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
@@ -9,11 +10,11 @@ import { Item } from "@/types/types";
 type Cell = string | number | null;
 interface Row { id: string; group: string | null; cells: Record<string, Cell> }
 
-const LABELS: Record<string, string> = {
+const LABELS: Record<string, Text> = {
   symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
   sector_id: "Sector", quantity: "Shares", mic: "Exchange", isin: "ISIN",
 };
-const label = (key: string) => LABELS[key] ?? key.replaceAll("_", " ").replaceAll(",", " ");
+const label = (key: string) => LABELS[key] ? t(LABELS[key]) : key.replaceAll("_", " ").replaceAll(",", " ");
 
 function toRow({ item, extra_data }: Item): Row {
   const extra: Record<string, Cell> = {};
@@ -24,7 +25,7 @@ function toRow({ item, extra_data }: Item): Row {
   return {
     id: i.symbol,
     group: group as string | null,
-    cells: { ...rest, symbol: i.symbol, name: i.name, price: i.price, change: i.change, market_cap: i.marketCap, country: i.country },
+    cells: { ...rest, symbol: i.symbol, name: tData(i.name), price: i.price, change: i.change, market_cap: i.marketCap, country: tData(i.country) },
   };
 }
 
@@ -42,8 +43,8 @@ export default function ResultsTable({ items, current, onPick }: { items: Item[]
   // a new result comes in the order of its script
   const active = sort?.items === items ? sort : null;
 
-  if (!items) return <p className="px-4 py-8 text-center text-sm text-muted">Run a screen in the Script tab to see matching stocks here.</p>;
-  if (rows.length === 0) return <p className="px-4 py-8 text-center text-sm text-muted">Nothing matches the conditions of this script.</p>;
+  if (!items) return <p className="px-4 py-8 text-center text-sm text-muted">{t("Run a screen in the Script tab to see matching stocks here.")}</p>;
+  if (rows.length === 0) return <p className="px-4 py-8 text-center text-sm text-muted">{t("Nothing matches the conditions of this script.")}</p>;
 
   const keys = ["symbol", "name", "price", "change", "market_cap", "country"];
   for (const r of rows) for (const k of Object.keys(r.cells)) if (!keys.includes(k)) keys.push(k);
@@ -79,7 +80,7 @@ export default function ResultsTable({ items, current, onPick }: { items: Item[]
           <tbody key={group ?? ""}>
             {(group || groups.length > 1) && (
               <tr><th colSpan={keys.length} className="bg-raised px-3 py-1.5 text-left font-semibold">
-                <span className="sticky left-3">{group ?? "No group"} ({sorted.filter((r) => r.group === group).length})</span>
+                <span className="sticky left-3">{group ?? t("No group")} ({sorted.filter((r) => r.group === group).length})</span>
               </th></tr>
             )}
             {sorted.filter((r) => r.group === group).map((r) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { t, Text } from "@/lib/language";
 import { useMemo, useState } from "react";
 import { Instrument, onlyCountry } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
@@ -10,7 +11,7 @@ import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
 
 export interface WatchlistData { id: string; name: string; symbols: string[] }
 
-const BUILT_IN: { id: string; name: string; test: (i: Instrument) => boolean }[] = [
+const BUILT_IN: { id: string; name: Text; test: (i: Instrument) => boolean }[] = [
   { id: "all", name: "All companies", test: (i) => i.kind === "stock" },
   { id: "si", name: "Slovenia", test: (i) => i.kind === "stock" && i.country === "Slovenia" },
   { id: "hr", name: "Croatia", test: (i) => i.kind === "stock" && i.country === "Croatia" },
@@ -28,7 +29,7 @@ export const listSymbols = (id: string, lists: WatchlistData[], instruments: Ins
   return own?.symbols ?? instruments.filter((BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).test).map((i) => i.symbol);
 };
 export const listName = (id: string, lists: WatchlistData[], automatic: WatchlistData[]) =>
-  ([...automatic, ...lists].find((l) => l.id === id) ?? BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).name;
+  [...automatic, ...lists].find((l) => l.id === id)?.name ?? t((BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).name);
 
 /** The past year in a few pixels */
 function Spark({ values }: { values: number[] }) {
@@ -44,7 +45,7 @@ function Spark({ values }: { values: number[] }) {
 }
 
 type Order = "best" | "worst" | "name";
-const orderNames = (lens: Lens): Record<Order, string> =>
+const orderNames = (lens: Lens): Record<Order, Text> =>
   lens.lowFirst ? { best: "Lowest first", worst: "Highest first", name: "A to Z" } : { best: "Highest first", worst: "Lowest first", name: "A to Z" };
 
 export default function Watchlist({ instruments, lists, automatic, active, current, lens, values, stats, onActive, onLists, onPick, onAdd }: {
@@ -67,7 +68,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
   const [deleting, setDeleting] = useState(false);
 
   // with a single country, its list would be the same as all companies
-  const builtIn = onlyCountry(instruments) ? BUILT_IN.filter((l) => !COUNTRY_LISTS.includes(l.id)) : BUILT_IN;
+  const builtIn = BUILT_IN.filter((l) => !onlyCountry(instruments) || !COUNTRY_LISTS.includes(l.id)).map((l) => ({ id: l.id, name: t(l.name) }));
   const own = lists.find((l) => l.id === active);
   const name = listName(active, lists, automatic);
 
@@ -100,7 +101,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
   return (
     <div className="surface flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between px-3">
-        <Menu label="Choose a list" plain button={<span className="flex items-center gap-1 word border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
+        <Menu label={t("Choose a list")} plain button={<span className="flex items-center gap-1 word border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
           {(close) => (
             <>
               {automatic.map((l) => <MenuItem key={l.id} active={l.id === active} onClick={() => { onActive(l.id); setDeleting(false); close(); }}>{l.name} ({l.symbols.length})</MenuItem>)}
@@ -110,40 +111,40 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
                 </div>
               ))}
               <div className="border-t border-line">
-                <MenuItem onClick={() => { setNaming({ id: null, name: "" }); close(); }}><Icon name="plus" size={16} />New list</MenuItem>
-                {own && <MenuItem onClick={() => { setNaming({ id: own.id, name: own.name }); close(); }}><Icon name="pencil" size={16} />Rename {own.name}</MenuItem>}
-                {own && <MenuItem onClick={() => { setDeleting(true); close(); }}><Icon name="trash" size={16} />Delete {own.name}</MenuItem>}
+                <MenuItem onClick={() => { setNaming({ id: null, name: "" }); close(); }}><Icon name="plus" size={16} />{t("New list")}</MenuItem>
+                {own && <MenuItem onClick={() => { setNaming({ id: own.id, name: own.name }); close(); }}><Icon name="pencil" size={16} />{t("Rename {name}", { name: own.name })}</MenuItem>}
+                {own && <MenuItem onClick={() => { setDeleting(true); close(); }}><Icon name="trash" size={16} />{t("Delete {name}", { name: own.name })}</MenuItem>}
               </div>
             </>
           )}
         </Menu>
         <div className="flex items-center">
-        {own && <IconButton icon="plus" label={`Add a symbol to ${own.name}`} onClick={onAdd} />}
-        <Menu label="Order of the list" align="right" button={<Icon name="sort" />}>
-          {(close) => (["best", "worst", "name"] as const).map((o) => <MenuItem key={o} active={o === order} onClick={() => { setOrder(o); close(); }}>{orderNames(lens)[o]}</MenuItem>)}
+        {own && <IconButton icon="plus" label={t("Add a symbol to {name}", { name: own.name })} onClick={onAdd} />}
+        <Menu label={t("Order of the list")} align="right" button={<Icon name="sort" />}>
+          {(close) => (["best", "worst", "name"] as const).map((o) => <MenuItem key={o} active={o === order} onClick={() => { setOrder(o); close(); }}>{t(orderNames(lens)[o])}</MenuItem>)}
         </Menu>
         </div>
       </div>
 
       {naming && (
         <form className="flex gap-1.5 px-3 pb-2" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
-          <input autoFocus className={inputClass} placeholder="List name" aria-label="List name" value={naming.name} maxLength={40}
+          <input autoFocus className={inputClass} placeholder={t("List name")} aria-label={t("List name")} value={naming.name} maxLength={40}
             onChange={(e) => setNaming({ ...naming, name: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setNaming(null)} />
-          <IconButton icon="check" label="Save name" type="submit" disabled={!naming.name.trim()} />
-          <IconButton icon="close" label="Cancel" onClick={() => setNaming(null)} />
+          <IconButton icon="check" label={t("Save name")} type="submit" disabled={!naming.name.trim()} />
+          <IconButton icon="close" label={t("Cancel")} onClick={() => setNaming(null)} />
         </form>
       )}
       {deleting && own && (
         <div className="flex items-center gap-1 px-3 pb-2 text-sm">
-          <span className="flex-1">Delete {own.name}?</span>
+          <span className="flex-1">{t("Delete {name}", { name: own.name })}?</span>
           <button type="button" className="h-9 rounded px-3 font-semibold text-down hover:bg-raised"
-            onClick={() => { onLists(lists.filter((l) => l.id !== own.id)); onActive("all"); setDeleting(false); }}>Delete</button>
-          <button type="button" className="h-9 rounded px-3 hover:bg-raised" onClick={() => setDeleting(false)}>Keep</button>
+            onClick={() => { onLists(lists.filter((l) => l.id !== own.id)); onActive("all"); setDeleting(false); }}>{t("Delete")}</button>
+          <button type="button" className="h-9 rounded px-3 hover:bg-raised" onClick={() => setDeleting(false)}>{t("Keep")}</button>
         </div>
       )}
 
       <div className="px-3 pb-2">
-        <input className={inputClass} placeholder="Filter this list" aria-label="Filter this list" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className={inputClass} placeholder={t("Filter this list")} aria-label={t("Filter this list")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <div className="@container min-h-0 flex-1 overflow-y-auto px-1.5">
         {rows.map((i) => (
@@ -158,7 +159,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
               <span className={`w-16 text-right tabular-nums ${lensColor(values.get(i.symbol), lens)}`}>{formatLens(values.get(i.symbol), lens)}</span>
             </button>
             {own && (
-              <button type="button" aria-label={`Remove ${i.symbol} from ${own.name}`} title="Remove from list"
+              <button type="button" aria-label={t("Remove {symbol} from {name}", { symbol: i.symbol, name: own.name })} title={t("Remove from list")}
                 className="mr-1 flex h-8 w-7 items-center justify-center rounded text-muted hover:text-ink"
                 onClick={() => onLists(lists.map((l) => (l.id === own.id ? { ...l, symbols: l.symbols.filter((s) => s !== i.symbol) } : l)))}>
                 <Icon name="close" size={14} />
@@ -169,8 +170,8 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
         {rows.length === 0 && (
           <div className="px-4 py-8 text-center text-sm text-muted">
             {own && own.symbols.length === 0
-              ? <button type="button" className="text-accent hover:underline" onClick={onAdd}>Add the first symbol</button>
-              : "Nothing matches the filter."}
+              ? <button type="button" className="text-accent hover:underline" onClick={onAdd}>{t("Add the first symbol")}</button>
+              : t("Nothing matches the filter.")}
           </div>
         )}
       </div>

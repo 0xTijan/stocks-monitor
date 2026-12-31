@@ -1,3 +1,4 @@
+import { t, tError } from "@/lib/language";
 import { Response } from "@/types/types";
 
 type Job = { script: string; resolve: (r: Response) => void; reject: (e: Error) => void };
@@ -14,11 +15,11 @@ function start(): Worker {
     // After a crash the instance is unusable; run what is left in a new one
     if (data.crashed) restart();
     if (!job) return;
-    if (data.error) job.reject(new Error(data.error));
+    if (data.error) job.reject(new Error(tError(data.error)));
     else job.resolve(data.result);
   };
   w.onerror = () => {
-    for (const job of jobs.values()) job.reject(new Error("The script engine could not start"));
+    for (const job of jobs.values()) job.reject(new Error(t("The script engine could not start")));
     jobs.clear();
     w.terminate();
     worker = null;

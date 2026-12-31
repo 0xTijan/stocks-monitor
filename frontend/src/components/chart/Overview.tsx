@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/language";
 import { PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { IChartApi, Logical } from "lightweight-charts";
 
@@ -89,11 +90,11 @@ export default function Overview({ chart, closes, onDone }: {
       ref={box}
       role="slider"
       tabIndex={0}
-      aria-label="Visible dates. Drag to move, drag an edge to zoom."
+      aria-label={t("Visible dates. Drag to move, drag an edge to zoom.")}
       aria-valuemin={0}
       aria-valuemax={count - 1}
       aria-valuenow={Math.round(Math.max(0, view.from))}
-      aria-valuetext={`${closes[Math.max(0, Math.round(view.from))]?.time ?? ""} to ${closes[Math.min(closes.length - 1, Math.round(view.to))]?.time ?? ""}`}
+      aria-valuetext={`${closes[Math.max(0, Math.round(view.from))]?.time ?? ""} – ${closes[Math.min(closes.length - 1, Math.round(view.to))]?.time ?? ""}`}
       className="relative h-full min-w-0 flex-1 cursor-grab touch-none select-none overflow-hidden rounded-md bg-raised active:cursor-grabbing"
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onKeyDown={(e) => {

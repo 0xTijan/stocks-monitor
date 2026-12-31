@@ -8,6 +8,9 @@ Choose one in **Settings** (the gear).
 
 Both show the same charts, lists and drawings, so you can switch at any time.
 
+## Language
+Choose English or Slovenian in **Settings**. Numbers, dates and this documentation change too. The descriptions of the companies are only in English. Every device remembers its own language.
+
 ## Themes
 **Settings** has nine light themes and nine dark ones. The quiet ones are Adriatic, Paper, Karst, Lavender, Night sea, Graphite, Pine and Teran. The loud ones have a pattern behind the page: Soča, Honeycomb, Riso, Spritz, Blueprint, Phosphor, Neon, Licitar, White gold and Black gold. Paper and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Night sea.
 
@@ -49,6 +52,7 @@ Open it with the **Portfolio** button. Type in what you bought, sold and receive
 - **Cash:** with **Track cash** on, enter deposits and withdrawals too. The app tells you when a deposit seems to be missing. With it off, only the companies count.
 - **How it is split:** the pie shows companies, sectors or countries. With more than eight, the smallest share one slice, and the list still has each of them.
 - **Average price:** every purchase and its fees go into one average. The profit of a sale is measured against it.
+- **Free shares:** enter them as a purchase with the price 0. They count as profit in euros, but do not lift the percentage.
 - **Return:** the percentage leaves out the effect of money you add or take out, so you can compare it with an index. The yearly return on your money does count when and how much you put in.
 - **Before 2023** you can type Croatian prices in kuna. They become euros at the official rate, 7.5345.
 - **Share splits:** the app finds most of them and corrects your number of shares, shown in the history. Add the others yourself with **Share split**, such as when ten shares become one.

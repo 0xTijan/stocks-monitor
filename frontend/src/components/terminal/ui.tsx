@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/language";
 import { ButtonHTMLAttributes, CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 
 const PATHS = {
@@ -113,7 +114,7 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
       <div className="flex max-h-[80dvh] flex-col *:relative">
         <div className="flex items-center justify-between border-b border-line py-1.5 pl-4 pr-2">
           <h2 className="font-display text-lg font-semibold">{title}</h2>
-          <IconButton icon="close" label="Close" onClick={onClose} />
+          <IconButton icon="close" label={t("Close")} onClick={onClose} />
         </div>
         {children}
       </div>

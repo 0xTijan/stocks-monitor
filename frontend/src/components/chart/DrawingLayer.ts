@@ -1,3 +1,4 @@
+import { t } from "@/lib/language";
 import type { IChartApi, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesApi, ISeriesPrimitive, ISeriesPrimitiveAxisView, Logical, SeriesAttachedParameter, SeriesType, Time } from "lightweight-charts";
 import { Drawing, FIB_LEVELS, Grab, hitTest, Point, rayEnd, XY } from "@/lib/drawings";
 import { formatPercent, formatPrice } from "@/lib/format";
@@ -144,7 +145,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     }
     if (d.type === "text") {
       c.font = "600 14px 'Geist Variable', system-ui, sans-serif";
-      c.fillText(d.text || "Text", a.x, a.y);
+      c.fillText(d.text || t("Text"), a.x, a.y);
     }
     if (d.type === "fib") {
       const left = Math.min(a.x, b.x);
@@ -189,7 +190,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     c.globalAlpha = 1;
     const bars = Math.round(this.toLogical(to.time) - this.toLogical(from.time));
     const days = toDay(to.time) - toDay(from.time);
-    const text = `${diff >= 0 ? "+" : "−"}${formatPrice(Math.abs(diff))} (${formatPercent((diff / from.price) * 100)})  ${bars} bars, ${days} days`;
+    const text = `${diff >= 0 ? "+" : "−"}${formatPrice(Math.abs(diff))} (${formatPercent((diff / from.price) * 100)})  ${t("{bars} bars, {days} days", { bars, days })}`;
     const w = c.measureText(text).width + 16;
     const x = (a.x + b.x) / 2 - w / 2;
     const y = b.y + (diff >= 0 ? -30 : 8);

@@ -1,3 +1,5 @@
+import { Text } from "@/lib/language";
+
 export type Tool = "cursor" | "trend" | "ray" | "hline" | "vline" | "rect" | "fib" | "text" | "measure";
 
 export interface Point { time: string; price: number }
@@ -10,7 +12,7 @@ export interface Drawing {
   text?: string;
 }
 
-export const TOOLS: { tool: Tool; name: string }[] = [
+export const TOOLS: { tool: Tool; name: Text }[] = [
   { tool: "cursor", name: "Select" },
   { tool: "trend", name: "Trend line" },
   { tool: "ray", name: "Ray" },

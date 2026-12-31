@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/language";
 import { KeyboardEvent, PointerEvent, useRef } from "react";
 
 /** The next element in that direction which is shown and is not a separator itself */
@@ -66,7 +67,7 @@ export default function Splitter({ label, direction, target, reversed = false, m
   };
 
   return (
-    <div role="separator" tabIndex={0} aria-label={label} title={`${label}. Double-click for the normal size.`} aria-orientation={horizontal ? "vertical" : "horizontal"}
+    <div role="separator" tabIndex={0} aria-label={label} title={`${label}. ${t("Double-click for the normal size.")}`} aria-orientation={horizontal ? "vertical" : "horizontal"}
       onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onDoubleClick={onReset} onKeyDown={key}
       className={`${gap ? "gap" : ""} group relative z-20 shrink-0 touch-none select-none outline-none
         ${horizontal ? "cursor-col-resize after:-inset-x-1.5 after:inset-y-0 pointer-coarse:after:-inset-x-3" : "cursor-row-resize after:inset-x-0 after:-inset-y-1.5 pointer-coarse:after:-inset-y-2.5"}

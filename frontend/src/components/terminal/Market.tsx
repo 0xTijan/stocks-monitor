@@ -1,8 +1,10 @@
 "use client";
 
+import { withPercent } from "@/lib/format";
+import { capital, t } from "@/lib/language";
 import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Instrument } from "@/lib/api";
-import { customLens, formatLens, Lens, lensColor, LENSES } from "@/lib/market";
+import { customLens, formatLens, lensName, Lens, lensColor, LENSES } from "@/lib/market";
 import Brand from "./Brand";
 import Logo from "./Logo";
 import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
@@ -105,18 +107,18 @@ export default function Market({ instruments, lens, values, loading, group, owne
   const center = (box.height - 26) / 2;
 
   return (
-    <section aria-label="Market" className={`surface shrink-0 flex-col ${open ? "h-[var(--height,13rem)] max-h-[60dvh] max-md:h-[var(--height,16rem)]" : ""} ${className}`}
+    <section aria-label={t("Market")} className={`surface shrink-0 flex-col ${open ? "h-[var(--height,13rem)] max-h-[60dvh] max-md:h-[var(--height,16rem)]" : ""} ${className}`}
       style={height === undefined ? undefined : { "--height": `${height}px` } as CSSProperties}>
       <div className="flex h-12 shrink-0 items-center gap-1 px-3">
         <Brand className="mr-4 max-w-56 shrink-0 max-md:hidden" />
         <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
-          <span className="mr-1.5 hidden shrink-0 text-muted sm:block">The market by</span>
-          <Menu label="Order the market by" plain button={<span className="flex min-w-0 items-center gap-1 word border-b-2 border-ink"><span className="truncate">{lens.name}</span><Icon name="down" size={16} /></span>}>
+          <span className="mr-1.5 hidden shrink-0 text-muted sm:block">{t("The market by")}</span>
+          <Menu label={t("Order the market by")} plain button={<span className="flex min-w-0 items-center gap-1 word border-b-2 border-ink"><span className="truncate">{lensName(lens)}</span><Icon name="down" size={16} /></span>}>
             {(close) => (
               <>
-                {LENSES.map((l) => <MenuItem key={l.id} active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{l.name[0].toUpperCase() + l.name.slice(1)}</MenuItem>)}
+                {LENSES.map((l) => <MenuItem key={l.id} active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{capital(lensName(l))}</MenuItem>)}
                 <form className="mt-1 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (formula.trim()) { onLens(customLens(formula.trim()).id); close(); } }}>
-                  <label className="block text-xs text-muted">Your own formula
+                  <label className="block text-xs text-muted">{t("Your own formula")}
                     <input className={`${inputClass} mt-1 font-mono`} placeholder="EMA(20) / EMA(100)" value={formula} onChange={(e) => setFormula(e.target.value)} />
                   </label>
                 </form>
@@ -125,17 +127,17 @@ export default function Market({ instruments, lens, values, loading, group, owne
           </Menu>
         </h1>
         {loading
-          ? <span className="ml-3 text-sm text-muted">Calculating…</span>
+          ? <span className="ml-3 text-sm text-muted">{t("Calculating…")}</span>
           : lens.middle !== undefined && known.length > 0 && (
             <p className="ml-3 hidden shrink-0 text-sm tabular-nums md:block">
-              <span className="text-up">{above} {lens.middle === 0 ? "up" : "above"}</span>
+              <span className="text-up">{above} {t(lens.middle === 0 ? "up" : "above")}</span>
               <span className="text-muted">, </span>
-              <span className="text-down">{below} {lens.middle === 0 ? "down" : "below"}</span>
+              <span className="text-down">{below} {t(lens.middle === 0 ? "down" : "below")}</span>
             </p>
           )}
         <div className="flex-1" />
         {actions}
-        <IconButton icon={open ? "up" : "down"} label={open ? "Fold the market" : "Show the market"} className="max-md:hidden" onClick={() => onOpen(!open)} />
+        <IconButton icon={open ? "up" : "down"} label={open ? t("Fold the market") : t("Show the market")} className="max-md:hidden" onClick={() => onOpen(!open)} />
       </div>
 
       {open && (
@@ -149,10 +151,10 @@ export default function Market({ instruments, lens, values, loading, group, owne
           {middleX !== null && (
             <>
               <span aria-hidden className="absolute bottom-5 top-0 w-px bg-line" style={{ left: middleX }} />
-              <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.middle}{lens.unit === "percent" ? "%" : ""}</span>
+              <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.unit === "percent" ? withPercent(lens.middle!) : lens.middle}</span>
             </>
           )}
-          {lens.ends?.map((end, n) => <span key={end} className={`absolute bottom-0 text-xs text-muted ${n === 0 ? "left-7" : "right-7"}`}>{end}</span>)}
+          {lens.ends?.map((end, n) => <span key={end} className={`absolute bottom-0 text-xs text-muted ${n === 0 ? "left-7" : "right-7"}`}>{t(end)}</span>)}
           {indexes.map((i, n) => (
             <button key={i.symbol} type="button" onClick={() => onPick(i.symbol)} title={`${i.symbol} ${formatLens(values.get(i.symbol), lens)}`}
               className={`absolute bottom-0 flex flex-col text-xs hover:text-accent ${!crowded ? "-translate-x-1/2 items-center" : n === 0 ? "-translate-x-full items-end" : "items-start"}`}
@@ -182,7 +184,7 @@ export default function Market({ instruments, lens, values, loading, group, owne
               <span className="font-semibold">{byName.get(tip.symbol)?.name}</span> <span className="tabular-nums">{formatLens(tip.value, lens)}</span>
             </div>
           )}
-          {!loading && known.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-sm text-muted">No values for this order yet.</p>}
+          {!loading && known.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-sm text-muted">{t("No values for this order yet.")}</p>}
         </div>
       )}
     </section>

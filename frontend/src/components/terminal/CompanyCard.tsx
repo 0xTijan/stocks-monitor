@@ -1,14 +1,15 @@
 "use client";
 
+import { t, tData, Text } from "@/lib/language";
 import { useState } from "react";
 import { Instrument } from "@/lib/api";
-import { changeColor, formatCompact, formatMoney, formatPercent, formatPrice, formatShares, sentenceCase } from "@/lib/format";
+import { changeColor, formatCompact, formatMoney, formatPercent, formatPrice, formatShares, sentenceCase, withEuro } from "@/lib/format";
 import { Period, Stat } from "@/lib/market";
 import { Holding, holdingValue } from "@/lib/portfolio";
 import Logo from "./Logo";
 import { Button } from "./ui";
 
-const PERIODS: { id: Period; label: string }[] = [
+const PERIODS: { id: Period; label: Text }[] = [
   { id: "week", label: "1W" }, { id: "month", label: "1M" }, { id: "quarter", label: "3M" },
   { id: "half", label: "6M" }, { id: "ytd", label: "YTD" }, { id: "year", label: "1Y" },
 ];
@@ -24,9 +25,9 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
 }) {
   const [more, setMore] = useState(false);
   const facts = [
-    ["Market cap", instrument.marketCap && `€${formatCompact(instrument.marketCap)}`],
-    ["Sector", instrument.sector && sentenceCase(instrument.sector)],
-    ["Country", instrument.country],
+    [t("Market cap"), instrument.marketCap && withEuro(formatCompact(instrument.marketCap))],
+    [t("Sector"), instrument.sector && sentenceCase(tData(instrument.sector))],
+    [t("Country"), tData(instrument.country)],
     ["ISIN", instrument.isin],
   ].filter(([, v]) => v);
   const gain = holding ? holdingValue(holding) - holding.cost : 0;
@@ -49,7 +50,7 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
           const change = stat?.periods[id] ?? null;
           return (
             <div key={id} className="tile rounded bg-raised px-2 py-1.5">
-              <dt className="text-xs text-muted">{label}</dt>
+              <dt className="text-xs text-muted">{t(label)}</dt>
               <dd className={`tabular-nums ${changeColor(change)}`}>{change === null ? "–" : formatPercent(change)}</dd>
             </div>
           );
@@ -57,11 +58,11 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
       </dl>
 
       {holding ? (
-        <button type="button" onClick={onPortfolio} title="Open the portfolio" className="tile mt-1 flex w-full items-center justify-between gap-3 rounded bg-raised px-2 py-1.5 text-left tabular-nums hover:bg-selected">
-          <span><span className="block text-xs text-muted">You own {formatShares(holding.shares)}</span>{hideMoney ? "€ •••" : formatMoney(holdingValue(holding))}</span>
-          <span className="text-right"><span className="block text-xs text-muted">Bought at {formatPrice(holding.cost / holding.shares)}</span><span className={changeColor(gain)}>{holding.cost > 0 ? formatPercent((gain / holding.cost) * 100) : "–"}</span></span>
+        <button type="button" onClick={onPortfolio} title={t("Open the portfolio")} className="tile mt-1 flex w-full items-center justify-between gap-3 rounded bg-raised px-2 py-1.5 text-left tabular-nums hover:bg-selected">
+          <span><span className="block text-xs text-muted">{t("You own {n}", { n: formatShares(holding.shares) })}</span>{hideMoney ? "€ •••" : formatMoney(holdingValue(holding))}</span>
+          <span className="text-right"><span className="block text-xs text-muted">{t("Bought at {price}", { price: formatPrice(holding.cost / holding.shares) })}</span><span className={changeColor(gain)}>{holding.cost > 0 ? formatPercent((gain / holding.cost) * 100) : "–"}</span></span>
         </button>
-      ) : instrument.kind === "stock" && <Button className="mt-2 border border-line" onClick={onAddTrade}>Add to portfolio</Button>}
+      ) : instrument.kind === "stock" && <Button className="mt-2 border border-line" onClick={onAddTrade}>{t("Add to portfolio")}</Button>}
 
       <dl className="mt-3 space-y-1">
         {facts.map(([label, value]) => (
@@ -71,10 +72,10 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
       {instrument.description && (
         <p className="mt-3 text-muted">
           {more || instrument.description.length < 140 ? instrument.description : `${instrument.description.slice(0, 130)}… `}
-          {!more && instrument.description.length >= 140 && <button type="button" className="text-accent underline" onClick={() => setMore(true)}>More</button>}
+          {!more && instrument.description.length >= 140 && <button type="button" className="text-accent underline" onClick={() => setMore(true)}>{t("More")}</button>}
         </p>
       )}
-      {instrument.website && <a className="mt-2 inline-block text-accent underline" href={instrument.website} target="_blank" rel="noopener noreferrer">Website</a>}
+      {instrument.website && <a className="mt-2 inline-block text-accent underline" href={instrument.website} target="_blank" rel="noopener noreferrer">{t("Website")}</a>}
     </section>
   );
 }

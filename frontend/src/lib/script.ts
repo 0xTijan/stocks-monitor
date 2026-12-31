@@ -1,12 +1,14 @@
+import { Text } from "@/lib/language";
+
 // Translates between the chart toolbar (symbol, timeframe, indicators, comparisons)
 // and the scripting language, in both directions.
 
 export interface IndicatorType {
   key: string;
-  name: string;
+  name: Text;
   short: string;
-  about: string;
-  params: { label: string; value: number; decimal?: boolean }[];
+  about: Text;
+  params: { label: Text; value: number; decimal?: boolean }[];
   /** Functions of the scripting language that this indicator draws */
   calls: (p: number[]) => { fn: string; args: number[]; style?: "line" | "thin" | "histogram"; second?: boolean }[];
   /** Horizontal guide lines of its panel */
@@ -95,7 +97,7 @@ export const TIMEFRAMES = [
   { value: "1m", label: "M", name: "Monthly" },
   { value: "3m", label: "3M", name: "Quarterly" },
   { value: "1y", label: "Y", name: "Yearly" },
-] as const;
+] satisfies { value: string; label: Text; name: Text }[];
 
 export interface Indicator {
   id: string;
@@ -210,9 +212,9 @@ const yearsAgo = (n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export interface Preset { title: string; about: string; code: () => string; countries?: Country[] }
+export interface Preset { title: Text; about: Text; code: () => string; countries?: Country[] }
 
-export const PRESETS: { group: string; items: Preset[] }[] = [
+export const PRESETS: { group: Text; items: Preset[] }[] = [
   {
     group: "Screens",
     items: [

@@ -1,5 +1,6 @@
 "use client";
 
+import { t, Text } from "@/lib/language";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   AreaSeries, BarSeries, CandlestickSeries, createChart, createSeriesMarkers, CrosshairMode, HistogramSeries, IChartApi, ISeriesApi,
@@ -7,7 +8,7 @@ import {
 } from "lightweight-charts";
 import { Candle, ChartModel, ModelLine } from "@/lib/chartModel";
 import { Drawing, Grab, Point, pointsNeeded, Tool, XY } from "@/lib/drawings";
-import { formatPrice } from "@/lib/format";
+import { chartLocale, formatPrice } from "@/lib/format";
 import { newId } from "@/lib/script";
 import { isDashed, REST, slotColor, Theme } from "@/lib/theme";
 import { DrawingLayer } from "./DrawingLayer";
@@ -17,7 +18,7 @@ import Overview from "./Overview";
 
 export type ChartStyle = "candles" | "bars" | "line" | "area";
 export type Range = "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "5Y" | "All";
-export const RANGES: { value: Range; name: string }[] = [
+export const RANGES: { value: Range; name: Text }[] = [
   { value: "1M", name: "one month" }, { value: "3M", name: "3 months" }, { value: "6M", name: "6 months" },
   { value: "YTD", name: "this year" }, { value: "1Y", name: "one year" }, { value: "3Y", name: "3 years" },
   { value: "5Y", name: "5 years" }, { value: "All", name: "all years" },
@@ -182,7 +183,7 @@ export default function PriceChart(props: Props) {
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, minBarSpacing: 0.2 },
-      localization: { dateFormat: "dd MMM yyyy" },
+      localization: chartLocale(),
     });
     chartRef.current = chart;
     setChart(chart);
@@ -331,10 +332,10 @@ export default function PriceChart(props: Props) {
       time, position: kind === "sell" ? "aboveBar" as const : "belowBar" as const,
       shape: kind === "buy" ? "arrowUp" as const : kind === "sell" ? "arrowDown" as const : "circle" as const,
       color: kind === "dividend" ? theme.muted : theme.ink,
-      text: kind === "dividend" ? "Dividend" : texts.length > 3 ? `${texts.length} ${kind === "buy" ? "purchases" : "sales"}` : texts.join("  "),
+      text: kind === "dividend" ? t("Dividend") : texts.length > 3 ? t(kind === "buy" ? "{n} purchases" : "{n} sales", { n: texts.length }) : texts.join("  "),
     })));
     const line = average === null ? null : main.series.createPriceLine({
-      price: average, color: theme.ink, lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, axisLabelColor: theme.ink, axisLabelTextColor: theme.panel, title: "Your average",
+      price: average, color: theme.ink, lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, axisLabelColor: theme.ink, axisLabelTextColor: theme.panel, title: t("Your average"),
     });
     return () => {
       if (!chartRef.current) return; // the whole chart is gone
@@ -508,7 +509,7 @@ export default function PriceChart(props: Props) {
         </div>
       ))}
      </div>
-     <Splitter label="Height of the history strip" direction="y" target="after" min={36} minOther={160}
+     <Splitter label={t("Height of the history strip")} direction="y" target="after" min={36} minOther={160}
        onResize={props.onStripHeight} onReset={() => props.onStripHeight(undefined)} />
      <div className="flex shrink-0 items-center gap-2 px-2 py-1.5" style={{ height: props.stripHeight ?? 54 }}>
        {props.footer}

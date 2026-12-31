@@ -1,3 +1,4 @@
+import { t, Text } from "@/lib/language";
 import { Item } from "@/types/types";
 import { Instrument } from "./api";
 import { formatPercent, formatPrice } from "./format";
@@ -20,21 +21,21 @@ export interface Stat {
 /** One way to put all companies in order */
 export interface Lens {
   id: string;
-  /** Completes "The market by ..." */
-  name: string;
+  /** Completes "The market by ...", unless it is a script */
+  name: Text | null;
   unit: "percent" | "number";
   /** Value that separates good from bad */
   middle?: number;
   /** Low values are the interesting ones: they come first, and go to the right of the line */
   lowFirst?: boolean;
   /** What the left and right end of the line mean */
-  ends?: [string, string];
+  ends?: [Text, Text];
   /** Where the value comes from: a script expression, or the statistics */
   script?: string;
   value?: (i: Instrument, s: Stat | undefined) => number | null | undefined;
 }
 
-const period = (id: Period, name: string): Lens => ({ id, name, unit: "percent", middle: 0, value: (_, s) => s?.periods[id] });
+const period = (id: Period, name: Text): Lens => ({ id, name, unit: "percent", middle: 0, value: (_, s) => s?.periods[id] });
 
 export const LENSES: Lens[] = [
   { id: "day", name: "the day’s change", unit: "percent", middle: 0, value: (i) => i.change },
@@ -50,7 +51,8 @@ export const LENSES: Lens[] = [
   { id: "trend", name: "trend, MA 36 / MA 58", unit: "number", middle: 1, script: "MA(36) / MA(58)" },
 ];
 
-export const customLens = (script: string): Lens => ({ id: `= ${script}`, name: script, unit: "number", script });
+export const customLens = (script: string): Lens => ({ id: `= ${script}`, name: null, unit: "number", script });
+export const lensName = (lens: Lens) => (lens.name ? t(lens.name) : lens.script!);
 export const findLens = (id: string): Lens =>
   LENSES.find((l) => l.id === id) ?? (id.startsWith("= ") ? customLens(id.slice(2)) : LENSES[0]);
 

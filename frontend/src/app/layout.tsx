@@ -3,6 +3,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./globals.css";
+import { cookies } from "next/headers";
 import { THEME_CSS, THEME_NAMES } from "@/lib/theme";
 
 export const metadata: Metadata = {
@@ -17,9 +18,10 @@ const SET_THEME = `{
     ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }`;
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const language = (await cookies()).get("language")?.value === "sl" ? "sl" : "en";
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={language} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: SET_THEME }} />

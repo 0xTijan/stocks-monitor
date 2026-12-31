@@ -1,3 +1,4 @@
+import { t, tError } from "@/lib/language";
 import { Index, Stock } from "@/types/types";
 import { shortName, Stat } from "./market";
 import { NewEntry, Portfolio, PortfolioData } from "./portfolio";
@@ -119,10 +120,10 @@ export const loadClose = (symbol: string, date: string) => getJson<{ date: strin
 async function send(method: string, path: string, body?: unknown) {
   const res = await fetch(`/api/portfolios${path}`, {
     method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
-  }).catch(() => { throw new Error("Could not reach the backend. Is the app still running?"); });
+  }).catch(() => { throw new Error(t("Could not reach the backend. Is the app still running?")); });
   if (!res.ok) {
     const { error } = await res.json().catch(() => ({ error: null }));
-    throw new Error(error ?? "Could not save this. Is the app still running?");
+    throw new Error(error ? tError(error) : t("Could not save this. Is the app still running?"));
   }
   return res.status === 204 ? null : res.json();
 }

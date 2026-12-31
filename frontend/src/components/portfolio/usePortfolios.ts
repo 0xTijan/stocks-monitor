@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/language";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { loadPortfolios } from "@/lib/api";
 import { formatShares } from "@/lib/format";
@@ -13,7 +14,7 @@ export function usePortfolios(refresh: number) {
   const [data, setData] = useState<PortfolioData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(
-    () => loadPortfolios().then((d) => { setData(d); setError(null); }).catch(() => setError("Could not load the portfolio. Is the backend running?")),
+    () => loadPortfolios().then((d) => { setData(d); setError(null); }).catch(() => setError(t("Could not load the portfolio. Is the backend running?"))),
     []
   );
   useEffect(() => { reload(); }, [reload, refresh]);

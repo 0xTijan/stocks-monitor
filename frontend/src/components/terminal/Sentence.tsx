@@ -1,19 +1,19 @@
 "use client";
 
+import { capital, getLanguage, t, Text } from "@/lib/language";
 import { ReactNode } from "react";
 import { ChartStyle, Range, RANGES } from "@/components/chart/PriceChart";
+import { formatMonth } from "@/lib/format";
 import { compareSlot, indicatorLabel } from "@/lib/chartModel";
 import { ChartConfig, TIMEFRAMES } from "@/lib/script";
 import { isDashed, slotColor, Theme } from "@/lib/theme";
 import Logo from "./Logo";
 import { Icon, Menu, MenuItem } from "./ui";
 
-const EVERY: Record<string, string> = { "1d": "daily", "1w": "weekly", "1m": "monthly", "3m": "quarterly", "1y": "yearly" };
-export const STYLES: { value: ChartStyle; name: string }[] = [
+const EVERY: Record<string, Text> = { "1d": "daily", "1w": "weekly", "1m": "monthly", "3m": "quarterly", "1y": "yearly" };
+export const STYLES: { value: ChartStyle; name: Text }[] = [
   { value: "candles", name: "candles" }, { value: "bars", name: "bars" }, { value: "line", name: "line" }, { value: "area", name: "area" },
 ];
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
-const monthYear = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 
 /** An underlined word that opens a menu */
 const Word = ({ children, color, dashed, faded }: { children: ReactNode; color?: string; dashed?: boolean; faded?: boolean }) => (
@@ -61,68 +61,69 @@ export default function Sentence(props: {
   const isComparison = !isScript && config.compare.length > 0; // always lines, without indicators
   const isRatio = config.symbol.includes("/");
   return (
-    <div role="group" aria-label="Chart settings" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 font-display text-lg text-muted md:text-xl [&_button]:text-ink">
+    <div role="group" aria-label={t("Chart settings")} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 font-display text-lg text-muted md:text-xl [&_button]:text-ink">
       {isScript
-        ? <button type="button" className="group font-semibold" onClick={props.onScript}><Word>Your script</Word></button>
+        ? <button type="button" className="group font-semibold" onClick={props.onScript}><Word>{t("Your script")}</Word></button>
         : (
-          <button type="button" aria-label="Change symbol" title="Change company (or just start typing)" onClick={props.onSymbol} className="group flex items-center gap-2 font-semibold">
+          <button type="button" aria-label={t("Change symbol")} title={t("Change company (or just start typing)")} onClick={props.onSymbol} className="group flex items-center gap-2 font-semibold">
             {!isRatio && <Logo symbol={config.symbol} size={26} />}<Word>{props.name}</Word>
           </button>
         )}
-      <span>as</span>
-      <Menu label="Timeframe" plain button={<Word>{EVERY[props.timeframe] ?? props.timeframe}</Word>}>
-        {(close) => TIMEFRAMES.map((t, i) => (
-          <MenuItem key={t.value} active={t.value === props.timeframe} onClick={() => { props.onTimeframe(t.value); close(); }}>
-            <span className="flex-1">{capital(EVERY[t.value])}</span><kbd className="font-mono text-xs text-muted">{i + 1}</kbd>
+      {getLanguage() === "en" && <span>as</span>}
+      <Menu label={t("Timeframe")} plain button={<Word>{EVERY[props.timeframe] ? t(EVERY[props.timeframe]) : props.timeframe}</Word>}>
+        {(close) => TIMEFRAMES.map((x, i) => (
+          <MenuItem key={x.value} active={x.value === props.timeframe} onClick={() => { props.onTimeframe(x.value); close(); }}>
+            <span className="flex-1">{capital(t(EVERY[x.value]))}</span><kbd className="font-mono text-xs text-muted">{i + 1}</kbd>
           </MenuItem>
         ))}
       </Menu>
-      {isComparison ? <span>lines</span> : <Menu label="Chart style" plain button={<Word>{props.style}</Word>}>
+      {getLanguage() === "sl" && <span>kot</span>}
+      {isComparison ? <span>{t("lines")}</span> : <Menu label={t("Chart style")} plain button={<Word>{t(props.style)}</Word>}>
         {(close) => (
           <>
-            {STYLES.map((s) => <MenuItem key={s.value} active={s.value === props.style} onClick={() => { props.onStyle(s.value); close(); }}><Icon name={s.value} />{capital(s.name)}</MenuItem>)}
-            {props.canLog && <div className="border-t border-line"><MenuItem active={props.log} onClick={() => { props.onLog(); close(); }}><span className="w-[18px]">{props.log && <Icon name="check" size={16} />}</span>Logarithmic scale</MenuItem></div>}
+            {STYLES.map((s) => <MenuItem key={s.value} active={s.value === props.style} onClick={() => { props.onStyle(s.value); close(); }}><Icon name={s.value} />{capital(t(s.name))}</MenuItem>)}
+            {props.canLog && <div className="border-t border-line"><MenuItem active={props.log} onClick={() => { props.onLog(); close(); }}><span className="w-[18px]">{props.log && <Icon name="check" size={16} />}</span>{t("Logarithmic scale")}</MenuItem></div>}
           </>
         )}
       </Menu>}
-      <span>{props.zoom ? "from" : "over"}</span>
-      <Menu label="Visible dates" plain button={<Word>{props.zoom ? `${monthYear(props.zoom.from)} to ${monthYear(props.zoom.to)}` : range.name}</Word>}>
-        {(close) => RANGES.map((r) => <MenuItem key={r.value} active={!props.zoom && r.value === props.range} onClick={() => { props.onRange(r.value); close(); }}>{capital(r.name)}</MenuItem>)}
+      <span>{t(props.zoom ? "from" : "over")}</span>
+      <Menu label={t("Visible dates")} plain button={<Word>{props.zoom ? t("{from} to {to}", { from: formatMonth(props.zoom.from), to: formatMonth(props.zoom.to) }) : t(range.name)}</Word>}>
+        {(close) => RANGES.map((r) => <MenuItem key={r.value} active={!props.zoom && r.value === props.range} onClick={() => { props.onRange(r.value); close(); }}>{capital(t(r.name))}</MenuItem>)}
       </Menu>
 
       {!isScript && (
         <>
-          {!isComparison && <span>with</span>}
+          {!isComparison && <span>{t("with")}</span>}
           {!isComparison && config.indicators.map((i) => {
             const label = indicatorLabel(i);
             return (
               <Menu key={i.id} label={label} plain button={<Word color={slotColor(i.color, theme)} dashed={isDashed(i.color)} faded={hidden.has(i.id)}>{label}</Word>}>
                 {(close) => (
                   <>
-                    <MenuItem onClick={() => { props.onSettings(i.id); close(); }}><Icon name="settings" size={16} />Settings</MenuItem>
-                    <MenuItem onClick={() => { props.onToggle(i.id); close(); }}><Icon name={hidden.has(i.id) ? "eye" : "eyeOff"} size={16} />{hidden.has(i.id) ? "Show" : "Hide"}</MenuItem>
-                    <MenuItem onClick={() => { props.onRemoveIndicator(i.id); close(); }}><Icon name="close" size={16} />Remove</MenuItem>
+                    <MenuItem onClick={() => { props.onSettings(i.id); close(); }}><Icon name="settings" size={16} />{t("Settings")}</MenuItem>
+                    <MenuItem onClick={() => { props.onToggle(i.id); close(); }}><Icon name={hidden.has(i.id) ? "eye" : "eyeOff"} size={16} />{hidden.has(i.id) ? t("Show") : t("Hide")}</MenuItem>
+                    <MenuItem onClick={() => { props.onRemoveIndicator(i.id); close(); }}><Icon name="close" size={16} />{t("Remove")}</MenuItem>
                   </>
                 )}
               </Menu>
             );
           })}
-          {!isComparison && <Add label="Add an indicator" onClick={props.onAddIndicator}>indicator</Add>}
-          {isComparison && <span>against</span>}
+          {!isComparison && <Add label={t("Add an indicator")} onClick={props.onAddIndicator}>{t("indicator")}</Add>}
+          {isComparison && <span>{t("against")}</span>}
           {config.compare.map((symbol, i) => (
-            <Menu key={symbol} label={`Compared with ${symbol}`} plain button={<Word color={slotColor(compareSlot(i), theme)} dashed={isDashed(compareSlot(i))} faded={hidden.has(symbol)}>{props.nameOf(symbol)}</Word>}>
+            <Menu key={symbol} label={t("Compared with {name}", { name: symbol })} plain button={<Word color={slotColor(compareSlot(i), theme)} dashed={isDashed(compareSlot(i))} faded={hidden.has(symbol)}>{props.nameOf(symbol)}</Word>}>
               {(close) => (
                 <>
-                  <MenuItem onClick={() => { props.onOpenSymbol(symbol); close(); }}><Icon name="chart" size={16} />Open its chart</MenuItem>
-                  <MenuItem onClick={() => { props.onToggle(symbol); close(); }}><Icon name={hidden.has(symbol) ? "eye" : "eyeOff"} size={16} />{hidden.has(symbol) ? "Show" : "Hide"}</MenuItem>
-                  <MenuItem onClick={() => { props.onRemoveCompare(symbol); close(); }}><Icon name="close" size={16} />Remove</MenuItem>
+                  <MenuItem onClick={() => { props.onOpenSymbol(symbol); close(); }}><Icon name="chart" size={16} />{t("Open its chart")}</MenuItem>
+                  <MenuItem onClick={() => { props.onToggle(symbol); close(); }}><Icon name={hidden.has(symbol) ? "eye" : "eyeOff"} size={16} />{hidden.has(symbol) ? t("Show") : t("Hide")}</MenuItem>
+                  <MenuItem onClick={() => { props.onRemoveCompare(symbol); close(); }}><Icon name="close" size={16} />{t("Remove")}</MenuItem>
                 </>
               )}
             </Menu>
           ))}
           <span className="flex items-center gap-1.5">
-            {!isComparison && "against"}
-            <Add label="Compare with another" onClick={props.onAddCompare}>company</Add>
+            {!isComparison && t("against")}
+            <Add label={t("Compare with another")} onClick={props.onAddCompare}>{t("company")}</Add>
           </span>
         </>
       )}
