@@ -206,7 +206,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
               {PERIODS.map((p) => <Button key={p} active={p === view.period} aria-label={PERIOD_NAMES[p]} onClick={() => onView({ period: p })}>{p}</Button>)}
             </div>
           </Section>
-          <Allocation track={all} companies={data.companies} nameOf={nameOf} money={money} />
+          <Allocation track={all} companies={data.companies} nameOf={nameOf} money={money} theme={theme} />
         </div>
 
         <Section title="Holdings"><Holdings track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onAdd={add} /></Section>

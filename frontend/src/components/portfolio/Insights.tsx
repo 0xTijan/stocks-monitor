@@ -3,8 +3,10 @@
 import { ReactNode, useState } from "react";
 import { changeColor, formatDate, formatPercent, sentenceCase } from "@/lib/format";
 import { calendarReturns, Company, Entry, holdingValue, risk, sum, Track } from "@/lib/portfolio";
+import { sliceColors, Theme } from "@/lib/theme";
 import { Button } from "../terminal/ui";
 import { Money } from "./Holdings";
+import Pie, { share, Slice } from "./Pie";
 
 export function Section({ title, about, actions, className = "", children }: { title: string; about?: ReactNode; actions?: ReactNode; className?: string; children: ReactNode }) {
   return (
@@ -22,32 +24,52 @@ const COUNTRY: Record<string, string> = { XLJU: "Slovenia", XZAG: "Croatia", XWB
 const SPLIT_BY = { company: "Company", sector: "Sector", country: "Country" };
 
 /** How the value is divided */
-export function Allocation({ track, companies, nameOf, money }: { track: Track; companies: Company[]; nameOf: (s: string) => string; money: Money }) {
+export function Allocation({ track, companies, nameOf, money, theme }: { track: Track; companies: Company[]; nameOf: (s: string) => string; money: Money; theme: Theme }) {
   const [by, setBy] = useState<keyof typeof SPLIT_BY>("company");
-  const parts = new Map<string, number>();
+  const [active, setActive] = useState<string | null>(null);
+  const parts = new Map<string, { value: number; symbol?: string }>();
+  // in the order of buying, so that a color stays with its company when values change
   for (const h of track.holdings) {
     if (h.shares <= 0) continue;
     const c = companies.find((x) => x.symbol === h.symbol);
     const name = by === "company" ? nameOf(h.symbol) : by === "country" ? COUNTRY[c?.mic ?? ""] ?? "Other" : c?.sector ? sentenceCase(c.sector) : "Other";
-    parts.set(name, (parts.get(name) ?? 0) + holdingValue(h));
+    parts.set(name, { value: (parts.get(name)?.value ?? 0) + holdingValue(h), symbol: by === "company" ? h.symbol : undefined });
   }
-  if (track.cash > 0.005) parts.set("Cash", track.cash);
-  const rows = [...parts].sort((a, b) => b[1] - a[1]);
-  const total = sum(rows.map((r) => r[1]));
-  const largest = rows[0]?.[1] ?? 1;
+  const colors = sliceColors(theme);
+  const bySize = [...parts].map(([name, p]) => ({ name, ...p })).filter((p) => p.value > 0).sort((a, b) => b.value - a.value);
+  // more than eight colors cannot be told apart, so the smallest share one slice
+  const own = bySize.slice(0, bySize.length > colors.length ? colors.length - 1 : colors.length);
+  const small = bySize.slice(own.length);
+  const order = [...parts.keys()].filter((name) => own.some((p) => p.name === name));
+  const colorOf = (name: string) => (order.includes(name) ? colors[order.indexOf(name)] : theme.muted);
+  const cash = track.cash > 0.005 ? [{ name: "Cash", value: track.cash, color: theme.chart.rest }] : [];
+  const rest = `${small.length} smaller`;
+  const slices: Slice[] = [
+    ...own.map((p) => ({ ...p, color: colorOf(p.name) })),
+    ...(small.length ? [{ name: rest, value: sum(small.map((p) => p.value)), color: theme.muted }] : []),
+    ...cash,
+  ];
+  const rows = [...bySize.map((p) => ({ name: p.name, value: p.value, color: colorOf(p.name) })), ...cash].sort((a, b) => b.value - a.value);
+  const total = sum(rows.map((r) => r.value));
+  const sliceOf = (name: string) => (small.some((p) => p.name === name) ? rest : name);
   return (
-    <Section title="How it is split" actions={(
-      <div role="group" aria-label="Split by" className="flex">{(Object.keys(SPLIT_BY) as (keyof typeof SPLIT_BY)[]).map((k) => <Button key={k} active={k === by} onClick={() => setBy(k)}>{SPLIT_BY[k]}</Button>)}</div>
+    <Section title="How it is split" className="@container" actions={(
+      <div role="group" aria-label="Split by" className="flex">{(Object.keys(SPLIT_BY) as (keyof typeof SPLIT_BY)[]).map((k) => <Button key={k} active={k === by} onClick={() => { setBy(k); setActive(null); }}>{SPLIT_BY[k]}</Button>)}</div>
     )}>
       {rows.length === 0 ? <p className="text-sm text-muted">Nothing to split yet.</p> : (
-        <ul className="max-h-80 space-y-2.5 overflow-y-auto pr-1 text-sm tabular-nums">
-          {rows.map(([name, value]) => (
-            <li key={name} title={money(value)}>
-              <div className="flex justify-between gap-3"><span className="truncate">{name}</span><span className="shrink-0"><span className="text-muted">{money(value)}</span> <span className="inline-block w-14 text-right font-medium">{((value / total) * 100).toFixed(1)}%</span></span></div>
-              <div aria-hidden className="mt-1 h-2 rounded-r bg-accent" style={{ width: `${Math.max(0.5, (value / largest) * 100)}%`, opacity: name === "Cash" ? 0.45 : 1 }} />
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:gap-6">
+          <Pie slices={slices} active={active} onActive={setActive} label={`Split by ${SPLIT_BY[by].toLowerCase()}`} />
+          <ul className="max-h-64 min-w-0 flex-1 overflow-y-auto text-sm tabular-nums" onMouseLeave={() => setActive(null)}>
+            {rows.map((r) => (
+              <li key={r.name} title={r.name} onMouseEnter={() => setActive(sliceOf(r.name))} className={`flex items-center gap-2 rounded-lg px-1.5 py-1 ${active === sliceOf(r.name) ? "bg-raised" : ""}`}>
+                <span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: r.color }} />
+                <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                <span className="shrink-0 text-muted">{money(r.value)}</span>
+                <span className="w-14 shrink-0 text-right font-medium">{share(r.value / total)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Section>
   );

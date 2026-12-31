@@ -179,6 +179,13 @@ export const REST = -2; // lines beyond the palette
 
 export const slotColor = (slot: number, theme: Theme) =>
   slot === INK ? theme.ink : slot === REST ? theme.chart.rest : theme.series[slot % 4];
+// Slices of a pie: eight hues in an order where neighbors differ, also for color-blind readers
+const LIGHT_SLICES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+const DARK_SLICES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+const BRIGHT_SLICES = ["#79b8ff", "#ff9a4d", "#35d9c0", "#ffe680", "#ff8fc8", "#6fd872", "#c4b2ff", "#ff8a80"];
+export const sliceColors = (theme: Theme) =>
+  // strong colors behind the pie need brighter slices
+  theme.name === "Blueprint" || theme.name === "Licitar" ? BRIGHT_SLICES : theme.dark ? DARK_SLICES : LIGHT_SLICES;
 export const isDashed = (slot: number) => slot >= 4;
 
 // Drawings used to be saved with one of these colors

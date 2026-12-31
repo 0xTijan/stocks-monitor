@@ -47,6 +47,7 @@ Open it with the **Portfolio** button. Type in what you bought, sold and receive
 
 - **Several portfolios:** make one for each broker or family member. "All portfolios" adds them together.
 - **Cash:** with **Track cash** on, enter deposits and withdrawals too. The app tells you when a deposit seems to be missing. With it off, only the companies count.
+- **How it is split:** the pie shows companies, sectors or countries. With more than eight, the smallest share one slice, and the list still has each of them.
 - **Average price:** every purchase and its fees go into one average. The profit of a sale is measured against it.
 - **Return:** the percentage leaves out the effect of money you add or take out, so you can compare it with an index. The yearly return on your money does count when and how much you put in.
 - **Before 2023** you can type Croatian prices in kuna. They become euros at the official rate, 7.5345.
