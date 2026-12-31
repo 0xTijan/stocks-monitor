@@ -18,7 +18,7 @@ export default function LayoutMenu({ layouts, current, onOpen, onSave, onSaveAs,
   const active = layouts.find((l) => l.id === current);
   return (
     <>
-      <Menu label="Layouts" align="right" button={<><Icon name="layout" /><span className="hidden max-w-32 truncate lg:block">{active?.name ?? "Layouts"}</span><Icon name="down" size={16} /></>}>
+      <Menu label="Layouts" align="right" button={<><Icon name="layout" /><span className="hidden max-w-32 truncate xl:block">{active?.name ?? "Layouts"}</span><Icon name="down" size={16} /></>}>
         {(close) => (
           <>
             {layouts.length === 0 && <p className="max-w-60 px-3 py-2 text-sm text-muted">A layout remembers the symbol, timeframe and indicators of a chart.</p>}

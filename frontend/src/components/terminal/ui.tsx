@@ -8,6 +8,9 @@ const PATHS = {
   close: "M6 6l12 12M18 6 6 18",
   check: "M5 12.5l4.5 4.5L19 7.5",
   down: "M7 10l5 5 5-5",
+  up: "M7 14l5-5 5 5",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 3v1.5M12 19.5v1.5M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1",
+  moon: "M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5",
   star: "M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z",
   eye: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6m9-2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
   eyeOff: "M4 4l16 16M6.5 7.5C4.3 9.2 3 12 3 12s3.5 6 9 6c1.6 0 3-.5 4.2-1.2M10.5 6.2A8 8 0 0 1 12 6c5.5 0 9 6 9 6a16 16 0 0 1-2 2.6",
@@ -15,6 +18,11 @@ const PATHS = {
   trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7",
   refresh: "M19 12a7 7 0 1 1-2-4.9M19 4v4h-4",
   chart: "M4 19h16M6 15l4-5 3.5 3L19 6",
+  sort: "M4 7h16M4 12h10M4 17h5",
+  book: "M5 5.5A1.5 1.5 0 0 1 6.5 4H19v13H6.5A1.5 1.5 0 0 0 5 18.5zM5 18.5A1.5 1.5 0 0 0 6.5 20H19v-3",
+  gear: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M10.5 3h3l.5 2.6 1.9 1.1 2.5-.9 1.5 2.6-2 1.7v2.2l2 1.7-1.5 2.6-2.5-.9-1.9 1.1-.5 2.6h-3l-.5-2.6-1.9-1.1-2.5.9L3.6 14l2-1.7v-2.2l-2-1.7 1.5-2.6 2.5.9L9.5 5.6z",
+  info: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 11v5M12 8v.1",
+  market: "M3 19h18M6 13a2 2 0 1 0 0-.1M12 7a2 2 0 1 0 0-.1M18 12a2 2 0 1 0 0-.1",
   list: "M4 6h16M4 12h16M4 18h16",
   code: "M9 7l-5 5 5 5M15 7l5 5-5 5",
   table: "M4 5h16v14H4zM4 10h16M10 10v9",
@@ -57,8 +65,8 @@ export function Button({ active, className = "", ...rest }: ButtonProps) {
     <button
       type="button"
       aria-pressed={active}
-      className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded px-2 text-sm transition-colors disabled:opacity-40
-        ${active ? "bg-accent/20 text-accent" : "hover:bg-raised"} ${className}`}
+      className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm transition-colors disabled:opacity-40
+        ${active ? "bg-accent text-page" : "hover:bg-ink/8"} ${className}`}
       {...rest}
     />
   );
@@ -75,12 +83,12 @@ export function IconButton({ icon, label, filled, size, ...rest }: ButtonProps &
 export function PrimaryButton({ className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" {...rest}
-      className={`flex h-9 shrink-0 items-center gap-1.5 rounded bg-accent px-3 text-sm font-semibold text-page transition-opacity hover:opacity-90 disabled:opacity-40 ${className}`} />
+      className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-page transition-opacity hover:opacity-90 disabled:opacity-40 ${className}`} />
   );
 }
 
 export const inputClass =
-  "h-9 w-full rounded border border-line bg-page px-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none";
+  "h-9 w-full rounded-lg border border-line bg-panel px-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none";
 
 export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -97,11 +105,11 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
       aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onMouseDown={(e) => e.target === ref.current && onClose()}
-      className={`m-auto mt-[8dvh] w-[calc(100%-1.5rem)] rounded-lg border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/60 ${wide ? "max-w-2xl" : "max-w-md"}`}
+      className={`m-auto mt-[8dvh] w-[calc(100%-1.5rem)] rounded-2xl border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-page/75 ${wide ? "max-w-2xl" : "max-w-md"}`}
     >
       <div className="flex max-h-[80dvh] flex-col">
         <div className="flex items-center justify-between border-b border-line py-1.5 pl-4 pr-2">
-          <h2 className="font-semibold">{title}</h2>
+          <h2 className="font-display text-lg font-semibold">{title}</h2>
           <IconButton icon="close" label="Close" onClick={onClose} />
         </div>
         {children}
@@ -110,9 +118,11 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
   );
 }
 
+const PlainTrigger = (props: ButtonProps) => <button {...props} className="group block max-w-full text-left font-semibold" />;
+
 /** Button that opens a small menu below it */
-export function Menu({ label, button, children, align = "left" }: {
-  label: string; button: ReactNode; align?: "left" | "right"; children: (close: () => void) => ReactNode;
+export function Menu({ label, button, children, align = "left", plain }: {
+  label: string; button: ReactNode; align?: "left" | "right"; plain?: boolean; children: (close: () => void) => ReactNode;
 }) {
   const [at, setAt] = useState<CSSProperties | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -132,9 +142,11 @@ export function Menu({ label, button, children, align = "left" }: {
     };
   }, [at]);
 
+  // plain: part of a sentence instead of a toolbar button
+  const Trigger = plain ? PlainTrigger : Button;
   return (
-    <div ref={ref} className="shrink-0">
-      <Button aria-label={label} title={label} aria-haspopup="menu" aria-expanded={at !== null} onClick={(e) => {
+    <div ref={ref} className="min-w-0">
+      <Trigger type="button" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={at !== null} onClick={(e) => {
         if (at) return close();
         const box = e.currentTarget.getBoundingClientRect();
         // fixed, so that a scrolling toolbar does not cut it off
@@ -147,9 +159,9 @@ export function Menu({ label, button, children, align = "left" }: {
           : { ...vertical, left: Math.max(8, Math.min(box.left, window.innerWidth - 270)) });
       }}>
         {button}
-      </Button>
+      </Trigger>
       {at && (
-        <div role="menu" style={at} className="fixed z-50 min-w-44 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-line bg-raised py-1 shadow-2xl">
+        <div role="menu" style={at} className="fixed z-50 min-w-48 font-sans text-sm font-normal text-ink max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-line bg-panel py-1.5 shadow-xl shadow-black/15">
           {children(close)}
         </div>
       )}
@@ -160,7 +172,7 @@ export function Menu({ label, button, children, align = "left" }: {
 export function MenuItem({ active, children, ...rest }: ButtonProps) {
   return (
     <button type="button" role="menuitem" {...rest}
-      className={`flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm hover:bg-line disabled:opacity-40 disabled:hover:bg-transparent ${active ? "text-accent" : ""}`}>
+      className={`flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${active ? "font-semibold text-accent" : ""}`}>
       {children}
     </button>
   );

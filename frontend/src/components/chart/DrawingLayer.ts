@@ -1,7 +1,7 @@
 import type { IChartApi, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesApi, ISeriesPrimitive, ISeriesPrimitiveAxisView, Logical, SeriesAttachedParameter, SeriesType, Time } from "lightweight-charts";
 import { Drawing, FIB_LEVELS, Grab, hitTest, Point, rayEnd, XY } from "@/lib/drawings";
 import { formatPercent, formatPrice } from "@/lib/format";
-import { DOWN, UP } from "@/lib/chartModel";
+import { drawingSlot, slotColor, Theme, THEMES } from "@/lib/theme";
 
 const DAY = 24 * 60 * 60 * 1000;
 const toDay = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY;
@@ -11,6 +11,7 @@ const toIso = (day: number) => new Date(Math.round(day) * DAY).toISOString().sli
 export class DrawingLayer implements ISeriesPrimitive<Time> {
   drawings: Drawing[] = [];
   selected: string | null = null;
+  theme: Theme = THEMES.light;
 
   private chart: IChartApi | null = null;
   private series: ISeriesApi<SeriesType> | null = null;
@@ -112,10 +113,12 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     return this.drawings.filter((d) => d.type === "hline").map((d) => ({
       coordinate: () => this.toXY(d.points[0])?.y ?? -100,
       text: () => formatPrice(d.points[0].price),
-      textColor: () => "#ffffff",
-      backColor: () => d.color,
+      textColor: () => this.theme.panel,
+      backColor: () => this.color(d),
     }));
   }
+
+  private color = (d: Drawing) => slotColor(drawingSlot(d.color), this.theme);
 
   private draw(c: CanvasRenderingContext2D, d: Drawing, pts: XY[], width: number, height: number) {
     const [a, b] = pts;
@@ -125,9 +128,9 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       c.lineTo(q.x, q.y);
       c.stroke();
     };
-    c.strokeStyle = c.fillStyle = d.color;
+    c.strokeStyle = c.fillStyle = this.color(d);
     c.lineWidth = d.id === this.selected ? 3 : 2;
-    c.font = "12px system-ui, sans-serif";
+    c.font = "12px 'Geist Variable', system-ui, sans-serif";
     c.textBaseline = "middle";
 
     if (d.type === "trend") line(a, b);
@@ -140,7 +143,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
     }
     if (d.type === "text") {
-      c.font = "600 14px system-ui, sans-serif";
+      c.font = "600 14px 'Geist Variable', system-ui, sans-serif";
       c.fillText(d.text || "Text", a.x, a.y);
     }
     if (d.type === "fib") {
@@ -169,7 +172,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
         if (d.type === "text") continue;
         c.beginPath();
         c.arc(x, y, 5, 0, Math.PI * 2);
-        c.fillStyle = "#131722";
+        c.fillStyle = this.theme.panel;
         c.fill();
         c.stroke();
       }
@@ -179,7 +182,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private drawMeasure(c: CanvasRenderingContext2D, d: Drawing, a: XY, b: XY) {
     const [from, to] = d.points;
     const diff = to.price - from.price;
-    const color = diff >= 0 ? UP : DOWN;
+    const color = diff >= 0 ? this.theme.up : this.theme.down;
     c.fillStyle = c.strokeStyle = color;
     c.globalAlpha = 0.18;
     c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
@@ -191,7 +194,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     const x = (a.x + b.x) / 2 - w / 2;
     const y = b.y + (diff >= 0 ? -30 : 8);
     c.fillRect(x, y, w, 22);
-    c.fillStyle = "#0c0f16";
+    c.fillStyle = this.theme.panel;
     c.fillText(text, x + 8, y + 11);
   }
 }

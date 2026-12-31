@@ -5,20 +5,27 @@ import {
   AreaSeries, BarSeries, CandlestickSeries, createChart, CrosshairMode, HistogramSeries, IChartApi, ISeriesApi,
   LineSeries, LineStyle, Logical, MouseEventParams, PriceScaleMode, SeriesType, Time,
 } from "lightweight-charts";
-import { Candle, ChartModel, DOWN, ModelLine, UP } from "@/lib/chartModel";
+import { Candle, ChartModel, ModelLine } from "@/lib/chartModel";
 import { Drawing, Grab, Point, pointsNeeded, Tool, XY } from "@/lib/drawings";
 import { formatPrice } from "@/lib/format";
 import { newId } from "@/lib/script";
+import { isDashed, REST, slotColor, Theme } from "@/lib/theme";
 import { DrawingLayer } from "./DrawingLayer";
+import Overview from "./Overview";
 
 export type ChartStyle = "candles" | "bars" | "line" | "area";
 export type Range = "1M" | "3M" | "6M" | "YTD" | "1Y" | "3Y" | "5Y" | "All";
-export const RANGES: Range[] = ["1M", "3M", "6M", "YTD", "1Y", "3Y", "5Y", "All"];
+export const RANGES: { value: Range; name: string }[] = [
+  { value: "1M", name: "one month" }, { value: "3M", name: "3 months" }, { value: "6M", name: "6 months" },
+  { value: "YTD", name: "this year" }, { value: "1Y", name: "one year" }, { value: "3Y", name: "3 years" },
+  { value: "5Y", name: "5 years" }, { value: "All", name: "all years" },
+];
 
 const EMPTY_SPACE = 6; // candles of free space at the right
 
 interface Props {
   model: ChartModel;
+  theme: Theme;
   style: ChartStyle;
   log: boolean;
   hidden: Set<string>;
@@ -32,6 +39,10 @@ interface Props {
   onDrawings: (drawings: Drawing[]) => void;
   onSelect: (id: string | null) => void;
   onToolDone: () => void;
+  /** The visible dates after zooming or scrolling by hand */
+  onZoom: (from: string, to: string) => void;
+  /** Shown next to the overview */
+  footer: ReactNode;
   /** Legend of one pane; `time` is the date under the crosshair */
   legend: (pane: number, time: string | null) => ReactNode;
 }
@@ -48,11 +59,13 @@ function rangeStart(range: Range, last: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: ChartStyle): ISeriesApi<SeriesType> {
+function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: ChartStyle, theme: Theme): ISeriesApi<SeriesType> {
+  const color = slotColor(line.slot, theme);
+  const lineStyle = isDashed(line.slot) ? LineStyle.Dashed : LineStyle.Solid;
   const last = line.candles.at(-1)?.close ?? 100;
   const small = Math.abs(last) < 1;
   const common = { priceFormat: { type: "custom" as const, formatter: formatPrice, minMove: small ? 0.0001 : 0.01 } };
-  const plain = { ...common, priceLineVisible: false, lastValueVisible: line.kind === "line" && line.color !== "#5d6475", crosshairMarkerRadius: 3 };
+  const plain = { ...common, priceLineVisible: false, lastValueVisible: line.kind === "line" && line.slot !== REST, crosshairMarkerRadius: 3 };
   const closes = line.candles.map((c) => ({ time: c.time, value: c.close }));
 
   if (line.kind === "volume") {
@@ -60,40 +73,43 @@ function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: Chart
       priceScaleId: "volume", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false,
     }, pane);
     series.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    series.setData(line.volumes!.map((v) => ({ time: v.time, value: v.value, color: `${v.up ? UP : DOWN}66` })));
+    series.setData(line.volumes!.map((v) => ({ time: v.time, value: v.value, color: `${v.up ? theme.up : theme.down}55` })));
     return series;
   }
   if (line.kind === "histogram") {
     const series = chart.addSeries(HistogramSeries, { ...common, priceLineVisible: false, lastValueVisible: false }, pane);
-    series.setData(closes.map((c) => ({ ...c, color: `${c.value >= 0 ? UP : DOWN}99` })));
+    series.setData(closes.map((c) => ({ ...c, color: `${c.value >= 0 ? theme.up : theme.down}99` })));
     return series;
   }
   if (line.kind === "price" && style === "candles") {
+    const latest = line.candles.at(-1);
+    const rising = !latest || latest.close >= latest.open;
     const series = chart.addSeries(CandlestickSeries, {
-      ...common, upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, borderVisible: false,
+      ...common, priceLineColor: rising ? theme.up : theme.down, wickUpColor: theme.up, wickDownColor: theme.down, borderUpColor: theme.up, borderDownColor: theme.down,
+      upColor: theme.panel, downColor: theme.down, // hollow when rising, so the direction is not only a color
     }, pane);
     series.setData(line.candles);
     return series;
   }
   if (line.kind === "price" && style === "bars") {
-    const series = chart.addSeries(BarSeries, { ...common, upColor: UP, downColor: DOWN }, pane);
+    const series = chart.addSeries(BarSeries, { ...common, upColor: theme.up, downColor: theme.down }, pane);
     series.setData(line.candles);
     return series;
   }
   if (line.kind === "price" && style === "area") {
     const series = chart.addSeries(AreaSeries, {
-      ...common, lineColor: line.color, lineWidth: 2, topColor: `${line.color}55`, bottomColor: `${line.color}05`,
+      ...common, lineColor: color, lineWidth: 2, topColor: `${color}30`, bottomColor: `${color}03`,
     }, pane);
     series.setData(closes);
     return series;
   }
-  const series = chart.addSeries(LineSeries, { ...plain, color: line.color, lineWidth: line.kind === "thin" ? 1 : 2 }, pane);
+  const series = chart.addSeries(LineSeries, { ...plain, color, lineStyle, lineWidth: line.kind === "thin" ? 1 : 2 }, pane);
   series.setData(closes);
   return series;
 }
 
 export default function PriceChart(props: Props) {
-  const { model, style, log, hidden, highlighted, range, tool, drawings, selected, legend } = props;
+  const { model, theme, style, log, hidden, highlighted, range, tool, drawings, selected, legend } = props;
   const container = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef(new Map<string, { series: ISeriesApi<SeriesType>; line: ModelLine }>());
@@ -107,6 +123,8 @@ export default function PriceChart(props: Props) {
   latest.current = props;
 
   const [paneTops, setPaneTops] = useState<{ pane: number; top: number }[]>([{ pane: 0, top: 0 }]);
+  const [chart, setChart] = useState<IChartApi | null>(null);
+  const [closes, setCloses] = useState<{ time: string; close: number | null }[]>([]);
   const [hoverTime, setHoverTime] = useState<string | null>(null);
 
   const measurePanes = useCallback(() => {
@@ -121,27 +139,32 @@ export default function PriceChart(props: Props) {
     setPaneTops((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
   }, []);
 
+  const reportZoom = useRef(() => {});
+  reportZoom.current = () => {
+    const visible = chartRef.current?.timeScale().getVisibleLogicalRange();
+    const all = times.current;
+    if (!visible || all.length === 0) return;
+    const at = (i: number) => all[Math.max(0, Math.min(all.length - 1, Math.round(i)))];
+    props.onZoom(at(visible.from), at(visible.to));
+  };
+
   // Create the chart once
   useEffect(() => {
     const chart = createChart(container.current!, {
       autoSize: true,
       layout: {
-        background: { color: "#131722" },
-        textColor: "#8d94a5",
-        fontFamily: "system-ui, sans-serif",
-        panes: { separatorColor: "#2a2f3e", separatorHoverColor: "#4c8dff55", enableResize: true },
+        fontFamily: "'Geist Variable', system-ui, sans-serif",
+        panes: { enableResize: true },
+        attributionLogo: false, // the credit is written below the chart instead
       },
-      grid: { vertLines: { color: "#1e2330" }, horzLines: { color: "#1e2330" } },
-      crosshair: {
-        mode: CrosshairMode.Normal,
-        vertLine: { color: "#8d94a5", labelBackgroundColor: "#2a2f3e" },
-        horzLine: { color: "#8d94a5", labelBackgroundColor: "#2a2f3e" },
-      },
-      rightPriceScale: { borderColor: "#2a2f3e" },
-      timeScale: { borderColor: "#2a2f3e", minBarSpacing: 0.2 },
+      grid: { vertLines: { visible: false } },
+      crosshair: { mode: CrosshairMode.Normal },
+      rightPriceScale: { borderVisible: false },
+      timeScale: { borderVisible: false, minBarSpacing: 0.2 },
       localization: { dateFormat: "dd MMM yyyy" },
     });
     chartRef.current = chart;
+    setChart(chart);
     chart.subscribeCrosshairMove((p: MouseEventParams) => {
       setHoverTime((p.time as string | undefined) ?? null);
       measurePanes();
@@ -157,16 +180,50 @@ export default function PriceChart(props: Props) {
     });
     const el = container.current!;
     el.addEventListener("pointerup", resized);
+    // Tell when the visible dates were changed by hand
+    let timer: ReturnType<typeof setTimeout>;
+    const zoomed = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => reportZoom.current(), 200);
+    };
+    let downX = 0;
+    const pressed = (e: PointerEvent) => { downX = e.clientX; };
+    const released = (e: PointerEvent) => {
+      if (latest.current.tool === "cursor" && Math.abs(e.clientX - downX) > 4) zoomed();
+    };
+    el.addEventListener("wheel", zoomed, { passive: true });
+    el.addEventListener("pointerdown", pressed);
+    el.addEventListener("pointerup", released);
     const map = seriesRef.current;
     return () => {
       observer.disconnect();
       el.removeEventListener("pointerup", resized);
+      el.removeEventListener("wheel", zoomed);
+      el.removeEventListener("pointerdown", pressed);
+      el.removeEventListener("pointerup", released);
+      clearTimeout(timer);
+      setChart(null);
       chart.remove();
       chartRef.current = null;
       map.clear();
       shown.current = { key: "", nonce: -1 };
     };
   }, [measurePanes]);
+
+  useEffect(() => {
+    chartRef.current!.applyOptions({
+      layout: {
+        background: { color: theme.panel }, textColor: theme.muted,
+        panes: { separatorColor: theme.line, separatorHoverColor: `${theme.muted}44` },
+      },
+      grid: { horzLines: { color: theme.grid } },
+      crosshair: {
+        vertLine: { color: theme.muted, labelBackgroundColor: theme.ink },
+        horzLine: { color: theme.muted, labelBackgroundColor: theme.ink },
+      },
+    });
+    layer.current.theme = theme;
+  }, [theme]);
 
   // Redraw the series, keeping the visible dates and panel sizes when only details changed
   useEffect(() => {
@@ -190,14 +247,14 @@ export default function PriceChart(props: Props) {
     paneIds.current = [0, ...panels.filter((p) => visibleLines.some((l) => l.pane === p))];
 
     for (const line of visibleLines) {
-      const series = addSeries(chart, line, paneIds.current.indexOf(line.pane), style);
+      const series = addSeries(chart, line, paneIds.current.indexOf(line.pane), style, theme);
       seriesRef.current.set(line.id, { series, line });
     }
     for (const pane of paneIds.current.slice(1)) {
       const first = [...seriesRef.current.values()].find((s) => s.line.pane === pane && s.line.guides);
       first?.line.guides?.forEach((price) =>
         first.series.createPriceLine({
-          price, color: "#5d6475", lineWidth: 1, axisLabelVisible: false,
+          price, color: theme.rest, lineWidth: 1, axisLabelVisible: false,
           lineStyle: price === 50 ? LineStyle.Dotted : LineStyle.Dashed,
         })
       );
@@ -205,6 +262,9 @@ export default function PriceChart(props: Props) {
 
     times.current = allTimes(visibleLines);
     layer.current.setTimes(times.current);
+    const first = visibleLines.find((l) => l.candles.length > 0 && l.pane === 0) ?? visibleLines[0];
+    const byTime = new Map(first?.candles.map((c) => [c.time, c.close]));
+    setCloses(times.current.map((time) => ({ time, close: byTime.get(time) ?? null })));
     const price = [...seriesRef.current.values()].find((s) => s.line.kind === "price");
     price?.series.attachPrimitive(layer.current);
 
@@ -222,7 +282,7 @@ export default function PriceChart(props: Props) {
       chart.timeScale().setVisibleLogicalRange({ from: visible.from + offset, to: visible.to + offset });
     }
     requestAnimationFrame(measurePanes);
-  }, [model, hidden, style, measurePanes]);
+  }, [model, hidden, style, theme, measurePanes]);
 
   // Zoom to the chosen range for a new chart, or when a range is clicked
   useEffect(() => {
@@ -242,15 +302,15 @@ export default function PriceChart(props: Props) {
     const chart = chartRef.current!;
     const main = model.percent ? PriceScaleMode.Percentage : log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal;
     chart.panes().forEach((_, i) => chart.priceScale("right", i).applyOptions({ mode: i === 0 ? main : PriceScaleMode.Normal }));
-  }, [model, log, hidden, style]);
+  }, [model, log, hidden, style, theme]);
 
   useEffect(() => {
     for (const { series, line } of seriesRef.current.values()) {
       if (line.kind !== "line") continue;
       const active = line.id === highlighted;
-      series.applyOptions({ lineWidth: active ? 4 : 2, color: active && line.color === "#5d6475" ? "#ffffff" : line.color });
+      series.applyOptions({ lineWidth: active ? 4 : 2, color: active && line.slot === REST ? theme.ink : slotColor(line.slot, theme) });
     }
-  }, [highlighted, model, hidden, style]);
+  }, [highlighted, model, hidden, style, theme]);
 
   // ---- drawing with the pointer
   const draft = useRef<Drawing | null>(null);
@@ -258,7 +318,7 @@ export default function PriceChart(props: Props) {
 
   useEffect(() => {
     layer.current.update([...drawings, ...(measured ? [measured] : [])], selected);
-  }, [drawings, measured, selected, model, hidden, style]);
+  }, [drawings, measured, selected, model, hidden, style, theme]);
 
   useEffect(() => {
     draft.current = null;
@@ -380,13 +440,19 @@ export default function PriceChart(props: Props) {
   }, []);
 
   return (
-    <div className="absolute inset-0">
+    <div className="absolute inset-0 flex flex-col">
+     <div className="relative min-h-0 flex-1">
       <div ref={container} className={`absolute inset-0 ${tool === "cursor" ? "" : "touch-none"}`} />
       {paneTops.map(({ pane, top }) => (
         <div key={pane} className="pointer-events-none absolute left-2 right-20 z-10" style={{ top: top + 6 }}>
           {legend(pane, hoverTime)}
         </div>
       ))}
+     </div>
+     <div className="flex h-13 shrink-0 items-center gap-2 px-2 pb-1.5">
+       {props.footer}
+       {chart && <Overview chart={chart} closes={closes} onDone={() => reportZoom.current()} />}
+     </div>
     </div>
   );
 }

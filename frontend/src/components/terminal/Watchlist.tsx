@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Instrument } from "@/lib/api";
-import { changeColor, formatPercent, formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { formatLens, Lens, lensColor, Stat } from "@/lib/market";
 import { newId } from "@/lib/script";
 import Logo from "./Logo";
 import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
@@ -10,44 +11,75 @@ import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
 export interface WatchlistData { id: string; name: string; symbols: string[] }
 
 const BUILT_IN: { id: string; name: string; test: (i: Instrument) => boolean }[] = [
-  { id: "all", name: "All stocks", test: (i) => i.kind === "stock" },
+  { id: "all", name: "All companies", test: (i) => i.kind === "stock" },
   { id: "si", name: "Slovenia", test: (i) => i.kind === "stock" && i.country === "Slovenia" },
   { id: "hr", name: "Croatia", test: (i) => i.kind === "stock" && i.country === "Croatia" },
   { id: "indexes", name: "Indexes", test: (i) => i.kind === "index" },
 ];
 
-type Sort = "symbol" | "price" | "change";
+/** Id of the list that holds the companies found by the last script */
+export const MATCHES = "matches";
 
-export default function Watchlist({ instruments, lists, active, current, onActive, onLists, onPick, onAdd }: {
+export const listSymbols = (id: string, lists: WatchlistData[], instruments: Instrument[], matches: string[] | null): string[] => {
+  if (id === MATCHES && matches) return matches;
+  const own = lists.find((l) => l.id === id);
+  return own?.symbols ?? instruments.filter((BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).test).map((i) => i.symbol);
+};
+export const listName = (id: string, lists: WatchlistData[], matches: string[] | null) =>
+  id === MATCHES && matches ? "Script matches" : (lists.find((l) => l.id === id) ?? BUILT_IN.find((l) => l.id === id) ?? BUILT_IN[0]).name;
+
+/** The past year in a few pixels */
+function Spark({ values }: { values: number[] }) {
+  if (values.length < 2) return <span className="w-14" />;
+  const low = Math.min(...values);
+  const size = Math.max(...values) - low || 1;
+  const points = values.map((v, i) => `${((i / (values.length - 1)) * 54 + 1).toFixed(1)},${(21 - ((v - low) / size) * 18).toFixed(1)}`).join(" ");
+  return (
+    <svg width={56} height={24} aria-hidden className="shrink-0">
+      <polyline points={points} fill="none" strokeWidth={1.5} strokeLinejoin="round" className={values[values.length - 1] >= values[0] ? "stroke-up" : "stroke-down"} />
+    </svg>
+  );
+}
+
+type Order = "best" | "worst" | "name";
+const ORDERS: Record<Order, string> = { best: "Highest first", worst: "Lowest first", name: "A to Z" };
+
+export default function Watchlist({ instruments, lists, matches, active, current, lens, values, stats, onActive, onLists, onPick, onAdd }: {
   instruments: Instrument[];
   lists: WatchlistData[];
+  /** Companies found by the last script */
+  matches: string[] | null;
   active: string;
   current: string;
+  lens: Lens;
+  values: Map<string, number>;
+  stats: Map<string, Stat>;
   onActive: (id: string) => void;
   onLists: (lists: WatchlistData[]) => void;
   onPick: (symbol: string) => void;
   onAdd: () => void;
 }) {
-  const [sort, setSort] = useState<{ key: Sort; down: boolean } | null>(null);
+  const [order, setOrder] = useState<Order>("best");
   const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState(false);
 
   const own = lists.find((l) => l.id === active);
-  const builtIn = BUILT_IN.find((l) => l.id === active) ?? BUILT_IN[0];
+  const isMatches = active === MATCHES && matches !== null;
+  const name = listName(active, lists, matches);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const found = (own
-      ? own.symbols.map((s) => instruments.find((i) => i.symbol === s)).filter((i) => i !== undefined)
-      : instruments.filter(builtIn.test)
-    ).filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
-    if (!sort) return found;
-    const dir = sort.down ? -1 : 1;
-    return [...found].sort((a, b) =>
-      dir * (sort.key === "symbol" ? a.symbol.localeCompare(b.symbol) : (a[sort.key] ?? -Infinity) - (b[sort.key] ?? -Infinity))
-    );
-  }, [instruments, own, builtIn, sort, query]);
+    const bySymbol = new Map(instruments.map((i) => [i.symbol, i]));
+    const found = listSymbols(active, lists, instruments, matches)
+      .flatMap((s) => bySymbol.get(s) ?? [])
+      .filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
+    if (order === "name") return found.sort((a, b) => a.name.localeCompare(b.name));
+    // companies without a value go last either way
+    const missing = order === "best" ? -Infinity : Infinity;
+    const value = (i: Instrument) => values.get(i.symbol) ?? missing;
+    return found.sort((a, b) => (value(a) === value(b) ? 0 : order === "best" ? value(b) - value(a) : value(a) - value(b)));
+  }, [instruments, active, lists, matches, order, query, values]);
 
   const saveName = () => {
     const name = naming?.name.trim();
@@ -61,45 +93,44 @@ export default function Watchlist({ instruments, lists, active, current, onActiv
     setNaming(null);
   };
 
-  const header = (key: Sort, label: string, className: string) => (
-    <button type="button" className={`hover:text-ink ${className}`}
-      onClick={() => setSort(sort?.key !== key ? { key, down: key !== "symbol" } : { key, down: !sort.down })}>
-      {label}{sort?.key === key ? (sort.down ? " ↓" : " ↑") : ""}
-    </button>
-  );
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-line px-1.5">
-        <Menu label="Choose a watchlist" button={<><span className="max-w-40 truncate font-semibold">{own?.name ?? builtIn.name}</span><Icon name="down" size={16} /></>}>
+      <div className="flex h-12 shrink-0 items-center justify-between px-3">
+        <Menu label="Choose a list" plain button={<span className="flex items-center gap-1 border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
           {(close) => (
             <>
+              {matches && <MenuItem active={isMatches} onClick={() => { onActive(MATCHES); close(); }}>Script matches ({matches.length})</MenuItem>}
               {[...BUILT_IN, ...lists].map((l, i) => (
                 <div key={l.id} className={i === BUILT_IN.length ? "border-t border-line" : ""}>
-                  <MenuItem active={l.id === (own?.id ?? builtIn.id)} onClick={() => { onActive(l.id); setDeleting(false); close(); }}>{l.name}</MenuItem>
+                  <MenuItem active={l.name === name} onClick={() => { onActive(l.id); setDeleting(false); close(); }}>{l.name}</MenuItem>
                 </div>
               ))}
               <div className="border-t border-line">
-                <MenuItem onClick={() => { setNaming({ id: null, name: "" }); close(); }}><Icon name="plus" size={16} />New watchlist</MenuItem>
+                <MenuItem onClick={() => { setNaming({ id: null, name: "" }); close(); }}><Icon name="plus" size={16} />New list</MenuItem>
                 {own && <MenuItem onClick={() => { setNaming({ id: own.id, name: own.name }); close(); }}><Icon name="pencil" size={16} />Rename {own.name}</MenuItem>}
                 {own && <MenuItem onClick={() => { setDeleting(true); close(); }}><Icon name="trash" size={16} />Delete {own.name}</MenuItem>}
               </div>
             </>
           )}
         </Menu>
+        <div className="flex items-center">
         {own && <IconButton icon="plus" label={`Add a symbol to ${own.name}`} onClick={onAdd} />}
+        <Menu label="Order of the list" align="right" button={<Icon name="sort" />}>
+          {(close) => (Object.keys(ORDERS) as Order[]).map((o) => <MenuItem key={o} active={o === order} onClick={() => { setOrder(o); close(); }}>{ORDERS[o]}</MenuItem>)}
+        </Menu>
+        </div>
       </div>
 
       {naming && (
-        <form className="flex gap-1.5 border-b border-line p-2" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
-          <input autoFocus className={inputClass} placeholder="Watchlist name" aria-label="Watchlist name" value={naming.name} maxLength={40}
+        <form className="flex gap-1.5 px-3 pb-2" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
+          <input autoFocus className={inputClass} placeholder="List name" aria-label="List name" value={naming.name} maxLength={40}
             onChange={(e) => setNaming({ ...naming, name: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setNaming(null)} />
           <IconButton icon="check" label="Save name" type="submit" disabled={!naming.name.trim()} />
           <IconButton icon="close" label="Cancel" onClick={() => setNaming(null)} />
         </form>
       )}
       {deleting && own && (
-        <div className="flex items-center gap-1 border-b border-line p-2 text-sm">
+        <div className="flex items-center gap-1 px-3 pb-2 text-sm">
           <span className="flex-1">Delete {own.name}?</span>
           <button type="button" className="h-9 rounded px-3 font-semibold text-down hover:bg-raised"
             onClick={() => { onLists(lists.filter((l) => l.id !== own.id)); onActive("all"); setDeleting(false); }}>Delete</button>
@@ -107,25 +138,20 @@ export default function Watchlist({ instruments, lists, active, current, onActiv
         </div>
       )}
 
-      <div className="p-2">
+      <div className="px-3 pb-2">
         <input className={inputClass} placeholder="Filter this list" aria-label="Filter this list" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-      <div className="flex px-3 pb-1 text-xs text-muted">
-        {header("symbol", "Symbol", "flex-1 text-left")}
-        {header("price", "Last", "w-[4.5rem] text-right")}
-        {header("change", "Change", "w-[4.5rem] text-right")}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto px-1.5">
         {rows.map((i) => (
-          <div key={i.symbol} className={`group flex items-center ${i.symbol === current ? "bg-accent/15" : "hover:bg-raised"}`}>
-            <button type="button" onClick={() => onPick(i.symbol)} className="flex min-w-0 flex-1 items-center py-1.5 pl-3 pr-3 text-left text-sm">
-              <span className="mr-2.5"><Logo symbol={i.symbol} /></span>
+          <div key={i.symbol} className={`flex items-center rounded-lg ${i.symbol === current ? "bg-selected" : "hover:bg-ink/5"}`}>
+            <button type="button" onClick={() => onPick(i.symbol)} aria-current={i.symbol === current || undefined} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left text-sm">
+              <Logo symbol={i.symbol} size={30} />
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">{i.symbol}</span>
-                <span className="block truncate text-xs text-muted">{i.name}</span>
+                <span className="block truncate font-medium">{i.name}</span>
+                <span className="block text-xs tabular-nums text-muted">{i.symbol} {i.price === null ? "" : formatPrice(i.price)}</span>
               </span>
-              <span className="w-[4.5rem] text-right tabular-nums">{i.price === null ? "–" : formatPrice(i.price)}</span>
-              <span className={`w-[4.5rem] text-right tabular-nums ${changeColor(i.change)}`}>{i.change === null ? "–" : formatPercent(i.change)}</span>
+              <Spark values={stats.get(i.symbol)?.spark ?? []} />
+              <span className={`w-16 text-right tabular-nums ${lensColor(values.get(i.symbol), lens)}`}>{formatLens(values.get(i.symbol), lens)}</span>
             </button>
             {own && (
               <button type="button" aria-label={`Remove ${i.symbol} from ${own.name}`} title="Remove from list"

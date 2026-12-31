@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { PALETTE } from "@/lib/chartModel";
 import { Indicator, INDICATORS, indicatorType } from "@/lib/script";
+import { isDashed, SLOT_NAMES, slotColor } from "@/lib/theme";
+import { useTheme } from "./theme-context";
 import { Dialog, Icon, inputClass, PrimaryButton } from "./ui";
 
 export function IndicatorPicker({ onPick, onClose }: { onPick: (type: string) => void; onClose: () => void }) {
@@ -54,7 +55,7 @@ export function IndicatorSettings({ indicator, onSave, onClose }: {
         ))}
         <div className="flex items-center justify-between gap-4 text-sm">
           Color
-          <ColorPicker value={PALETTE[color]} onChange={(c) => setColor(PALETTE.indexOf(c))} />
+          <ColorPicker value={color} onChange={setColor} count={8} />
         </div>
         <PrimaryButton type="submit" disabled={!valid} className="mt-2 self-end">Save</PrimaryButton>
       </form>
@@ -62,15 +63,17 @@ export function IndicatorSettings({ indicator, onSave, onClose }: {
   );
 }
 
-const COLOR_NAMES = ["Blue", "Orange", "Violet", "Yellow", "Pink", "Green"];
-
-export function ColorPicker({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+/** `count` 4 offers the plain colors, 8 also the dashed ones */
+export function ColorPicker({ value, count, onChange }: { value: number; count: 4 | 8; onChange: (slot: number) => void }) {
+  const theme = useTheme();
   return (
-    <div className="flex gap-1">
-      {PALETTE.map((c, i) => (
-        <button key={c} type="button" aria-label={COLOR_NAMES[i]} title={COLOR_NAMES[i]} aria-pressed={c === value} onClick={() => onChange(c)}
-          className={`h-7 w-7 rounded border-2 p-0.5 ${c === value ? "border-ink" : "border-transparent"}`}>
-          <span className="block h-full w-full rounded-sm" style={{ background: c }} />
+    <div className="flex gap-0.5">
+      {SLOT_NAMES.slice(0, count).map((name, slot) => (
+        <button key={name} type="button" aria-label={name} title={name} aria-pressed={slot === value} onClick={() => onChange(slot)}
+          className={`flex h-7 w-7 items-center justify-center rounded-full border-2 ${slot === value ? "border-ink" : "border-transparent hover:border-line"}`}>
+          {isDashed(slot)
+            ? <span className="w-4 border-t-4 border-dotted" style={{ borderColor: slotColor(slot, theme) }} />
+            : <span className="h-4 w-4 rounded-full" style={{ background: slotColor(slot, theme) }} />}
         </button>
       ))}
     </div>

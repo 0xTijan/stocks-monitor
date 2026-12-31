@@ -1,0 +1,181 @@
+"use client";
+
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Instrument } from "@/lib/api";
+import { customLens, formatLens, Lens, lensColor, LENSES } from "@/lib/market";
+import Logo from "./Logo";
+import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
+
+const SIZES = [36, 32, 28, 24, 20, 16];
+const GAP = 3;
+const MARGIN = 28;
+
+interface Dot { symbol: string; x: number; row: number; value: number }
+
+/** Places every company at its value; those that would overlap move to another row, or a little to the right */
+function place(values: [string, number][], toX: (v: number) => number, width: number, height: number): { size: number; dots: Dot[] } {
+  const sorted = values.map(([symbol, value]) => ({ symbol, value, x: toX(value) })).sort((a, b) => a.x - b.x);
+  for (const size of SIZES) {
+    const rows = Math.max(1, Math.floor(height / (size + GAP)));
+    // middle row first, then alternately above and below
+    const order = Array.from({ length: rows }, (_, i) => (i % 2 ? (i + 1) / 2 : -i / 2)).filter((r) => Math.abs(r) <= (rows - 1) / 2 + 0.5);
+    const last = new Map<number, number>();
+    const dots: Dot[] = [];
+    for (const item of sorted) {
+      const next = (r: number) => Math.max(item.x, (last.get(r) ?? -Infinity) + size + GAP);
+      const row = order.reduce((best, r) => (next(r) < next(best) ? r : best));
+      const x = next(row);
+      const fits = x - item.x <= size * 0.8 && x <= width - size / 2;
+      if (!fits && size !== SIZES[SIZES.length - 1]) break;
+      last.set(row, x);
+      dots.push({ ...item, x: Math.min(x, width - size / 2), row });
+    }
+    if (dots.length === sorted.length) {
+      // with an even number of rows the middle lies between two of them
+      const middle = (Math.max(...dots.map((d) => d.row), 0) + Math.min(...dots.map((d) => d.row), 0)) / 2;
+      return { size, dots: dots.map((d) => ({ ...d, row: d.row - middle })) };
+    }
+  }
+  return { size: SIZES[0], dots: [] };
+}
+
+const quantile = (sorted: number[], q: number) => sorted[Math.round((sorted.length - 1) * q)] ?? 0;
+
+/** Every company of both exchanges on one line, in the order of a lens */
+export default function Market({ instruments, lens, values, loading, group, current, open, onOpen, onLens, onPick, actions, className }: {
+  instruments: Instrument[];
+  lens: Lens;
+  values: Map<string, number>;
+  loading: boolean;
+  /** Companies to keep in full color, with the name of their list */
+  group: { name: string; symbols: Set<string> } | null;
+  current: string;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  onLens: (id: string) => void;
+  onPick: (symbol: string) => void;
+  actions: ReactNode;
+  className: string;
+}) {
+  const field = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [formula, setFormula] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    const observer = new ResizeObserver(([entry]) => setBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    observer.observe(field.current!);
+    return () => observer.disconnect();
+  }, [open]);
+
+  const stocks = useMemo(() => instruments.filter((i) => i.kind === "stock"), [instruments]);
+  const known = useMemo(() => stocks.flatMap((i): [string, number][] => (values.has(i.symbol) ? [[i.symbol, values.get(i.symbol)!]] : [])), [stocks, values]);
+
+  const { size, dots, toX } = useMemo(() => {
+    const sorted = known.map(([, v]) => v).sort((a, b) => a - b);
+    let low = quantile(sorted, 0.04);
+    let high = quantile(sorted, 0.96);
+    if (lens.middle !== undefined) {
+      // same distance on both sides, so the balance of the market is visible
+      const reach = Math.max(high - lens.middle, lens.middle - low) || 1;
+      low = lens.middle - reach;
+      high = lens.middle + reach;
+    }
+    const margin = MARGIN;
+    // the few extremes wait at the edge instead of squeezing everyone else together
+    const toX = (v: number) => margin + Math.max(0, Math.min(1, (v - low) / (high - low || 1))) * Math.max(0, box.width - 2 * margin);
+    return { ...(box.width ? place(known, toX, box.width, box.height - 26) : { size: SIZES[0], dots: [] }), toX };
+  }, [known, lens, box]);
+
+  const middleX = lens.middle === undefined ? null : toX(lens.middle);
+  const above = lens.middle === undefined ? 0 : known.filter(([, v]) => v > lens.middle!).length;
+  const below = lens.middle === undefined ? 0 : known.filter(([, v]) => v < lens.middle!).length;
+  const indexes = instruments.filter((i) => ["SBITOP", "CBX"].includes(i.symbol) && values.has(i.symbol))
+    .map((i) => ({ ...i, x: toX(values.get(i.symbol)!) })).sort((a, b) => a.x - b.x);
+  // two labels close together are written away from each other
+  const crowded = indexes.length === 2 && indexes[1].x - indexes[0].x < 56;
+  const byName = new Map(instruments.map((i) => [i.symbol, i]));
+  const tip = dots.find((d) => d.symbol === hovered);
+  const center = (box.height - 26) / 2;
+
+  return (
+    <section aria-label="Market" className={`shrink-0 flex-col ${className}`}>
+      <div className="flex h-12 shrink-0 items-center gap-1 px-3">
+        <h1 className="flex min-w-0 items-center font-display text-lg font-semibold">
+          <span className="mr-1.5 hidden shrink-0 text-muted sm:block">The market by</span>
+          <Menu label="Order the market by" plain button={<span className="flex min-w-0 items-center gap-1 border-b-2 border-ink"><span className="truncate">{lens.name}</span><Icon name="down" size={16} /></span>}>
+            {(close) => (
+              <>
+                {LENSES.map((l) => <MenuItem key={l.id} active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{l.name[0].toUpperCase() + l.name.slice(1)}</MenuItem>)}
+                <form className="mt-1 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (formula.trim()) { onLens(customLens(formula.trim()).id); close(); } }}>
+                  <label className="block text-xs text-muted">Your own formula
+                    <input className={`${inputClass} mt-1 font-mono`} placeholder="EMA(20) / EMA(100)" value={formula} onChange={(e) => setFormula(e.target.value)} />
+                  </label>
+                </form>
+              </>
+            )}
+          </Menu>
+        </h1>
+        {loading
+          ? <span className="ml-3 text-sm text-muted">Calculating…</span>
+          : lens.middle !== undefined && known.length > 0 && (
+            <p className="ml-3 hidden shrink-0 text-sm tabular-nums md:block">
+              <span className="text-up">{above} {lens.middle === 0 ? "up" : "above"}</span>
+              <span className="text-muted">, </span>
+              <span className="text-down">{below} {lens.middle === 0 ? "down" : "below"}</span>
+            </p>
+          )}
+        <div className="flex-1" />
+        {actions}
+        <IconButton icon={open ? "up" : "down"} label={open ? "Fold the market" : "Show the market"} className="max-md:hidden" onClick={() => onOpen(!open)} />
+      </div>
+
+      {open && (
+        <div ref={field} className="relative h-40 min-h-40 max-md:h-52" onMouseLeave={() => setHovered(null)}>
+          {/* The scale: terracotta below the middle, blue above */}
+          <div aria-hidden className="absolute inset-x-7 bottom-5 flex h-0.5">
+            {middleX === null
+              ? <span className="flex-1 bg-line" />
+              : <><span className="bg-down" style={{ width: middleX - MARGIN }} /><span className="flex-1 bg-up" /></>}
+          </div>
+          {middleX !== null && (
+            <>
+              <span aria-hidden className="absolute bottom-5 top-0 w-px bg-line" style={{ left: middleX }} />
+              <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.middle}{lens.unit === "percent" ? "%" : ""}</span>
+            </>
+          )}
+          {indexes.map((i, n) => (
+            <button key={i.symbol} type="button" onClick={() => onPick(i.symbol)} title={`${i.symbol} ${formatLens(values.get(i.symbol), lens)}`}
+              className={`absolute bottom-0 flex flex-col text-xs hover:text-accent ${!crowded ? "-translate-x-1/2 items-center" : n === 0 ? "-translate-x-full items-end" : "items-start"}`}
+              style={{ left: i.x }}>
+              <span className="h-2 w-0.5 bg-ink" />
+              {/* the number in the middle of the scale needs its room */}
+              <span className={`font-semibold leading-4 ${middleX !== null && Math.abs(i.x - middleX) < (crowded ? 60 : 40) ? "invisible" : ""}`}>{i.symbol}</span>
+            </button>
+          ))}
+          {dots.map((d) => {
+            const faded = group && !group.symbols.has(d.symbol) && d.symbol !== current;
+            return (
+              <button key={d.symbol} type="button"
+                aria-label={`${byName.get(d.symbol)?.name}, ${formatLens(d.value, lens)}`}
+                onClick={() => onPick(d.symbol)} onMouseEnter={() => setHovered(d.symbol)} onFocus={() => setHovered(d.symbol)} onBlur={() => setHovered(null)}
+                style={{ transform: `translate(${d.x - size / 2}px, ${center + d.row * (size + GAP) - size / 2}px)` }}
+                className={`absolute left-0 top-0 rounded-full transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none
+                  ${faded ? "opacity-15 hover:opacity-100" : ""} ${d.symbol === current ? "z-10 outline-3 outline-offset-1 outline-accent" : ""} hover:z-10`}>
+                <Logo symbol={d.symbol} size={size} />
+              </button>
+            );
+          })}
+          {tip && (
+            <div role="tooltip" className="pointer-events-none absolute z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-sm text-page"
+              style={{ left: Math.max(90, Math.min(box.width - 90, tip.x)), top: Math.min(box.height - 34, center + tip.row * (size + GAP) + size / 2 + 6) }}>
+              <span className="font-semibold">{byName.get(tip.symbol)?.name}</span> <span className="tabular-nums">{formatLens(tip.value, lens)}</span>
+            </div>
+          )}
+          {!loading && known.length === 0 && <p className="absolute inset-0 flex items-center justify-center text-sm text-muted">No values for this order yet.</p>}
+        </div>
+      )}
+    </section>
+  );
+}

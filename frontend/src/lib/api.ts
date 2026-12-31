@@ -1,4 +1,5 @@
 import { Index, Stock } from "@/types/types";
+import { shortName, Stat } from "./market";
 
 export interface Instrument {
   symbol: string;
@@ -36,7 +37,7 @@ export function toInstrument(item: { Stock: Stock } | { Index: Index }): Instrum
       symbol: s.symbol,
       isin: s.isin,
       kind: "stock",
-      name: s.name || s.symbol,
+      name: shortName(s.name || s.symbol),
       country: COUNTRIES[s.mic] ?? "Slovenia",
       price,
       change: toNumber(s.change_prev_close_percentage),
@@ -76,17 +77,8 @@ export async function loadInstruments(): Promise<Instrument[]> {
   ];
 }
 
-/** Daily closes of the last year or so, oldest first */
-export async function loadCloses(symbol: string): Promise<{ date: string; close: number }[]> {
-  const from = new Date();
-  from.setDate(from.getDate() - 400);
-  const { prices } = await getJson<{ prices: Record<string, string>[] }>(
-    `/api/general/${encodeURIComponent(symbol)}?from=${from.toISOString().slice(0, 10)}`
-  );
-  return prices
-    .map((p) => ({ date: p.date, close: Number(p.last_price ?? p.last_value) }))
-    .filter((p) => p.close > 0);
-}
+/** Performance of every stock and index */
+export const loadMarket = () => getJson<Stat[]>("/api/market");
 
 export const downloadNewPrices = () =>
   getJson<{ updated: number; upToDate: number; failed: string[] }>("/daily-update");

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { INDICATORS, PRESETS } from "@/lib/script";
+import Credit from "./Credit";
 import { Icon, Menu, MenuItem, PrimaryButton } from "./ui";
 
 const HELP: [string, string][] = [
@@ -33,7 +34,7 @@ export default function ScriptEditor({ value, running, error, onChange, onRun }:
             </div>
           ))}
         </Menu>
-        <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className={`h-9 rounded px-2 text-sm hover:bg-raised ${help ? "text-accent" : ""}`}>Help</button>
+        <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className={`h-9 rounded-full px-2.5 text-sm hover:bg-ink/8 ${help ? "text-accent" : ""}`}>Help</button>
         <span className="ml-auto hidden text-xs text-muted sm:block">Shift + Enter to run</span>
       </div>
       {error && <p role="alert" className="mx-2 mb-1.5 rounded border border-down/50 bg-down/10 px-3 py-2 text-sm">{error}</p>}
@@ -52,7 +53,7 @@ export default function ScriptEditor({ value, running, error, onChange, onRun }:
               if (value.trim() && !running) onRun(value);
             }
           }}
-          className="min-h-24 flex-1 resize-none bg-page p-3 font-mono text-base leading-relaxed focus:outline-none md:text-sm"
+          className="min-h-24 flex-1 resize-none bg-transparent p-3 font-mono text-base leading-relaxed focus:outline-none md:text-sm"
         />
         {help && (
           <div className="max-h-[50%] overflow-y-auto border-line p-3 text-sm max-md:border-t md:max-h-none md:w-[45%] md:border-l">
@@ -74,6 +75,8 @@ export default function ScriptEditor({ value, running, error, onChange, onRun }:
                 </li>
               ))}
             </ul>
+            <a href="/docs#custom-financial-scripting-language-documentation" target="_blank" className="mt-4 block text-accent underline">All commands and examples</a>
+            <Credit className="mt-4 block" />
           </div>
         )}
       </div>

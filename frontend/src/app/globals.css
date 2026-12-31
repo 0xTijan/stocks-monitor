@@ -1,31 +1,44 @@
 @import "tailwindcss";
 
+/* Adriatic blue rises, terracotta falls. The chart has its own copy of these colors in src/lib/theme.ts */
 @theme {
-  --color-page: #0c0f16;
-  --color-panel: #131722;
-  --color-raised: #1e2330;
-  --color-line: #2a2f3e;
-  --color-ink: #d8dbe3;
-  --color-muted: #8d94a5;
-  --color-accent: #4c8dff;
-  --color-up: #26a69a;
-  --color-down: #ef5350;
-}
-
-/* inline: the font variables are set on the body */
-@theme inline {
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-page: #dde7e9;
+  --color-panel: #f7fafa;
+  --color-raised: #e8efef;
+  --color-line: #c6d3d6;
+  --color-selected: #d5e4e8;
+  --color-ink: #10262d;
+  --color-muted: #506871;
+  --color-accent: #0f5468;
+  --color-up: #1668c7;
+  --color-down: #b8431d;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
 }
 
 :root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
   color-scheme: dark;
+  --color-page: #0a161a;
+  --color-panel: #132329;
+  --color-raised: #1c3037;
+  --color-line: #2b434b;
+  --color-selected: #24414b;
+  --color-ink: #e2ecee;
+  --color-muted: #90a7ae;
+  --color-accent: #8fd0e3;
+  --color-up: #62abf5;
+  --color-down: #f08a62;
 }
 
 body {
   background: var(--color-page);
   color: var(--color-ink);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 button {
@@ -38,10 +51,32 @@ button:disabled {
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line) transparent;
+}
+
+/* Documentation, written in Markdown */
+.docs {
+  line-height: 1.65;
+
+  section + section { margin-top: 4rem; }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height: 1.25; scroll-margin-top: 1.5rem; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.4rem; margin-top: 2.5rem; }
+  h3 { font-size: 1.1rem; margin-top: 2rem; }
+  p, ul, ol, table, pre, blockquote { margin-top: 0.75rem; max-width: 46rem; }
+  ul { list-style: disc; padding-left: 1.25rem; }
+  ol { list-style: decimal; padding-left: 1.25rem; }
+  a { color: var(--color-accent); text-decoration: underline; }
+  code { font-family: var(--font-mono); font-size: 0.86em; background: var(--color-raised); border-radius: 0.3rem; padding: 0.1em 0.35em; }
+  pre { background: var(--color-raised); border-radius: 0.75rem; padding: 0.9rem 1.1rem; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { display: block; overflow-x: auto; font-size: 0.925rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.45rem 1.25rem 0.45rem 0; border-bottom: 1px solid var(--color-line); }
+  blockquote { border-left: 3px solid var(--color-line); padding-left: 1rem; color: var(--color-muted); }
+  hr { display: none; }
 }

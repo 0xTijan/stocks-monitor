@@ -1,26 +1,34 @@
 "use client";
 
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import PriceChart, { ChartStyle, Range, RANGES } from "@/components/chart/PriceChart";
-import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadUserData, saveUserData } from "@/lib/api";
-import { ChartModel, configModel, ModelLine, PALETTE, scriptModel } from "@/lib/chartModel";
+import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
+import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, saveUserData } from "@/lib/api";
+import { ChartModel, configModel, ModelLine, scriptModel } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate } from "@/lib/evaluator";
 import {
   buildScript, ChartConfig, freeColor, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, withTimeframe,
 } from "@/lib/script";
+import { SLOTS, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
+import { findLens, lensScript, lensValues, Stat } from "@/lib/market";
 import { Item } from "@/types/types";
-import { DrawingBar, SelectedDrawing } from "./DrawingTools";
+import CompanyCard from "./CompanyCard";
+import { DrawingBar, DrawingColumn, SelectedDrawing } from "./DrawingTools";
 import { IndicatorPicker, IndicatorSettings } from "./IndicatorDialogs";
 import LayoutMenu, { NamedLayout } from "./LayoutMenu";
 import Legend from "./Legend";
 import { Logos } from "./Logo";
+import Market from "./Market";
 import ResultsTable from "./ResultsTable";
 import ScriptEditor from "./ScriptEditor";
-import SymbolDetails from "./SymbolDetails";
+import Sentence from "./Sentence";
+import Settings, { PageLayout } from "./Settings";
 import SymbolSearch from "./SymbolSearch";
-import { Button, Icon, IconButton, IconName, Menu, MenuItem } from "./ui";
-import Watchlist, { WatchlistData } from "./Watchlist";
+import Toolbar, { RangeButtons } from "./Toolbar";
+import { ThemeContext } from "./theme-context";
+import Credit from "./Credit";
+import { Button, Dialog, Icon, IconButton, IconName } from "./ui";
+import Watchlist, { listName, listSymbols, MATCHES, WatchlistData } from "./Watchlist";
 
 /** Everything a layout remembers */
 interface Workspace {
@@ -34,7 +42,7 @@ interface Workspace {
 }
 type Layout = NamedLayout & { workspace: Workspace };
 
-interface Panels { sidebar: boolean; bottom: boolean; bottomHeight: number; watchlist: string; layout: string | null }
+interface Panels { page: PageLayout; market: boolean; sidebar: boolean; lens: string; bottom: boolean; bottomHeight: number; watchlist: string; layout: string | null }
 
 const START: Workspace = {
   config: {
@@ -54,20 +62,16 @@ const START: Workspace = {
   range: "1Y",
 };
 
-const STYLES: { value: ChartStyle; name: string }[] = [
-  { value: "candles", name: "Candles" }, { value: "bars", name: "Bars" }, { value: "line", name: "Line" }, { value: "area", name: "Area" },
-];
-
-type Tab = "chart" | "watchlist" | "script" | "results";
+type Tab = "market" | "chart" | "script" | "results";
 const TABS: { tab: Tab; label: string; icon: IconName }[] = [
+  { tab: "market", label: "Market", icon: "market" },
   { tab: "chart", label: "Chart", icon: "chart" },
-  { tab: "watchlist", label: "Watchlist", icon: "list" },
   { tab: "script", label: "Script", icon: "code" },
   { tab: "results", label: "Results", icon: "table" },
 ];
 
 type Popup =
-  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "indicators" }
+  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" }
   | { kind: "settings"; indicator: string };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -84,7 +88,7 @@ function useSaveSoon(key: string, value: unknown, ready: boolean, save: (key: st
 export default function Terminal() {
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ sidebar: true, bottom: false, bottomHeight: 280, watchlist: "all", layout: null });
+  const [panels, setPanels] = useState<Panels>({ page: "market", market: true, sidebar: true, lens: "day", bottom: false, bottomHeight: 280, watchlist: "all", layout: null });
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -106,14 +110,38 @@ export default function Terminal() {
   };
   const [popup, setPopup] = useState<Popup | null>(null);
   const [tool, setTool] = useState<Tool>("cursor");
-  const [drawingColor, setDrawingColor] = useState(PALETTE[0]);
-  const [mobileTools, setMobileTools] = useState(false);
+  const [drawingColor, setDrawingColor] = useState("0");
+  const [drawing, setDrawing] = useState(false);
+  const [zoom, setZoom] = useState<{ from: string; to: string } | null>(null);
+  const [themeName, setThemeName] = useState<ThemeName>("light");
+  const theme = THEMES[themeName];
   const [selected, setSelected] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
 
   const { config, script } = work;
+
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>("system");
+  useEffect(() => setThemeChoice((localStorage.getItem("theme") as ThemeName | null) ?? "system"), []);
+  useEffect(() => {
+    if (!ready) return; // until then the script in the page's head has decided
+    const dark = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const next = themeChoice === "system" ? (dark.matches ? "dark" : "light") : themeChoice;
+      document.documentElement.dataset.theme = next;
+      setThemeName(next);
+    };
+    apply();
+    dark.addEventListener("change", apply);
+    return () => dark.removeEventListener("change", apply);
+  }, [themeChoice, ready]);
+  const chooseTheme = (choice: ThemeChoice) => {
+    if (choice === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", choice);
+    setThemeChoice(choice);
+  };
+  const isClassic = panels.page === "classic";
 
   // ---- loading and saving
   const reloadInstruments = useCallback(
@@ -163,7 +191,7 @@ export default function Terminal() {
       if (linked) next = { ...next, script: null, config: { ...next.config, symbol: linked, compare: [] } };
       const linkedScript = url.get("script");
       if (linkedScript) {
-        const parsed = parseScript(linkedScript, PALETTE.length);
+        const parsed = parseScript(linkedScript, SLOTS);
         next = parsed ? { ...next, script: null, config: parsed } : { ...next, script: /\bCHART\b/.test(linkedScript) ? linkedScript : null };
         if (!parsed) setEditor(linkedScript);
       }
@@ -198,6 +226,48 @@ export default function Terminal() {
     const available = new Set(logoIsins);
     return new Map(instruments.filter((i) => available.has(i.isin)).map((i) => [i.symbol, `/api/logos/${i.isin}`]));
   }, [instruments, logoIsins]);
+
+  // ---- the whole market, in the order of the chosen lens
+  const [stats, setStats] = useState<Map<string, Stat>>(new Map());
+  useEffect(() => {
+    let active = true;
+    loadMarket()
+      .then((all) => active && setStats(new Map(all.map((s) => [s.symbol, s]))))
+      .catch(() => {}); // loading the stocks already shows a message
+    return () => { active = false; };
+  }, [refresh]);
+
+  const lens = useMemo(() => findLens(isClassic ? "day" : panels.lens), [isClassic, panels.lens]);
+  const [calculated, setCalculated] = useState<{ lens: string; values: Map<string, number> } | null>(null);
+  useEffect(() => {
+    if (!ready || !lens.script) return;
+    let active = true;
+    evaluate(lensScript(lens.script))
+      .then((response) => active && setCalculated({ lens: lens.id, values: lensValues(response.matching_items ?? []) }))
+      .catch((e) => {
+        if (!active) return;
+        setNotice(lens.id.startsWith("=") ? `Can’t order the market by “${lens.name}”` : message(e));
+        setPanels((p) => ({ ...p, lens: "day" }));
+      });
+    return () => { active = false; };
+  }, [ready, lens, refresh]);
+  const lensReady = !lens.script || calculated?.lens === lens.id;
+  const values = useMemo(() => {
+    if (lens.script) return calculated?.lens === lens.id ? calculated.values : new Map<string, number>();
+    return new Map(instruments.flatMap((i) => {
+      const v = lens.value!(i, stats.get(i.symbol));
+      return v === null || v === undefined ? [] : [[i.symbol, v] as const];
+    }));
+  }, [lens, calculated, instruments, stats]);
+
+  // Companies found by the last screen; they stay in color on the market line
+  const [matches, setMatches] = useState<string[] | null>(null);
+  const stockSymbols = useMemo(() => new Set(instruments.filter((i) => i.kind === "stock").map((i) => i.symbol)), [instruments]);
+  const group = useMemo(() => {
+    const id = panels.watchlist;
+    if (id === "all" || id === "indexes" || (id === MATCHES && !matches)) return null;
+    return { name: listName(id, lists, matches), symbols: new Set(listSymbols(id, lists, instruments, matches)) };
+  }, [panels.watchlist, lists, instruments, matches]);
 
   const canSave = useRef(false);
   const save = useCallback((key: string, value: unknown) => {
@@ -259,11 +329,14 @@ export default function Terminal() {
       if (id !== run.current) return;
       setError(null);
       synced.current = text; // the toolbar may take over from here
-      const parsed = parseScript(text, PALETTE.length);
+      const parsed = parseScript(text, SLOTS);
       if (parsed) setWork((w) => ({ ...w, config: parsed, script: null, hidden: [] }));
       else if (/\bCHART\b/.test(text)) setWork((w) => ({ ...w, script: text, hidden: [] }));
       else {
-        setResults(response.matching_items ?? []);
+        const items = response.matching_items ?? [];
+        setResults(items);
+        setMatches(items.flatMap(({ item }) => ("Stock" in item ? [item.Stock.symbol] : [])));
+        setPanels((p) => ({ ...p, watchlist: MATCHES }));
         showPanel("results");
         return;
       }
@@ -288,7 +361,7 @@ export default function Terminal() {
   const addIndicator = (key: string) =>
     setConfig({
       indicators: [...config.indicators, {
-        id: newId(), type: key, params: indicatorType(key).params.map((p) => p.value), color: freeColor(config.indicators, PALETTE.length),
+        id: newId(), type: key, params: indicatorType(key).params.map((p) => p.value), color: freeColor(config.indicators, SLOTS),
       }],
     });
 
@@ -311,6 +384,10 @@ export default function Terminal() {
     if (script) setWork((w) => ({ ...w, script: withTimeframe(script, value) }));
     else setConfig({ timeframe: value });
   };
+
+  const setTimeframeRef = useRef(setTimeframe);
+  setTimeframeRef.current = setTimeframe;
+  useEffect(() => setZoom(null), [config.symbol, timeframe, script]);
 
   // ---- drawings
   const item = model?.item ?? null;
@@ -344,7 +421,9 @@ export default function Terminal() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (popup || e.ctrlKey || e.metaKey || e.altKey || target.closest("input, textarea, dialog, [role=menu]")) return;
-      if (e.key === "Escape") { setTool("cursor"); setSelected(null); }
+      const timeframe = TIMEFRAMES[Number(e.key) - 1];
+      if (timeframe) setTimeframeRef.current(timeframe.value);
+      else if (e.key === "Escape") { setTool("cursor"); setSelected(null); }
       else if ((e.key === "Delete" || e.key === "Backspace") && chosen) deleteSelected();
       else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); setPopup({ kind: "symbol", initial: e.key.toUpperCase() }); }
     };
@@ -363,69 +442,126 @@ export default function Terminal() {
 
   const instrument = instruments.find((i) => i.symbol === config.symbol && !script);
   const current = script ? "" : config.symbol;
-  const styleName = STYLES.find((s) => s.value === work.style)!;
-  const fixedReason = script ? "Not available for a script chart. Pick a symbol first." : undefined;
+  const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stats={stats} stockSymbols={stockSymbols} />;
+  const nameOf = (symbol: string) => instruments.find((i) => i.symbol === symbol)?.name ?? symbol;
+  const setRange = (range: Range) => {
+    setWork((w) => ({ ...w, range }));
+    setRangeNonce((n) => n + 1);
+    setZoom(null);
+  };
 
   const resize = (height: number) =>
     setPanels((p) => ({ ...p, bottomHeight: Math.round(Math.max(120, Math.min(window.innerHeight - 260, height))) }));
 
   if (!ready) return <main className="flex h-dvh items-center justify-center text-muted">Loading…</main>;
 
+  const layoutMenu = (
+    <LayoutMenu
+      layouts={layouts}
+      current={panels.layout}
+      onOpen={openLayout}
+      onSave={() => { changeLayouts(layouts.map((l) => (l.id === panels.layout ? { ...l, workspace: work } : l))); setNotice("Layout saved"); }}
+      onSaveAs={(name) => {
+        const layout = { id: newId(), name, workspace: work };
+        changeLayouts([...layouts, layout]);
+        setPanels((p) => ({ ...p, layout: layout.id }));
+      }}
+      onDelete={(id) => { changeLayouts(layouts.filter((l) => l.id !== id)); setPanels((p) => ({ ...p, layout: null })); }}
+    />
+  );
+  const commonActions = (
+    <>
+      <span className={updating ? "animate-pulse" : ""}>
+        <IconButton icon="refresh" label={updating ? "Downloading prices" : "Check for new prices"} disabled={updating} onClick={() => updatePrices(true)} />
+      </span>
+      <IconButton icon="gear" label="Settings" className={isClassic ? "max-md:order-first" : ""} onClick={() => setPopup({ kind: "preferences" })} />
+    </>
+  );
+  const drawingBar = (
+    <DrawingBar open={drawing && !!item} tool={tool} disabled={!item} count={itemDrawings.length}
+      onOpen={(open) => { setDrawing(open); setTool("cursor"); }} onTool={setTool} onClear={clearDrawings} />
+  );
+  const about = instrument && <IconButton icon="info" label={`About ${instrument.name}`} className="md:hidden" onClick={() => setPopup({ kind: "about" })} />;
+
   return (
     <Logos.Provider value={logos}>
-    <main className="flex h-dvh flex-col overflow-hidden bg-line text-ink">
-      {/* Toolbar */}
-      <header className={`h-11 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line bg-panel px-1.5 ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
-        <Button aria-label="Change symbol" title="Change symbol (or just start typing)" className="font-semibold" onClick={() => setPopup({ kind: "symbol", initial: "" })}>
-          <Icon name="search" size={16} />{script ? "Script" : config.symbol}
-        </Button>
-        <Divider />
-        <div role="group" aria-label="Timeframe" className="flex shrink-0">
-          {TIMEFRAMES.map((t) => (
-            <Button key={t.value} active={timeframe === t.value} title={t.name} aria-label={t.name} className="min-w-8" onClick={() => setTimeframe(t.value)}>{t.label}</Button>
-          ))}
-        </div>
-        <Divider />
-        <Menu label={`Chart style: ${styleName.name}`} button={<><Icon name={styleName.value} /><Icon name="down" size={16} /></>}>
-          {(close) => STYLES.map((s) => (
-            <MenuItem key={s.value} active={s.value === work.style} onClick={() => { setWork((w) => ({ ...w, style: s.value })); close(); }}>
-              <Icon name={s.value} />{s.name}
-            </MenuItem>
-          ))}
-        </Menu>
-        <Button disabled={!!script} title={fixedReason ?? "Add an indicator"} onClick={() => setPopup({ kind: "indicators" })}><Icon name="indicator" />Indicators</Button>
-        <Button disabled={!!script} title={fixedReason ?? "Compare with another symbol"} onClick={() => setPopup({ kind: "compare" })}><Icon name="compare" />Compare</Button>
-        <IconButton icon="pencil" label="Drawing tools" className="md:hidden" active={mobileTools} onClick={() => { setMobileTools(!mobileTools); setTool("cursor"); }} />
-        <div className="flex-1" />
-        <LayoutMenu
-          layouts={layouts}
-          current={panels.layout}
-          onOpen={openLayout}
-          onSave={() => { changeLayouts(layouts.map((l) => (l.id === panels.layout ? { ...l, workspace: work } : l))); setNotice("Layout saved"); }}
-          onSaveAs={(name) => {
-            const layout = { id: newId(), name, workspace: work };
-            changeLayouts([...layouts, layout]);
-            setPanels((p) => ({ ...p, layout: layout.id }));
-          }}
-          onDelete={(id) => { changeLayouts(layouts.filter((l) => l.id !== id)); setPanels((p) => ({ ...p, layout: null })); }}
+    <ThemeContext.Provider value={theme}>
+    <main className="flex h-dvh flex-col overflow-hidden bg-page text-ink">
+      {isClassic ? (
+        <Toolbar
+          className={tab === "chart" ? "flex" : "hidden md:flex"}
+          symbol={config.symbol} isScript={!!script} timeframe={timeframe} style={work.style} range={work.range} zoomed={zoom !== null}
+          onSymbol={() => setPopup({ kind: "symbol", initial: "" })}
+          onTimeframe={setTimeframe}
+          onStyle={(style) => setWork((w) => ({ ...w, style }))}
+          onRange={setRange}
+          onIndicators={() => setPopup({ kind: "indicators" })}
+          onCompare={() => setPopup({ kind: "compare" })}
+          actions={(
+            <>
+              {about}
+              {layoutMenu}
+              {commonActions}
+              <IconButton icon="list" label="Companies panel" className="max-md:hidden" active={panels.sidebar} onClick={() => setPanels((p) => ({ ...p, sidebar: !p.sidebar }))} />
+            </>
+          )}
         />
-        <span className={updating ? "animate-pulse" : ""}>
-          <IconButton icon="refresh" label={updating ? "Downloading prices" : "Check for new prices"} disabled={updating} onClick={() => updatePrices(true)} />
-        </span>
-        <IconButton icon="list" label="Watchlist panel" className="hidden md:flex" active={panels.sidebar} onClick={() => setPanels((p) => ({ ...p, sidebar: !p.sidebar }))} />
-      </header>
+      ) : <Market
+        className={tab === "market" ? "flex" : "hidden md:flex"}
+        instruments={instruments} lens={lens} values={values} loading={!lensReady} group={group} current={current}
+        open={panels.market || tab === "market"}
+        onOpen={(market) => setPanels((p) => ({ ...p, market }))}
+        onLens={(id) => setPanels((p) => ({ ...p, lens: id }))}
+        onPick={pickSymbol}
+        actions={(
+          <>
+            <Button title="Find a company (or just start typing)" onClick={() => setPopup({ kind: "symbol", initial: "" })}><Icon name="search" /><span className="hidden lg:block">Find a company</span></Button>
+            {commonActions}
+          </>
+        )}
+      />}
 
       <div className="flex min-h-0 flex-1">
-        <DrawingBar tool={tool} disabled={!item} count={itemDrawings.length} onTool={setTool} onClear={clearDrawings} className="hidden flex-col overflow-y-auto border-r md:flex" />
+        {isClassic && <DrawingColumn tool={tool} disabled={!item} count={itemDrawings.length} onTool={setTool} onClear={clearDrawings} />}
+        <aside aria-label="Companies" className={`min-h-0 w-full flex-col md:w-80 md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-last md:border-l md:border-line ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
+          <Watchlist
+            instruments={instruments} lists={lists} matches={matches} active={panels.watchlist} current={current}
+            lens={lens} values={values} stats={stats}
+            onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
+            onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
+          />
+          {instrument && <div className="flex max-h-[48%] shrink-0 flex-col border-t border-line max-md:hidden">{card}</div>}
+        </aside>
 
-        <div className={`min-w-0 flex-1 flex-col ${tab === "watchlist" ? "hidden md:flex" : "flex"}`}>
-          {/* Chart */}
+        <div className={`min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic ? "" : "md:rounded-tl-3xl"} ${tab === "market" ? "hidden md:flex" : "flex"}`}>
           <section aria-label="Chart" className={`min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
-            {mobileTools && <DrawingBar tool={tool} disabled={!item} count={itemDrawings.length} onTool={setTool} onClear={clearDrawings} className="flex overflow-x-auto border-b md:hidden" />}
-            <div className="relative min-h-0 flex-1 bg-panel">
+            {!isClassic && <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-3 md:px-5">
+              <Sentence
+                config={config} isScript={!!script} name={instrument?.name ?? config.symbol} timeframe={timeframe} style={work.style}
+                log={work.log} canLog={!model?.percent} range={work.range} zoom={zoom} hidden={hidden} theme={theme}
+                onSymbol={() => setPopup({ kind: "symbol", initial: "" })}
+                onTimeframe={setTimeframe}
+                onStyle={(style) => setWork((w) => ({ ...w, style }))}
+                onLog={() => setWork((w) => ({ ...w, log: !w.log }))}
+                onRange={setRange}
+                onScript={() => showPanel("script")}
+                onAddIndicator={() => setPopup({ kind: "indicators" })}
+                onAddCompare={() => setPopup({ kind: "compare" })}
+                onToggle={toggle}
+                onSettings={(indicator) => setPopup({ kind: "settings", indicator })}
+                onRemoveIndicator={(id) => setConfig({ indicators: config.indicators.filter((i) => i.id !== id) })}
+                onRemoveCompare={(symbol) => setConfig({ compare: config.compare.filter((c) => c !== symbol) })}
+                onOpenSymbol={pickSymbol}
+                nameOf={nameOf}
+              />
+              {about}
+              {layoutMenu}
+            </header>}
+            <div className="relative min-h-0 flex-1">
               {model && model.lines.length > 0 && (
                 <PriceChart
                   model={model}
+                  theme={theme}
                   style={work.style}
                   log={work.log}
                   hidden={hidden}
@@ -438,14 +574,20 @@ export default function Terminal() {
                   onDrawings={changeDrawings}
                   onSelect={setSelected}
                   onToolDone={() => setTool("cursor")}
+                  onZoom={(from, to) => setZoom({ from, to })}
+                  footer={isClassic ? (
+                    <>
+                      <div className="md:hidden">{drawingBar}</div>
+                      <RangeButtons range={work.range} zoomed={zoom !== null} log={work.log} canLog={!model.percent}
+                        onRange={setRange} onLog={() => setWork((w) => ({ ...w, log: !w.log }))} />
+                    </>
+                  ) : drawingBar}
                   legend={(pane, time) => (
                     <Legend
-                      model={model} pane={pane} time={time} hidden={hidden}
-                      name={instruments.find((i) => i.symbol === model.item)?.name}
+                      model={model} theme={theme} pane={pane} time={time} hidden={hidden} isScript={!!script}
+                      controls={isClassic && !script ? { onSettings: (indicator) => setPopup({ kind: "settings", indicator }), onRemove: removeLine } : undefined}
                       onToggle={(id) => toggle(id.endsWith("_volume") ? "volume" : id)}
                       onHighlight={setHighlighted}
-                      onSettings={(indicator) => setPopup({ kind: "settings", indicator })}
-                      onRemove={removeLine}
                     />
                   )}
                 />
@@ -454,28 +596,17 @@ export default function Terminal() {
               {chosen && <SelectedDrawing drawing={chosen} onDelete={deleteSelected}
                 onChange={(d) => { setDrawingColor(d.color); changeDrawings(itemDrawings.map((x) => (x.id === d.id ? d : x))); }} />}
               {error && (
-                <div role="alert" className={`absolute inset-x-3 bottom-10 z-20 mx-auto flex w-fit ${panels.bottom && bottomTab === "script" ? "md:hidden" : ""} max-w-lg items-center gap-2 rounded-md border border-down/60 bg-raised py-1 pl-3 pr-1 text-sm shadow-xl`}>
+                <div role="alert" className={`absolute inset-x-3 bottom-16 z-20 mx-auto flex w-fit ${panels.bottom && bottomTab === "script" ? "md:hidden" : ""} max-w-lg items-center gap-2 rounded-xl border border-down/60 bg-panel py-1 pl-3 pr-1 text-sm shadow-xl`}>
                   <span>{error}</span>
                   <IconButton icon="close" label="Close message" onClick={() => setError(null)} />
                 </div>
               )}
             </div>
-            <div className="flex h-9 shrink-0 items-center overflow-x-auto border-t border-line bg-panel px-1.5 text-xs">
-              {RANGES.map((r) => (
-                <button key={r} type="button" aria-pressed={work.range === r} onClick={() => { setWork((w) => ({ ...w, range: r })); setRangeNonce((n) => n + 1); }}
-                  className={`h-7 shrink-0 rounded px-2 hover:bg-raised ${work.range === r ? "text-accent" : ""}`}>{r}</button>
-              ))}
-              <div className="flex-1" />
-              {model?.percent
-                ? <span className="shrink-0 px-2 text-muted">Change in %</span>
-                : <button type="button" aria-pressed={work.log} title="Logarithmic price scale" onClick={() => setWork((w) => ({ ...w, log: !w.log }))}
-                    className={`h-7 shrink-0 rounded px-2 hover:bg-raised ${work.log ? "text-accent" : ""}`}>Log</button>}
-            </div>
           </section>
 
           {/* Script and results */}
           <section aria-label="Script and results" style={{ "--height": `${panels.bottomHeight}px` } as CSSProperties}
-            className={`shrink-0 flex-col bg-panel max-md:min-h-0 max-md:flex-1 ${tab === "chart" ? "hidden md:flex" : "flex"} ${panels.bottom ? "md:h-[var(--height)]" : ""}`}>
+            className={`shrink-0 flex-col max-md:min-h-0 max-md:flex-1 ${tab === "chart" ? "hidden md:flex" : "flex"} ${panels.bottom ? "md:h-[var(--height)]" : ""}`}>
             {panels.bottom && (
               <div role="separator" aria-label="Resize panel" aria-orientation="horizontal" tabIndex={0}
                 className="hidden h-1.5 shrink-0 cursor-row-resize touch-none bg-line hover:bg-accent md:block"
@@ -483,15 +614,17 @@ export default function Terminal() {
                 onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
                 onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) resize(window.innerHeight - e.clientY); }} />
             )}
-            <div className="hidden h-9 shrink-0 items-center border-t border-line px-1.5 md:flex">
+            <div className="hidden h-10 shrink-0 items-center gap-1 border-t border-line px-3 md:flex">
               {(["script", "results"] as const).map((t) => (
                 <button key={t} type="button" aria-pressed={panels.bottom && bottomTab === t} onClick={() => showPanel(t)}
-                  className={`flex h-9 items-center gap-1.5 px-3 text-sm ${panels.bottom && bottomTab === t ? "border-b-2 border-accent text-ink" : "text-muted hover:text-ink"}`}>
-                  <Icon name={t === "script" ? "code" : "table"} size={16} />
+                  className={`flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm ${panels.bottom && bottomTab === t ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
                   {t === "script" ? "Script" : `Results${results ? ` (${results.length})` : ""}`}
                 </button>
               ))}
-              <div className="flex-1" />
+              {/* The sentence above in the scripting language */}
+              {!panels.bottom && <button type="button" aria-label="Edit the script" title="Edit the script" onClick={() => showPanel("script")} className="min-w-0 flex-1 truncate px-2 text-left font-mono text-xs text-muted hover:text-ink">{chartScript.replace(/\s+/g, " ")}</button>}
+              {panels.bottom && <div className="flex-1" />}
+              <Credit className="hidden shrink-0 lg:block" />
               {panels.bottom && <IconButton icon="down" label="Close panel" onClick={() => setPanels((p) => ({ ...p, bottom: false }))} />}
             </div>
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
@@ -501,36 +634,31 @@ export default function Terminal() {
             </div>
           </section>
         </div>
-
-        {/* Watchlist and details */}
-        <aside aria-label="Watchlist" className={`w-full flex-col border-line bg-panel md:w-80 md:shrink-0 md:border-l ${tab === "watchlist" ? "flex" : "hidden"} ${panels.sidebar ? "md:flex" : "md:hidden"}`}>
-          <Watchlist
-            instruments={instruments} lists={lists} active={panels.watchlist} current={current}
-            onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
-            onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
-          />
-          {instrument && <SymbolDetails key={instrument.symbol} instrument={instrument} refresh={refresh} />}
-        </aside>
       </div>
 
       {/* Phone navigation */}
-      <nav className="flex h-14 shrink-0 border-t border-line bg-panel md:hidden">
+      <nav className="flex h-14 shrink-0 border-t border-line bg-page md:hidden">
         {TABS.map((t) => (
           <button key={t.tab} type="button" aria-current={tab === t.tab ? "page" : undefined} onClick={() => setTab(t.tab)}
-            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${tab === t.tab ? "text-accent" : "text-muted"}`}>
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${tab === t.tab ? "font-semibold text-accent" : "text-muted"}`}>
             <Icon name={t.icon} />{t.label}
           </button>
         ))}
       </nav>
 
       {popup?.kind === "symbol" && <SymbolSearch title="Change symbol" instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
+      {popup?.kind === "preferences" && (
+        <Settings layout={panels.page} theme={themeChoice} onTheme={chooseTheme} onClose={() => setPopup(null)}
+          onLayout={(page) => { setPanels((p) => ({ ...p, page })); setDrawing(false); setTool("cursor"); }} />
+      )}
+      {popup?.kind === "about" && instrument && <Dialog title="Company" onClose={() => setPopup(null)}>{card}</Dialog>}
       {popup?.kind === "compare" && (
         <SymbolSearch title={`Compare ${config.symbol} with`} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}
           onPick={(s) => { setConfig({ compare: [...config.compare, s] }); setPopup(null); }} />
       )}
       {popup?.kind === "watch" && (
-        <SymbolSearch title="Add to watchlist" onClose={() => setPopup(null)}
+        <SymbolSearch title="Add to the list" onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => !lists.find((l) => l.id === panels.watchlist)?.symbols.includes(i.symbol))}
           onPick={(s) => changeLists(lists.map((l) => (l.id === panels.watchlist ? { ...l, symbols: [...l.symbols, s] } : l)))} />
       )}
@@ -540,14 +668,13 @@ export default function Terminal() {
           onSave={(next) => { setConfig({ indicators: config.indicators.map((i) => (i.id === next.id ? next : i)) }); setPopup(null); }} />
       )}
       {(notice || undo) && (
-        <div role="status" className="fixed bottom-16 left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-raised px-4 py-2 text-sm shadow-xl md:bottom-12">
+        <div role="status" className="fixed bottom-16 left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-page shadow-xl md:bottom-12">
           {undo ? "Drawings removed" : notice}
-          {undo && <button type="button" className="font-semibold text-accent" onClick={() => { undo(); setUndo(null); }}>Undo</button>}
+          {undo && <button type="button" className="font-semibold underline" onClick={() => { undo(); setUndo(null); }}>Undo</button>}
         </div>
       )}
     </main>
+    </ThemeContext.Provider>
     </Logos.Provider>
   );
 }
-
-const Divider = () => <span className="mx-1 h-5 w-px shrink-0 bg-line" />;

@@ -9,7 +9,11 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource-variable/geist": "^6.0.2",
+    "@fontsource-variable/geist-mono": "^6.0.2",
     "lightweight-charts": "^5.4.0",
+    "marked": "^18.4.5",
     "next": "15.3.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

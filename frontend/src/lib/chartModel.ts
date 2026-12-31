@@ -1,12 +1,6 @@
 import { Chart, Response } from "@/types/types";
+import { INK, REST, SLOTS } from "./theme";
 import { ChartConfig, Indicator, indicatorType, itemId, seriesId } from "./script";
-
-export const PALETTE = ["#338ced", "#e76624", "#9887ef", "#d28e05", "#e24d8b", "#0aac23"];
-/** The main price, when it is not drawn as candles */
-export const INK = "#d8dbe3";
-export const UP = "#26a69a";
-export const DOWN = "#ef5350";
-const REST = "#5d6475"; // lines beyond the palette stay gray until they are pointed at
 
 export interface Candle { time: string; open: number; high: number; low: number; close: number }
 
@@ -16,7 +10,8 @@ export interface ModelLine {
   /** "price" is the main item, drawn as candles or in the chosen style */
   kind: "price" | "line" | "thin" | "histogram" | "volume";
   pane: number;
-  color: string;
+  /** See theme.ts */
+  slot: number;
   candles: Candle[];
   volumes?: { time: string; value: number; up: boolean }[];
   indicator?: string;
@@ -46,17 +41,20 @@ const volumes = (chart: Chart) =>
 
 export const indicatorLabel = (i: Indicator) => `${indicatorType(i.type).short} ${i.params.join(" ")}`;
 
-/** Chart made with the toolbar: one main item with its indicators and comparisons */
+/** Indicators start at one end of the solid colors, comparisons at the other */
+export const compareSlot = (i: number) => (i < 4 ? 3 - i : (11 - i) % SLOTS);
+
+/** Chart made with the menus: one main item with its indicators and comparisons */
 export function configModel(config: ChartConfig, response: Response): ChartModel {
   const byId = new Map((response.charts ?? []).map((c) => [c.id, c]));
   const id = itemId(config.symbol);
   const lines: ModelLine[] = [];
 
   const main = byId.get(id);
-  if (main) lines.push({ id, label: id, kind: "price", pane: 0, color: INK, candles: candles(main) });
+  if (main) lines.push({ id, label: id, kind: "price", pane: 0, slot: INK, candles: candles(main) });
   const volume = byId.get(`${id}_volume`);
   if (volume && config.compare.length === 0) {
-    lines.push({ id: volume.id, label: "Volume", kind: "volume", pane: 0, color: UP, candles: [], volumes: volumes(volume) });
+    lines.push({ id: volume.id, label: "Volume", kind: "volume", pane: 0, slot: REST, candles: [], volumes: volumes(volume) });
   }
 
   for (const indicator of config.indicators) {
@@ -64,13 +62,13 @@ export function configModel(config: ChartConfig, response: Response): ChartModel
     for (const call of type.calls(indicator.params)) {
       const chart = byId.get(seriesId(call, config.symbol));
       if (!chart) continue;
-      const color = PALETTE[(indicator.color + (call.second ? 1 : 0)) % PALETTE.length];
+      const slot = (indicator.color + (call.second ? 1 : 0)) % SLOTS;
       lines.push({
         id: `${indicator.id}:${chart.id}`,
         label: indicatorLabel(indicator),
         kind: call.style ?? "line",
         pane: chart.panel_id,
-        color,
+        slot,
         candles: candles(chart),
         indicator: indicator.id,
         guides: type.guides,
@@ -80,8 +78,8 @@ export function configModel(config: ChartConfig, response: Response): ChartModel
 
   config.compare.forEach((symbol, i) => {
     const chart = byId.get(symbol);
-    const color = PALETTE[PALETTE.length - 1 - (i % PALETTE.length)]; // indicators start at the other end
-    if (chart) lines.push({ id: symbol, label: symbol, kind: "line", pane: 0, color, candles: candles(chart), compare: symbol });
+    const slot = compareSlot(i);
+    if (chart) lines.push({ id: symbol, label: symbol, kind: "line", pane: 0, slot, candles: candles(chart), compare: symbol });
   });
 
   return { key: `${id}|${config.timeframe}`, title: id, item: id, percent: config.compare.length > 0, lines };
@@ -97,18 +95,18 @@ export function scriptModel(script: string, response: Response): ChartModel {
   const lines = charts.flatMap((chart): ModelLine[] => {
     if (chart.chart_type === "Volume") {
       if (!single) return [];
-      return [{ id: chart.id, label: "Volume", kind: "volume", pane: 0, color: UP, candles: [], volumes: volumes(chart) }];
+      return [{ id: chart.id, label: "Volume", kind: "volume", pane: 0, slot: REST, candles: [], volumes: volumes(chart) }];
     }
     const isPrice = chart.id === single;
     const isPanel = chart.panel_id > 0;
-    const color = PALETTE[used] ?? REST;
+    const slot = used < SLOTS ? used : REST;
     if (!isPrice && !chart.id.startsWith("MACDHIST")) used++;
     return [{
       id: chart.id,
       label: chart.id.replace(/^([A-Z]+)_([\d.,]*)_/, (_, fn, args) => `${fn} ${args.replaceAll(",", " ")} `),
       kind: isPrice ? "price" : chart.id.startsWith("MACDHIST") ? "histogram" : "line",
       pane: chart.panel_id,
-      color: isPrice ? INK : color,
+      slot: isPrice ? INK : slot,
       candles: candles(chart),
       guides: isPanel && /^(RSI|BBWP|STOCH)/.test(chart.id) ? [80, 50, 20] : undefined,
     }];

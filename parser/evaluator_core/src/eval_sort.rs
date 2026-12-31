@@ -144,6 +144,14 @@ pub async  fn sort_eval(ctx: &mut EvalContext, args: &Vec<NamedArg>) {
                 Direction::Desc => ordering.reverse(),
             }
         });
+
+        // show the value it was sorted by, e.g. "MA_36/MA_58"
+        for item in &sorted_items {
+            let Some(derived_id) = id_hash_map.get(&item.id) else { continue };
+            let Some(value) = ctx.derived_series.get(derived_id).and_then(|series| series.last()).map(|(_, v)| v.0) else { continue };
+            let key = derived_id.replace(&format!("_{}", item.id), "");
+            ctx.save_extra_data(&item.id, &key, ExtraValue::Number(value));
+        }
     } else if field.is_some() && expr_id.is_none() && func_id.is_none() {
         // FIELD
         sorted_items.sort_by(|a, b| {

@@ -1,0 +1,60 @@
+import { pool } from '../config/db';
+
+const DAYS = 400; // a year and some room for days without trading
+const SPARK_POINTS = 40;
+
+interface Row { symbol: string; date: string; close: number }
+
+const PERIODS: Record<string, (d: Date) => void> = {
+    week: d => d.setUTCDate(d.getUTCDate() - 7),
+    month: d => d.setUTCMonth(d.getUTCMonth() - 1),
+    quarter: d => d.setUTCMonth(d.getUTCMonth() - 3),
+    half: d => d.setUTCMonth(d.getUTCMonth() - 6),
+    ytd: d => d.setUTCMonth(0, 0), // last day of the previous year
+    year: d => d.setUTCFullYear(d.getUTCFullYear() - 1),
+};
+
+const back = (date: string, move: (d: Date) => void) => {
+    const day = new Date(`${date}T00:00:00Z`);
+    move(day);
+    return day.toISOString().slice(0, 10);
+};
+
+/** Performance of every stock and index, measured from the same dates so that they can be ranked */
+export const marketOverview = async () => {
+    const { rows } = await pool.query<Row>(
+        `SELECT s.symbol, p.date, p.last_price::float8 AS close
+         FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin
+         WHERE p.date > CURRENT_DATE - $1::int AND p.last_price > 0
+         UNION ALL
+         SELECT i.symbol, v.date, v.last_value::float8
+         FROM index_values v JOIN indexes i ON i.isin = v.index_isin
+         WHERE v.date > CURRENT_DATE - $1::int AND v.last_value > 0
+         ORDER BY symbol, date`,
+        [DAYS],
+    );
+    if (rows.length === 0) return [];
+
+    const today = rows.reduce((max, r) => (r.date > max ? r.date : max), '');
+    const starts = Object.entries(PERIODS).map(([name, move]) => [name, back(today, move)] as const);
+    const yearAgo = back(today, PERIODS.year);
+
+    const bySymbol = new Map<string, Row[]>();
+    for (const row of rows) {
+        const list = bySymbol.get(row.symbol);
+        if (list) list.push(row);
+        else bySymbol.set(row.symbol, [row]);
+    }
+
+    return [...bySymbol].map(([symbol, all]) => {
+        const last = all[all.length - 1].close;
+        const periods = Object.fromEntries(starts.map(([name, start]) => {
+            const base = all.filter(r => r.date <= start).pop();
+            return [name, base ? (last / base.close - 1) * 100 : null];
+        }));
+        const year = all.filter(r => r.date >= yearAgo).map(r => r.close);
+        const step = Math.max(1, (year.length - 1) / (SPARK_POINTS - 1));
+        const spark = Array.from({ length: Math.min(SPARK_POINTS, year.length) }, (_, i) => year[Math.round(i * step)]);
+        return { symbol, last, periods, high: Math.max(last, ...year), low: Math.min(last, ...year), spark };
+    });
+};

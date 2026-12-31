@@ -19,11 +19,14 @@ To update, close the app, run `git pull` and start it again. New packages are in
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
 ## What you can do
-- **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the symbol.
+- **Market:** every company on one line, placed by the day's change, a year, RSI, or your own formula such as `EMA(20) / EMA(100)`.
+- **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the company.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
-- **Logos:** taken once from the companies' websites and the exchanges, then kept in the database.
-- **Watchlists and layouts:** your own lists, and saved chart setups.
-- **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The toolbar and the script stay in step.
+- **Lists and layouts:** your own lists of companies, and saved chart setups.
+- **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The chart and the script stay in step.
+- **Settings:** two page layouts (Market and Classic), light or dark theme, and the documentation.
+
+More in the [guide](docs/guide.md), which is also in the app at http://localhost:3000/docs.
 
 Everything you save is stored in the same local database.
 

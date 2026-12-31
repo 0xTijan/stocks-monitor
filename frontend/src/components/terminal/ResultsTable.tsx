@@ -13,7 +13,7 @@ const LABELS: Record<string, string> = {
   symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
   sector_id: "Sector", quantity: "Shares", mic: "Exchange", isin: "ISIN",
 };
-const label = (key: string) => LABELS[key] ?? key.replace("_", " ").replaceAll(",", " ");
+const label = (key: string) => LABELS[key] ?? key.replaceAll("_", " ").replaceAll(",", " ");
 
 function toRow({ item, extra_data }: Item): Row {
   const extra: Record<string, Cell> = {};
@@ -83,12 +83,12 @@ export default function ResultsTable({ items, current, onPick }: { items: Item[]
               </th></tr>
             )}
             {sorted.filter((r) => r.group === group).map((r) => (
-              <tr key={r.id} onClick={() => onPick(r.id)} className={`group cursor-pointer border-t border-line/60 ${r.id === current ? "bg-[#1b2740]" : "hover:bg-raised"}`}>
+              <tr key={r.id} onClick={() => onPick(r.id)} className={`group cursor-pointer border-t border-line/60 ${r.id === current ? "bg-selected" : "hover:bg-raised"}`}>
                 {keys.map((k) => (
                   <td key={k} className={`px-3 py-1.5 tabular-nums ${isNumber(k) ? "text-right" : ""}
                     ${k === "change" ? changeColor(r.cells.change as number | null) : ""}
                     ${k === "name" ? "max-w-60 truncate" : ""}
-                    ${k === "symbol" ? `sticky left-0 font-medium ${r.id === current ? "bg-[#1b2740]" : "bg-panel group-hover:bg-raised"}` : ""}`}>
+                    ${k === "symbol" ? `sticky left-0 font-medium ${r.id === current ? "bg-selected" : "bg-panel group-hover:bg-raised"}` : ""}`}>
                     {k === "symbol"
                       ? <button type="button" className="flex items-center gap-2 hover:underline" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{!r.id.includes("/") && <Logo symbol={r.id} size={22} />}{r.id}</button>
                       : show(k, r.cells[k])}
