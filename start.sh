@@ -30,17 +30,7 @@ if ! port_open "$DB_PORT" && [ "$(uname)" = "Darwin" ]; then
 fi
 port_open "$DB_PORT" || fail "PostgreSQL is not running on port $DB_PORT. Start it and try again (see README.md)."
 
-# Install packages the first time, and again after an update changed them
-for dir in . backend frontend; do
-    if [ ! -f "$dir/node_modules/.installed" ] || [ "$dir/package.json" -nt "$dir/node_modules/.installed" ]; then
-        echo "Installing packages, this can take a minute..."
-        npm install || fail "Installing packages failed, see the messages above."
-        touch node_modules/.installed backend/node_modules/.installed frontend/node_modules/.installed
-        break
-    fi
-done
-
 # Open the browser as soon as the website answers
-( for _ in $(seq 120); do port_open 3000 && port_open 3001 && { open_browser; break; }; sleep 1; done ) &
+( for _ in $(seq 300); do port_open 3000 && port_open 3001 && { open_browser; break; }; sleep 1; done ) &
 
 npm start || fail "Stocks Monitor stopped, see the messages above."

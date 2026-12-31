@@ -8,11 +8,13 @@ You need [Node.js](https://nodejs.org) 20+ and PostgreSQL ([Postgres.app](https:
 
 - **Mac:** double-click `start.command`
 - **Linux:** run `start.sh` (in most file managers: right-click > Run as a Program)
-- **Terminal:** `npm install` once, then `npm start`
+- **Terminal:** `npm start`
 
 The website opens at http://localhost:3000. The first start creates the `stocks_monitor` database and imports the
 saved price history. Every start then downloads only the prices that are missing, and skips that
 if you already have the latest ones. While the app stays open it checks again every hour. Without internet it works with the saved data.
+
+To update, close the app, run `git pull` and start it again. New packages are installed by themselves.
 
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
