@@ -19,6 +19,7 @@ export const withPercent = (text: string | number) => (inSlovenian() ? `${text}\
 export const withEuro = (text: string) => (inSlovenian() ? `${text}\u00a0€` : `€${text}`);
 
 export const formatPrice = (v: number) => (Math.abs(v) > 0 && Math.abs(v) < 1 ? use().four : use().two).format(v).replace("-", "−");
+export const formatTwo = (v: number) => use().two.format(v).replace("-", "−");
 export const formatCompact = (v: number) => use().compact.format(v);
 export const formatPercent = (v: number) => withPercent(`${v > 0 ? "+" : v < 0 ? "−" : ""}${use().two.format(Math.abs(v))}`);
 /** One decimal, without a sign */

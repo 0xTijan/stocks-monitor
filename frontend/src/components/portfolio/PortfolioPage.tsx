@@ -6,7 +6,7 @@ import { FormEvent, ReactNode, useMemo, useState } from "react";
 import { createEntry, createPortfolio, deleteEntry, deletePortfolio, Instrument, updatePortfolio } from "@/lib/api";
 import { changeColor, countShares, formatDate, formatMoney, formatOwned, formatPercent } from "@/lib/format";
 import {
-  CandleSize, candles, dayGain, Entry, EntryType, holdingValue, indexReturns, Issue, PERIODS, Period, periodStart, Portfolio, PortfolioData, returns, splitsFor, sum, track, yearlyReturn,
+  CandleSize, candles, dayGain, Entry, EntryType, holdingValue, indexReturns, Issue, PERIODS, Period, periodStart, Portfolio, PortfolioData, positions, returns, splitsFor, sum, track, yearlyReturn,
 } from "@/lib/portfolio";
 import { shortName } from "@/lib/market";
 import { slotColor, Theme } from "@/lib/theme";
@@ -18,6 +18,7 @@ import History from "./History";
 import Holdings, { Money } from "./Holdings";
 import { Allocation, Contributions, Dividends, Months, Risk, Section } from "./Insights";
 import PerformanceChart, { Line } from "./PerformanceChart";
+import Reports, { ReportTools } from "./Reports";
 
 type Style = "area" | "line" | "candles";
 const STYLES: Style[] = ["area", "line", "candles"];
@@ -63,7 +64,7 @@ function PortfolioForm({ start, onSave, onDelete, children }: { start?: Portfoli
   );
 }
 
-export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, entry, onEntry, onReload, onOpenChart, onCharts, onNotice, onUndo }: {
+export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, reports, entry, onEntry, onReload, onOpenChart, onCharts, onNotice, onUndo }: {
   data: PortfolioData | null;
   /** Why there is no data */
   error: string | null;
@@ -72,6 +73,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   instruments: Instrument[];
   theme: Theme;
   actions: ReactNode;
+  reports: ReportTools;
   /** The open form, also opened from other parts of the app */
   entry: Omit<EntryStart, "portfolio"> | null;
   onEntry: (start: Omit<EntryStart, "portfolio"> | null) => void;
@@ -88,6 +90,8 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   const shownId = chosen?.id ?? null;
   const ids = useMemo(() => (shownId === null ? data?.portfolios.map((p) => p.id) ?? [] : [shownId]), [data, shownId]);
   const all = useMemo(() => (data ? track(data, ids) : null), [data, ids]);
+  // for the reports, which see only what is on the website
+  const owned = useMemo(() => (all ? positions(all).filter((p) => instruments.some((i) => i.symbol === p.symbol)) : []), [all, instruments]);
   const start = all ? periodStart(all, view.period) : -1;
   const own = useMemo(() => (all ? returns(all, start) : []), [all, start]);
   const always = useMemo(() => (all ? returns(all, -1) : []), [all]);
@@ -245,6 +249,8 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
         </div>
 
         <Section title={t("Holdings")}><Holdings track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onAdd={add} /></Section>
+
+        <Reports tools={reports} positions={owned} hideMoney={view.hideMoney} onOpen={onOpenChart} />
 
         <div className="cells grid gap-3 max-md:gap-2 lg:grid-cols-2">
           <Contributions track={all} start={start} period={t(PERIOD_NAMES[view.period])} nameOf={nameOf} money={money} />

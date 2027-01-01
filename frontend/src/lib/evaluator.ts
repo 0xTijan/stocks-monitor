@@ -73,10 +73,11 @@ export interface Definition { name: string; code: string; params: { name: string
 
 export interface ScriptCheck { script: string; error: ScriptMistake | null; notes: ScriptMistake[]; definitions: Definition[] }
 
-/** Looks for mistakes without running a script. `symbols` are all that exist. `shown` is the part that the user wrote. */
-export async function check(script: string, symbols: string[], shown = script): Promise<ScriptCheck> {
+/** Looks for mistakes without running a script. `symbols` are all that exist. `shown` is the part that the user wrote, and `before` what the app put in front of it. */
+export async function check(script: string, symbols: string[], shown = script, before = ""): Promise<ScriptCheck> {
   const { error, notes, definitions } = await send<{ error?: Note; notes: Note[]; definitions: Definition[] }>({ check: script, saved: saved(), symbols });
-  const mistake = (n: Note) => new ScriptMistake(n.message, shown, n.start, n.end, n.line);
+  const moved = (at: number | undefined) => (at === undefined ? undefined : Math.min(shown.length, Math.max(0, at - before.length)));
+  const mistake = (n: Note) => new ScriptMistake(n.message, shown, moved(n.start), moved(n.end), n.line);
   return { script: shown, error: error ? mistake(error) : null, notes: notes.map(mistake), definitions };
 }
 

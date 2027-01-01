@@ -268,6 +268,19 @@ FILTER(items=[stocks], conditions=[liquid, strong])
   & SORT(property=RSI(14), dir=desc)`,
   },
   {
+    kind: "portfolio", title: "What my companies pay", topics: ["value"],
+    about: "The dividend yield and the P/E of everything you own, the highest yield first.",
+    code: `SORT(items=[portfolio], property=pe)
+  & SORT(property=dividend_yield, dir=desc)`,
+  },
+  {
+    kind: "portfolio", title: "My companies by trend", topics: ["trend"],
+    about: "In two groups: above and below their 200-day average.",
+    code: `SORT(items=[portfolio], property=close / MA(200), dir=desc)
+  & GROUP(conditions=[close > MA(200)], name="Above the average")
+  & GROUP(conditions=[close <= MA(200)], name="Below the average")`,
+  },
+  {
     kind: "portfolio", title: "Held for over a year", topics: ["longterm"],
     about: "What you have owned the longest, with the oldest first.",
     code: `FILTER(items=[portfolio], conditions=[days_held > 365])

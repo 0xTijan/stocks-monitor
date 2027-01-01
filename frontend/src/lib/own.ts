@@ -20,6 +20,10 @@ export interface OwnScript {
   code: string;
   /** Tell the user when a company starts to match, or also when it stops. See news.ts. */
   watch?: "in" | "both";
+  /** What it finds is one of the lists of companies */
+  list?: boolean;
+  /** What it finds is shown on the portfolio page */
+  report?: boolean;
 }
 
 let own: OwnIndicator[] = [];

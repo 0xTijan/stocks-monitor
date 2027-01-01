@@ -102,16 +102,22 @@ export function SaveScript({ code, script, last, all, onSave, onClose }: {
   const [name, setName] = useState(before?.name ?? "");
   const [about, setAbout] = useState(before?.about ?? "");
   const [watch, setWatch] = useState(before?.watch);
+  const [list, setList] = useState(!!before?.list);
+  const [report, setReport] = useState(!!before?.report);
   const same = all.find((s) => s.id !== script?.id && s.name.toLowerCase() === name.trim().toLowerCase());
   return (
     <Dialog title={script ? t("Edit the name") : t("Save the script")} onClose={onClose}>
       <form className="flex flex-col gap-3 p-4 text-sm" onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim() && !(script && same)) onSave({ id: script?.id ?? same?.id ?? newId(), name: name.trim(), about: about.trim(), code, ...(watch && canWatch(code) && { watch }) });
+        if (name.trim() && !(script && same)) onSave({ id: script?.id ?? same?.id ?? newId(), name: name.trim(), about: about.trim(), code, ...(canWatch(code) && { ...(watch && { watch }), ...(list && { list }), ...(report && { report }) }) });
       }}>
         <label className="flex flex-col gap-1">{t("Name")}<input className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
         <label className="flex flex-col gap-1">{t("What it is for (optional)")}<input className={inputClass} value={about} maxLength={300} onChange={(e) => setAbout(e.target.value)} /></label>
         {canWatch(code) && <label className="flex flex-col gap-1">{t("News after every price update")}<FollowSelect value={watch} name={name} onChange={setWatch} /></label>}
+        {canWatch(code) && ([[t("As a list of companies"), t("The list next to the chart then always shows what the script finds."), list, setList], [t("On the portfolio page"), t("Its results are shown there as a report."), report, setReport]] as const).map(([title, text, on, set]) => (
+          <label key={title} className="flex cursor-pointer items-center justify-between gap-4"><span>{title}<span className="block text-xs text-muted">{text}</span></span>
+            <input type="checkbox" role="switch" className="switch shrink-0" checked={on} onChange={(e) => set(e.target.checked)} /></label>
+        ))}
         {same && <p role="status" className={script ? "text-down" : "text-muted"}>{script ? t("You already have a script with this name.") : t("You already have a script with this name. This one will replace it.")}</p>}
         <PrimaryButton type="submit" disabled={!name.trim() || (!!script && !!same)} className="self-end">{same && !script ? t("Replace") : t("Save")}</PrimaryButton>
       </form>

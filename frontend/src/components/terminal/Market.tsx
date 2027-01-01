@@ -5,10 +5,10 @@ import { capital, t } from "@/lib/language";
 import { isMetal } from "@/lib/metals";
 import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Instrument } from "@/lib/api";
-import { customLens, formatLens, lensName, Lens, lensColor, LENSES } from "@/lib/market";
+import { formatLens, lensName, Lens, LENSES, Measure, measureLens } from "@/lib/market";
 import Brand from "./Brand";
 import Logo from "./Logo";
-import { Icon, IconButton, inputClass, Menu, MenuItem } from "./ui";
+import { Icon, IconButton, Menu, MenuItem } from "./ui";
 
 const SIZES = [48, 42, 36, 32, 28, 24, 20, 16];
 const GAP = 3;
@@ -68,9 +68,11 @@ function placeLabels(marks: { x: number; name: string }[], middle: number | null
 const quantile = (sorted: number[], q: number) => sorted[Math.round((sorted.length - 1) * q)] ?? 0;
 
 /** Every company of both exchanges on one line, in the order of a lens */
-export default function Market({ instruments, lens, values, loading, group, owned, current, open, height, onOpen, onLens, onPick, actions, className }: {
+export default function Market({ instruments, lens, measures, values, loading, group, owned, current, open, height, onOpen, onLens, onMeasure, onPick, actions, className }: {
   instruments: Instrument[];
   lens: Lens;
+  /** Made by the user */
+  measures: Measure[];
   values: Map<string, number>;
   loading: boolean;
   /** Companies to keep in full color, with the name of their list */
@@ -83,6 +85,8 @@ export default function Market({ instruments, lens, values, loading, group, owne
   height: number | undefined;
   onOpen: (open: boolean) => void;
   onLens: (id: string) => void;
+  /** Opens the window of a measure, or a new one that starts with a calculation */
+  onMeasure: (measure: Measure | undefined, code?: string) => void;
   onPick: (symbol: string) => void;
   actions: ReactNode;
   className: string;
@@ -90,7 +94,6 @@ export default function Market({ instruments, lens, values, loading, group, owne
   const field = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [hovered, setHovered] = useState<string | null>(null);
-  const [formula, setFormula] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -119,9 +122,11 @@ export default function Market({ instruments, lens, values, loading, group, owne
   }, [known, lens, box]);
 
   const middleX = lens.middle === undefined ? null : toX(lens.middle);
+  const mine = measures.find((m) => lens.id === `own:${m.id}`);
   const above = lens.middle === undefined ? 0 : known.filter(([, v]) => v > lens.middle!).length;
   const below = lens.middle === undefined ? 0 : known.filter(([, v]) => v < lens.middle!).length;
-  const indexes = instruments.filter((i) => (["SBITOP", "CBX"].includes(i.symbol) || i.kind === "metal") && values.has(i.symbol))
+  // the words at both ends need the room of the marks
+  const indexes = instruments.filter((i) => !lens.ends && (["SBITOP", "CBX"].includes(i.symbol) || i.kind === "metal") && values.has(i.symbol))
     .map((i) => ({ ...i, name: isMetal(i.symbol) ? i.name : i.symbol, x: toX(values.get(i.symbol)!) })).sort((a, b) => a.x - b.x);
   const labels = placeLabels(indexes, middleX, box.width);
   const byName = new Map(instruments.map((i) => [i.symbol, i]));
@@ -139,11 +144,11 @@ export default function Market({ instruments, lens, values, loading, group, owne
             {(close) => (
               <>
                 {LENSES.map((l) => <MenuItem key={l.id} active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{capital(lensName(l))}</MenuItem>)}
-                <form className="mt-1 border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); if (formula.trim()) { onLens(customLens(formula.trim()).id); close(); } }}>
-                  <label className="block text-xs text-muted">{t("Your own formula")}
-                    <input className={`${inputClass} mt-1 font-mono`} placeholder="EMA(20) / EMA(100)" value={formula} onChange={(e) => setFormula(e.target.value)} />
-                  </label>
-                </form>
+                <div className="mt-1 border-t border-line pt-1">
+                  {measures.map((m) => <MenuItem key={m.id} active={m === mine} onClick={() => { onLens(measureLens(m).id); close(); }}>{m.name}</MenuItem>)}
+                  {mine && <MenuItem onClick={() => { onMeasure(mine); close(); }}><Icon name="pencil" size={16} />{t("Change {name}", { name: mine.name })}</MenuItem>}
+                  <MenuItem onClick={() => { onMeasure(undefined, lens.id.startsWith("= ") ? lens.script : undefined); close(); }}><Icon name="plus" size={16} />{t("New measure")}</MenuItem>
+                </div>
               </>
             )}
           </Menu>
@@ -152,9 +157,9 @@ export default function Market({ instruments, lens, values, loading, group, owne
           ? <span className="ml-3 text-sm text-muted">{t("Calculating…")}</span>
           : lens.middle !== undefined && known.length > 0 && (
             <p className="ml-3 hidden shrink-0 text-sm tabular-nums md:block">
-              <span className="text-up">{above} {t(lens.middle === 0 ? "up" : "above")}</span>
+              <span className={lens.lowFirst ? "text-down" : "text-up"}>{above} {t(lens.middle === 0 ? "up" : "above")}</span>
               <span className="text-muted">, </span>
-              <span className="text-down">{below} {t(lens.middle === 0 ? "down" : "below")}</span>
+              <span className={lens.lowFirst ? "text-up" : "text-down"}>{below} {t(lens.middle === 0 ? "down" : "below")}</span>
             </p>
           )}
         <div className="flex-1" />
@@ -173,7 +178,7 @@ export default function Market({ instruments, lens, values, loading, group, owne
           {middleX !== null && (
             <>
               <span aria-hidden className="absolute bottom-5 top-0 w-px bg-line" style={{ left: middleX }} />
-              {labels.showMiddle && <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.unit === "percent" ? withPercent(lens.middle!) : lens.middle}</span>}
+              {labels.showMiddle && <span aria-hidden className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-muted" style={{ left: middleX }}>{lens.unit === "number" ? lens.middle : withPercent(lens.middle!)}</span>}
             </>
           )}
           {lens.ends?.map((end, n) => <span key={end} className={`absolute bottom-0 text-xs text-muted ${n === 0 ? "left-7" : "right-7"}`}>{t(end)}</span>)}

@@ -38,7 +38,10 @@ function show(key: string, value: Cell | undefined) {
   return formatPrice(value);
 }
 
-export default function ResultsTable({ items, current, onPick }: { items: Item[] | null; current: string; onPick: (symbol: string) => void }) {
+/** Columns of every result */
+const KEYS = ["symbol", "name", "price", "change", "market_cap", "country"];
+
+export default function ResultsTable({ items, current, hideNumbers, onPick }: { items: Item[] | null; current: string; /** What the script calculated could show how much money there is */ hideNumbers?: boolean; onPick: (symbol: string) => void }) {
   const [sort, setSort] = useState<{ key: string; down: boolean; items: Item[] | null } | null>(null);
   const rows = useMemo(() => (items ?? []).map(toRow), [items]);
   // a new result comes in the order of its script
@@ -47,7 +50,7 @@ export default function ResultsTable({ items, current, onPick }: { items: Item[]
   if (!items) return <p className="px-4 py-8 text-center text-sm text-muted">{t("Run a screen in the Script tab to see matching stocks here.")}</p>;
   if (rows.length === 0) return <p className="px-4 py-8 text-center text-sm text-muted">{t("Nothing matches the conditions of this script.")}</p>;
 
-  const keys = ["symbol", "name", "price", "change", "market_cap", "country"];
+  const keys = [...KEYS];
   for (const r of rows) for (const k of Object.keys(r.cells)) if (!keys.includes(k)) keys.push(k);
   const isNumber = (key: string) => rows.some((r) => typeof r.cells[key] === "number");
 
@@ -93,7 +96,7 @@ export default function ResultsTable({ items, current, onPick }: { items: Item[]
                     ${k === "symbol" ? `sticky left-0 font-medium ${r.id === current ? "bg-selected" : "bg-panel group-hover:bg-raised"}` : ""}`}>
                     {k === "symbol"
                       ? <button type="button" className="flex items-center gap-2 hover:underline" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{!r.id.includes("/") && <Logo symbol={r.id} size={22} />}{r.id}</button>
-                      : show(k, r.cells[k])}
+                      : hideNumbers && !KEYS.includes(k) && typeof r.cells[k] === "number" ? "•••" : show(k, r.cells[k])}
                   </td>
                 ))}
               </tr>

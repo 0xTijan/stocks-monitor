@@ -45,7 +45,9 @@ Kaj pomeni vrstni red, izberete v meniju ob besedi »Trg«:
 | Oddaljenost od najvišje cene doslej | Koliko pod svojo najvišjo zaključno ceno je podjetje. 0 % je na vrhu |
 | Nizka volatilnost | Desno so najmirnejša podjetja v primerjavi s svojim zadnjim letom |
 | RSI | Kako močno cena v zadnjem času raste, od 0 do 100 |
-| Lastna formula | Na primer `EMA(20) / EMA(100)`, glejte [Računanje](script.sl.md#računanje) |
+| Cena glede na dobiček (P/E) | Desno so podjetja, ki so glede na svoj dobiček najcenejša. Podjetja z izgubo nimajo P/E |
+| Dividendni donos | Dividende zadnjega leta v odstotkih cene |
+| Lastna mera | Glejte spodaj |
 
 - Kliknite logotip in odpre se graf. Ko pokažete nanj, vidite natančno vrednost.
 - Male oznake pod črto so glavni indeksi, zlato in srebro.
@@ -53,6 +55,21 @@ Kaj pomeni vrstni red, izberete v meniju ob besedi »Trg«:
 - Nekaj skrajnih vrednosti počaka na robu, da imajo druge dovolj prostora.
 
 Najvišja cena doslej je najvišja zaključna cena, ki je shranjena v aplikaciji. Če cena v enem dnevu pade na tretjino, četrtino in podobno, aplikacija to šteje kot delitev delnic.
+
+### Lastne mere
+Mera je izračun, ki vsakemu podjetju da eno število. V meniju trga izberite **Nova mera** in napišite samo izračun, brez ukazov:
+
+```text
+CHANGE(close, 120)
+```
+
+To je sprememba v pol leta. Uporabite lahko vse [izračune](script.sl.md#računanje) in [lastne indikatorje](script.sl.md#lastni-indikatorji), tudi tiste o portfelju, na primer `gain`. Pod izračunom takoj vidite, katera podjetja so prva in katero je zadnje.
+
+- **Boljše je** visoko ali nizko število. Boljša podjetja so na črti desno in na seznamih prva.
+- **Prikaži kot** število ali odstotek. To spremeni samo videz, števila pa ne.
+- **Sredina** je število, ki loči dobro od slabega, na primer 0 pri spremembi ali 50 pri RSI. Po njej vrednosti dobijo barve. Če je ni, polje pustite prazno.
+
+Shranjene mere so v istem meniju, kjer jih lahko tudi spremenite ali izbrišete. Lahko so tudi [stolpci seznamov](#seznami-in-shranjeni-grafi).
 
 ## Graf
 
@@ -73,8 +90,10 @@ Ena sveča pokaže en dan ali daljši čas, če ga izberete. Barve so odvisne od
 **Riši** ponuja črte, pravokotnike, Fibonaccijeve nivoje, besedilo in meritev. Risbe se shranijo za vsak simbol in ostanejo, ko zamenjate dolžino sveč. Risbo izberete s klikom in odstranite s tipko `Delete`.
 
 ### Seznami in shranjeni grafi
-- **Svoje sezname** ustvarite v meniju nad podjetji.
+- **Svoje sezname** ustvarite v meniju nad podjetji in nanje sami dodate podjetja.
+- **Seznam, ki se polni sam:** o tem, kdo je na njem, odloča skripta. Izberete ga v istem meniju in vzamete eno od svojih skript ali že pripravljeno. Zažene se ob vsaki posodobitvi cen in ohrani vrstni red skripte. Druga podjetja na črti trga zbledijo. Če želite spremeniti, kdo je na seznamu, skripto znova shranite z istim imenom.
 - **Moje delnice** je seznam, ki ga aplikacija ureja sama po vašem portfelju.
+- **Stolpci:** gumb ob imenu seznama ponuja **Izberi stolpce**. Ob vsakem podjetju so lahko do tri vrednosti, na primer P/E, dividendni donos in vaša mera. Če kliknete ime stolpca, se seznam razvrsti po njem, ob ponovnem kliku pa se vrstni red obrne. Pri več stolpcih je prikazan samo simbol, dokler seznama ne razširite.
 - **Postavitve** shranijo cel graf: simbol, sveče, indikatorje in prikazane datume.
 
 ## Novice iz vaših skript
@@ -152,7 +171,8 @@ Vaš donos vključuje dividende. SBITOP in CBX jih ne, zato sta videti malo slab
 - **Sveče** vrednosti zajamejo dan, teden ali mesec. Pologi so vidni kot presledek med svečami, zato sveča kaže, kaj ste zares pridobili ali izgubili.
 - **Razdelitev** pokaže podjetja, dejavnosti ali države. Če jih je več kot osem, si najmanjši delijo en kos.
 - **Na grafih** so označeni nakupi, prodaje, dividende in vaša povprečna cena. Izklopite jih v **Nastavitvah**.
-- **Oko** ob skupnem znesku skrije vse zneske. **Izvozi** shrani vse vnose v datoteko za Excel.
+- **Dodaj poročilo** pod vašimi delnicami pokaže rezultate skripte kar na strani, na primer katera vaša podjetja padajo. Vzemite eno od svojih skript ali že pripravljeno. Poročila upoštevajo odprti portfelj in se znova zaženejo ob vsaki posodobitvi cen. Pri skriptah z grafom je tu njihov seznam, **Pokaži graf** pa odpre graf.
+- **Oko** ob skupnem znesku skrije vse zneske, tudi v poročilih, ki računajo z `owned`. **Izvozi** shrani vse vnose v datoteko za Excel.
 
 Davki se ne računajo. Portfelj vedno upošteva vse, kar imate, tudi kadar `SHOW_ONLY` v preostali aplikaciji skrije eno državo.
 

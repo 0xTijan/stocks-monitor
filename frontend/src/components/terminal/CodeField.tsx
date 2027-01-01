@@ -11,13 +11,13 @@ import { Icon } from "./ui";
 const TEXT = "col-start-1 row-start-1 m-0 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] p-3 font-mono text-base leading-relaxed md:text-sm";
 
 /** Checks a script shortly after the typing stops. Null while that is still to come. */
-export function useCheck(script: string, known: Known, wrap: (script: string) => string = (s) => s): ScriptCheck | null {
+export function useCheck(script: string, known: Known, wrap: (script: string) => string = (s) => s, /** What `wrap` puts in front */ before = ""): ScriptCheck | null {
   const [found, setFound] = useState<{ value: string; known: Known; result: ScriptCheck } | null>(null);
   useEffect(() => {
     if (!script.trim()) return;
     let active = true;
     const timer = setTimeout(() => {
-      check(wrap(script), known.instruments.map((i) => i.symbol), script).then((result) => active && setFound({ value: script, known, result }), () => {});
+      check(wrap(script), known.instruments.map((i) => i.symbol), script, before).then((result) => active && setFound({ value: script, known, result }), () => {});
     }, 400);
     return () => { active = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

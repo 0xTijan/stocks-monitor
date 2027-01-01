@@ -39,10 +39,10 @@ const MOST_ITEMS = 200;
 /** After a longer break only the last days are looked at */
 const MOST_DAYS = 10;
 
-/** A list that can change: not a strategy test, and not only a chart */
+/** A list that can change, so it can also be a list of companies or a report: not a strategy test, and not only a chart */
 export const canWatch = (script: string) => !isTest(script) && /\b(FILTER|SORT)\b/.test(bare(script));
 
-const symbolOf = ({ item }: Item) => ("Stock" in item ? item.Stock.symbol : "Index" in item ? item.Index.symbol : item.Derived.id);
+export const symbolOf = ({ item }: Item) => ("Stock" in item ? item.Stock.symbol : "Index" in item ? item.Index.symbol : item.Derived.id);
 
 /** Adds the news of one day, in the place of what was there about it before */
 function put(items: NewsItem[], script: OwnScript, date: string, before: string[], found: string[]): NewsItem[] {

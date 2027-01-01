@@ -77,9 +77,10 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | Ključ | Vrednost |
 | --- | --- |
 | `workspace` | Trenutni graf: simbol, sveče, indikatorji, skripta, obdobje. Pri `SHOW_ONLY` je to `workspace:si` ali `workspace:hr` |
-| `panels` | Postavitev strani (`page`, za zaslone pod 768 pikslov pa `phonePage`), velikosti delov, izbrani seznam in vrstni red na črti trga |
+| `panels` | Postavitev strani (`page`, za zaslone pod 768 pikslov pa `phonePage`), velikosti delov, izbrani seznam (`watchlist`), vrstni red na črti trga (`lens`) in stolpci seznamov (`columns`) |
+| `measures` | Lastne mere: `name`, `code` z izračunom, `unit`, `middle` in `lowFirst` |
 | `indicators` | Lastni indikatorji: `name`, `code` v jeziku za skripte, `params` in `drawable`, če jih lahko pokaže meni |
-| `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` in `watch` (`in` ali `both`), če uporabnik želi novice iz nje |
+| `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` in kje se rezultati uporabljajo: `watch` (`in` ali `both`) za novice, `list` za seznam podjetij, `report` za stran portfelja |
 | `news` | `items`: kaj se je v skripti spremenilo na neki dan. `scripts`: kaj je vsaka skripta nazadnje našla |
 | `watchlists`, `layouts` | Seznami in shranjeni grafi |
 | `drawings:KRKG` | Risbe enega simbola. Točke so datum in cena, ne piksli |
@@ -215,6 +216,14 @@ Napaka v tem, kar je bilo vpisano, da status 400 z `{ "error": "…" }`. Sporoč
 Besedila so v kodi angleška, slovenska so v `sl.ts`. Tip `Text` nastane iz njegovih ključev, zato je manjkajoči prevod napaka v TypeScriptu.
 
 Teme so objekti v `theme.ts`. Strežnik jih zapiše kot spremenljivke CSS, majhna skripta v `<head>` pa eno izbere še pred prvim izrisom.
+
+### Mere, seznami in poročila
+Pripravljene in lastne mere so istega tipa, `Lens` v `market.ts`. Lastna mera ima `id` iz `own:` in svoje oznake, zato ob novem imenu ostane na črti trga in v stolpcih. Mera je samo izraz. `lensScript` ga vstavi v `FILTER(…) & SORT(property=…)`, `lensValues` pa pri vsakem elementu prebere zadnje izračunano število. Med tipkanjem `useCheck` preverja enako sestavljeno skripto, `check` pa mesta napak premakne nazaj za dolžino dodanega začetka.
+
+- **`useLensValues`** izračuna črto trga in vse stolpce, vsakega s svojo skripto. Vrednosti so shranjene po oznaki in skripti, zato pod novim izračunom nikoli niso vidna stara števila.
+- **`useScript`** zažene shranjeno skripto za odprti seznam ali poročilo. Seznami, ki niso odprti, se ne zaženejo. Oba se zaženeta znova ob novih cenah ter spremembi portfelja ali lastnega indikatorja, prepozne odgovore pa prezreta.
+- **Skripte s portfeljem** počakajo, da se ta naloži. Seznami upoštevajo vse portfelje skupaj, poročila samo odprtega.
+- **Skriti zneski:** če poročilo računa z `owned`, se skrijejo tudi vsa njegova števila, ker bi lahko izdala, koliko denarja je v njem.
 
 ### Novice iz skript
 `lib/news.ts` zažene vsako spremljano skripto in primerja rezultate, `useNews.ts` pa odloča, kdaj: ko stran preveri nove cene, po vsakem poznejšem prenosu in ob spremembi skripte. Stran vsakih pet minut in vsakič, ko postane vidna, na `/market/days` preveri, ali je zaledje samo kaj preneslo.

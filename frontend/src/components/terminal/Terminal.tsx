@@ -10,13 +10,13 @@ import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate, ScriptMistake } from "@/lib/evaluator";
 import { getMetalUnit, MetalUnit, priceFactor, setMetalUnit } from "@/lib/metals";
 import { ownIndicators, OwnIndicator, OwnScript, setOwnIndicators } from "@/lib/own";
-import { News } from "@/lib/news";
+import { canWatch, News } from "@/lib/news";
 import { Known } from "@/lib/suggest";
 import {
   buildScript, ChartConfig, freeColor, hasChart, indicatorType, knownIndicators, newId, parseScript, scriptTimeframe, TIMEFRAMES, usesPortfolio, withTimeframe,
 } from "@/lib/script";
 import { isThemeName, SLOTS, SYSTEM_THEMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
-import { findLens, lensName, lensScript, lensValues, Stat } from "@/lib/market";
+import { findLens, lensName, LENSES, Measure, measureLens, Stat } from "@/lib/market";
 import { Backtest, BrokerFees, Item, Response } from "@/types/types";
 import CompanyCard from "./CompanyCard";
 import PortfolioPage, { PortfolioView, START_VIEW } from "@/components/portfolio/PortfolioPage";
@@ -46,7 +46,10 @@ import { ThemeContext } from "./theme-context";
 import Brand from "./Brand";
 import Credit from "./Credit";
 import { Button, Dialog, Icon, IconButton, IconName } from "./ui";
-import Watchlist, { HOLDINGS, listName, listSymbols, MATCHES, COUNTRY_LISTS, WatchlistData } from "./Watchlist";
+import { ColumnsDialog, MeasureDialog, MOST_COLUMNS } from "./Measures";
+import ScriptPicker from "./ScriptPicker";
+import { useLensValues, useScript } from "./useMeasures";
+import Watchlist, { AutomaticList, scriptList, HOLDINGS, listName, listSymbols, MATCHES, COUNTRY_LISTS, WatchlistData } from "./Watchlist";
 
 /** Everything a layout remembers */
 interface Workspace {
@@ -65,7 +68,7 @@ type Sizes = Partial<Record<"market" | "companies" | "card" | "bottom" | "strip"
 const BOTTOM = 280;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
+interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
 
 const START: Workspace = {
   config: {
@@ -87,6 +90,7 @@ const START: Workspace = {
 
 type Tab = "market" | "chart" | "script" | "results";
 const NO_MARKS: Mark[] = [];
+const NO_VALUES = new Map<string, number>();
 const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
   { tab: "market", label: "Market", icon: "market" },
   { tab: "chart", label: "Chart", icon: "chart" },
@@ -95,7 +99,8 @@ const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
 ];
 
 type Popup =
-  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" } | { kind: "reported" }
+  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" } | { kind: "reported" } | { kind: "columns" } | { kind: "fill" }
+  | { kind: "measure"; measure?: Measure; code?: string; from: "market" | "columns" }
   | { kind: "settings"; indicator: string } | { kind: "own"; indicator?: OwnIndicator; code?: string };
 
 /** Are all companies of a chart on the website? Not so when it was saved before SHOW_ONLY was set. */
@@ -118,7 +123,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -159,6 +164,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   // indicators and scripts of the user
   const [own, setOwn] = useState<OwnIndicator[]>([]);
   const [scripts, setScripts] = useState<OwnScript[]>([]);
+  const [measures, setMeasures] = useState<Measure[]>([]);
 
   const { script } = work;
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -295,6 +301,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         setOwnIndicators((saved.indicators as OwnIndicator[] | undefined) ?? []);
         setOwn(ownIndicators());
         if (saved.news) loadNews.current(saved.news as News);
+        setMeasures((saved.measures as Measure[] | undefined) ?? []);
         setScripts((saved.scripts as OwnScript[] | undefined) ?? []);
         setLists((saved.watchlists as WatchlistData[] | undefined) ?? []);
         setLayouts((saved.layouts as Layout[] | undefined) ?? []);
@@ -357,45 +364,38 @@ export default function Terminal({ language: saved }: { language: Language }) {
     return () => { active = false; };
   }, [refresh]);
 
-  const lens = useMemo(() => findLens(isClassic ? "day" : panels.lens), [isClassic, panels.lens]);
+  const lens = useMemo(() => (isClassic ? undefined : findLens(panels.lens, measures)) ?? LENSES[0], [isClassic, panels.lens, measures]);
+  const columns = useMemo(() => panels.columns.flatMap((id) => findLens(id, measures) ?? []), [panels.columns, measures]);
+  const listLenses = useMemo(() => (columns.length > 0 ? columns : [lens]), [columns, lens]);
+  const lenses = useMemo(() => [lens, ...columns.filter((c) => c.id !== lens.id)], [lens, columns]);
   // what is owned, as far as it is on the website
   const owns = useMemo(() => positions?.filter((p) => instruments.some((i) => i.symbol === p.symbol)), [positions, instruments]);
-  const lensPortfolio = lens.script && usesPortfolio(lens.script) ? owns : undefined;
-  const [calculated, setCalculated] = useState<{ lens: string; values: Map<string, number> } | null>(null);
-  useEffect(() => {
-    if (!ready || !lens.script) return;
-    let active = true;
-    evaluate(lensScript(lens.script), lensPortfolio)
-      .then((response) => active && setCalculated({ lens: lens.id, values: lensValues(response.matching_items ?? []) }))
-      .catch((e) => {
-        if (!active) return;
-        setNotice(lens.id.startsWith("=") ? t("Can’t order the market by “{name}”", { name: lensName(lens) }) : asError(e).message);
-        setPanels((p) => ({ ...p, lens: "day" }));
-      });
-    return () => { active = false; };
-  }, [ready, lens, lensPortfolio, refresh, own]);
-  const lensReady = !lens.script || calculated?.lens === lens.id;
-  const values = useMemo(() => {
-    if (lens.script) return calculated?.lens === lens.id ? calculated.values : new Map<string, number>();
-    return new Map(instruments.flatMap((i) => {
-      const v = lens.value!(i, stats.get(i.symbol));
-      return v === null || v === undefined ? [] : [[i.symbol, v] as const];
-    }));
-  }, [lens, calculated, instruments, stats]);
+  const values = useLensValues({ ready, lenses, instruments, stats, portfolio: owns, own, refresh, onError: (failed, e) => {
+    setNotice(failed.title || failed.id.startsWith("=") ? t("“{name}” can’t be calculated", { name: lensName(failed) }) : e.message);
+    if (failed.id === lens.id) setPanels((p) => ({ ...p, lens: "day" }));
+  } });
 
   // Companies found by the last screen; they stay in color on the market line
   const [matches, setMatches] = useState<string[] | null>(null);
   const only = useMemo(() => onlyCountry(instruments), [instruments]);
-  const automatic = useMemo((): WatchlistData[] => [
+  const filling = useMemo(() => scripts.filter((s) => s.list && canWatch(s.code)), [scripts]);
+  const openList = filling.find((s) => scriptList(s) === panels.watchlist);
+  const filled = useScript(openList, { ready, portfolio: owns, own, refresh });
+  const automatic = useMemo((): AutomaticList[] => [
     ...(holdings.length > 0 ? [{ id: HOLDINGS, name: t("My holdings"), symbols: holdings.map((h) => h.symbol) }] : []),
     ...(matches ? [{ id: MATCHES, name: t("Script matches"), symbols: matches }] : []),
+    ...filling.map((s): AutomaticList => ({
+      id: scriptList(s), name: s.name, script: s, ...(s !== openList ? { symbols: [], state: "waiting" } : { symbols: filled?.symbols ?? [], state: filled ? "ready" : "loading", error: filled?.error ?? undefined }),
+    })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [holdings, matches, language]);
+  ], [holdings, matches, filling, openList, filled, language]);
   const owned = useMemo(() => new Set(holdings.map((h) => h.symbol)), [holdings]);
-  const activeList = only && COUNTRY_LISTS.includes(panels.watchlist) ? "all" : panels.watchlist;
+  const gone = panels.watchlist.startsWith("script:") && !openList;
+  const activeList = gone || (only && COUNTRY_LISTS.includes(panels.watchlist)) ? "all" : panels.watchlist;
   const group = useMemo(() => {
     const id = activeList;
     if (id === "all" || id === "indexes" || id === "metals" || ((id === MATCHES || id === HOLDINGS) && !automatic.some((l) => l.id === id))) return null;
+    if (automatic.some((l) => l.id === id && l.script && (l.state !== "ready" || l.error))) return null;
     return { name: listName(id, lists, automatic), symbols: new Set(listSymbols(id, lists, instruments, automatic)) };
   }, [activeList, lists, instruments, automatic]);
 
@@ -408,6 +408,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   const changeLists = (next: WatchlistData[]) => { setLists(next); save("watchlists", next); };
   const changeScripts = (next: OwnScript[]) => { setScripts(next); save("scripts", next); };
+  const changeMeasures = (next: Measure[]) => { setMeasures(next); save("measures", next); };
   const changeOwn = (next: OwnIndicator[]) => { setOwnIndicators(next); setOwn(next); save("indicators", next); };
   const changeLayouts = (next: Layout[]) => { setLayouts(next); save("layouts", next); };
 
@@ -713,6 +714,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} theme={theme}
           view={{ ...START_VIEW, ...panels.portfolio }} onView={(change) => setPanels((p) => ({ ...p, portfolio: { ...START_VIEW, ...p.portfolio, ...change } }))}
           actions={<>{newsButton}{refreshButton}{settingsButton}</>}
+          reports={{ scripts, onScripts: changeScripts, own, refresh, only, onRun: (code) => { showCharts(); setEditor(code); runScript(code); }, onEditor: () => { showCharts(); showPanel("script"); } }}
           entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onCharts={showCharts}
           onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
         />
@@ -738,10 +740,11 @@ export default function Terminal({ language: saved }: { language: Language }) {
         />
       ) : <Market
         className={tab === "market" ? "flex" : "hidden md:flex"}
-        instruments={instruments} lens={lens} values={values} loading={!lensReady} group={group} owned={owned} current={current}
+        instruments={instruments} lens={lens} measures={measures} values={values.get(lens.id) ?? NO_VALUES} loading={!values.has(lens.id)} group={group} owned={owned} current={current}
         open={panels.market || tab === "market"} height={sizes.market}
         onOpen={(market) => setPanels((p) => ({ ...p, market }))}
         onLens={(id) => setPanels((p) => ({ ...p, lens: id }))}
+        onMeasure={(measure, code) => setPopup({ kind: "measure", measure, code, from: "market" })}
         onPick={pickSymbol}
         actions={(
           <>
@@ -761,9 +764,12 @@ export default function Terminal({ language: saved }: { language: Language }) {
           className={`min-h-0 w-full flex-col md:w-[var(--width)] md:max-w-[55vw] md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-2 ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
           <Watchlist
             instruments={instruments} lists={lists} automatic={automatic} active={activeList} current={current}
-            lens={lens} values={values} stats={stats}
+            lenses={listLenses} columns={columns.length > 0} values={values} stats={stats}
             onActive={(watchlist) => setPanels((p) => ({ ...p, watchlist }))}
             onLists={changeLists} onPick={pickSymbol} onAdd={() => setPopup({ kind: "watch" })}
+            onColumns={() => setPopup({ kind: "columns" })} onFill={() => setPopup({ kind: "fill" })}
+            onOpenScript={(s) => { setEditor(s.code); showPanel("script"); }}
+            onRemoveScript={(s) => { changeScripts(scripts.map((x) => (x.id === s.id ? { ...x, list: undefined } : x))); setNotice(t("The list is gone. Its script stays in the library.")); }}
           />
           {instrument && <Splitter label={t("Height of the company details")} gap direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
             onResize={(size) => setSize("card", size)} onReset={() => setSize("card", undefined)} />}
@@ -922,6 +928,30 @@ export default function Terminal({ language: saved }: { language: Language }) {
           onRun={(code) => { setPopup(null); showCharts(); setEditor(code); runScript(code); }}
           onEditor={() => { setPopup(null); showCharts(); showPanel("script"); }} />
       )}
+      {popup?.kind === "columns" && <ColumnsDialog columns={columns.map((l) => l.id)} measures={measures} isClassic={isClassic} onClose={() => setPopup(null)}
+        onColumns={(ids) => setPanels((p) => ({ ...p, columns: ids }))} onEdit={(m) => setPopup({ kind: "measure", measure: m ?? undefined, from: "columns" })} />}
+      {popup?.kind === "fill" && <ScriptPicker use="list" scripts={scripts} only={only} symbol={current} onScripts={changeScripts} onClose={() => setPopup(null)}
+        onAdded={(s) => { setPanels((p) => ({ ...p, watchlist: scriptList(s) })); setPopup(null); }} onEditor={() => { setPopup(null); showPanel("script"); }} />}
+      {popup?.kind === "measure" && (() => {
+        const { measure, from } = popup;
+        const back = () => setPopup(from === "columns" ? { kind: "columns" } : null);
+        return (
+          <MeasureDialog measure={measure} code={popup.code} known={known} others={measures.filter((m) => m.id !== measure?.id)} portfolio={owns} onClose={back}
+            onSave={(next) => {
+              changeMeasures(measure ? measures.map((m) => (m.id === next.id ? next : m)) : [...measures, next]);
+              const { id } = measureLens(next);
+              if (from === "market") setPanels((p) => ({ ...p, lens: id }));
+              else if (!measure) setPanels((p) => (columns.length < MOST_COLUMNS ? { ...p, columns: [...columns.map((l) => l.id), id] } : p));
+              back();
+            }}
+            onDelete={() => {
+              const before = measures;
+              changeMeasures(measures.filter((m) => m.id !== measure?.id));
+              setUndo({ text: t("Measure deleted"), run: () => changeMeasures(before) });
+              back();
+            }} />
+        );
+      })()}
       {popup?.kind === "own" && (
         <IndicatorEditor indicator={popup.indicator} code={popup.code} known={known} canAdd={!script} onClose={() => setPopup(null)}
           onSave={(next, add) => {

@@ -45,7 +45,9 @@ Choose what the order means in the menu after "The market by":
 | Distance from the all-time high | How far below its highest close a company is. 0% is at the top |
 | Low volatility | The calmest companies, compared with their own last year, are on the right |
 | RSI | How strongly the price has been rising lately, from 0 to 100 |
-| Your own formula | Such as `EMA(20) / EMA(100)`, see [Calculations](../parser/docs.md#calculations) |
+| Price against earnings (P/E) | The cheapest for what they earn are on the right. Companies with a loss have no P/E |
+| Dividend yield | Dividends of the past year, in percent of the price |
+| Your own measure | See below |
 
 - Click a logo to open its chart. Point at it for the exact value.
 - The small marks below the line are the main indexes, gold and silver.
@@ -53,6 +55,21 @@ Choose what the order means in the menu after "The market by":
 - A few extreme values wait at the edge, so that the others have room.
 
 The all-time high is the highest close saved in the app. When a price falls to a third, a quarter and so on in one day, the app takes it as a share split.
+
+### Your own measures
+A measure is a calculation that gives every company one number. Choose **New measure** in the menu of the market line, and write only the calculation, without commands:
+
+```text
+CHANGE(close, 120)
+```
+
+This is the change in half a year. All [calculations](../parser/docs.md#calculations) and [your own indicators](../parser/docs.md#your-own-indicators) work, also those about your portfolio, such as `gain`. Below the calculation you see right away which companies come first and last.
+
+- **Better is** a high or a low number. The better ones are on the right of the line and first in the lists.
+- **Show it as** a number or in percent. This changes only how it looks, not the number.
+- **Middle** is the number that separates good from bad, such as 0 for a change or 50 for the RSI. It gives the values their colors. Leave it empty if there is none.
+
+Saved measures are in the same menu, where you can also change or delete them. They can be [columns in the lists](#lists-and-saved-charts) too.
 
 ## The chart
 
@@ -73,8 +90,10 @@ A **ratio** divides one price by another. Type two symbols with a slash in the s
 **Draw** has lines, rectangles, Fibonacci levels, text and a measuring tool. Drawings are saved for every symbol and stay when you change the candles. Click one to select it, and press `Delete` to remove it.
 
 ### Lists and saved charts
-- **Your own lists:** create them in the menu above the companies.
+- **Your own lists:** create them in the menu above the companies, and add the companies yourself.
+- **A list that fills itself:** a script decides who is on it. Choose it in the same menu, and take one of your scripts or a ready one. It runs again with every price update and keeps the order of the script. On the market line, the other companies fade. To change who is on the list, save the script again under the same name.
 - **My holdings** is a list that the app keeps for you, from your portfolio.
+- **Columns:** the button next to the name of the list has **Choose columns**. Up to three values can stand next to every company, such as the P/E, the dividend yield and your own measure. Click the name of a column to sort by it, and again to turn the order around. With several columns only the symbol is shown, until you make the list wider.
 - **Layouts** saves the whole chart: symbol, candles, indicators and the visible dates.
 
 ## News from your scripts
@@ -152,7 +171,8 @@ Your return includes dividends. SBITOP and CBX don't, so they look a little wors
 - **Candles** of the value cover a day, a week or a month. Deposits show as a gap between candles, so a candle is what you really gained or lost.
 - **How it is split** shows companies, sectors or countries. With more than eight, the smallest share one slice.
 - **On the charts**, your purchases, sales, dividends and average price are marked. Turn this off in **Settings**.
-- **The eye** next to the total hides all amounts. **Export** saves every entry as a file for Excel.
+- **Add a report** below your holdings shows the results of a script right on the page, such as what you own with a falling trend. Take one of your scripts or a ready one. Reports use the portfolio that is open, and run again with every price update. Scripts that draw a chart show their list here, and **Show the chart** opens the chart.
+- **The eye** next to the total hides all amounts, also in reports that calculate with `owned`. **Export** saves every entry as a file for Excel.
 
 Taxes are not calculated. The portfolio counts everything you own, also when `SHOW_ONLY` hides one country from the rest of the app.
 

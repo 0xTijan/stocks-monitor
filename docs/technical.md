@@ -77,9 +77,10 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | Key | Value |
 | --- | --- |
 | `workspace` | The chart now: symbol, candles, indicators, script, range. With `SHOW_ONLY` it is `workspace:si` or `workspace:hr` |
-| `panels` | Page layout (`page`, and `phonePage` for screens under 768 pixels), sizes of the parts, chosen list and the order of the market line |
+| `panels` | Page layout (`page`, and `phonePage` for screens under 768 pixels), sizes of the parts, chosen list (`watchlist`), the order of the market line (`lens`) and the columns of the lists (`columns`) |
+| `measures` | The user's own measures: `name`, `code` of the calculation, `unit`, `middle` and `lowFirst` |
 | `indicators` | The user's own indicators: `name`, `code` in the script language, `params`, and `drawable` if the menu can show it |
-| `scripts` | The user's own scripts in the library: `name`, `about`, `code`, and `watch` (`in` or `both`) if the user wants news from it |
+| `scripts` | The user's own scripts in the library: `name`, `about`, `code`, and where the results are used: `watch` (`in` or `both`) for news, `list` for a list of companies, `report` for the portfolio page |
 | `news` | `items`: what changed in a script on a day. `scripts`: what each script found last |
 | `watchlists`, `layouts` | Lists and saved charts |
 | `drawings:KRKG` | Drawings of one symbol. Points are a date and a price, not pixels |
@@ -215,6 +216,14 @@ A mistake in what was typed in gives the status 400 with `{ "error": "…" }`. T
 Texts are English in the code, and `sl.ts` has the Slovenian ones. The type `Text` is made from its keys, so a missing translation is a TypeScript error.
 
 Themes are objects in `theme.ts`. The server writes them out as CSS variables, and a small script in `<head>` picks one before the first paint.
+
+### Measures, lists and reports
+Ready measures and the user's own are the same type, `Lens` in `market.ts`. Its `id` is `own:` and the id for a measure of the user, so a new name doesn't remove it from the market line or a column. A measure is only an expression. `lensScript` puts it into `FILTER(…) & SORT(property=…)`, and `lensValues` reads the last calculated number of every item. While the user types, `useCheck` checks the same wrapped script, and `check` moves the places of mistakes back by the length of what stands in front.
+
+- **`useLensValues`** calculates the market line and all columns, one script for each. The values are kept by the id and the script, so nobody sees old numbers under a new calculation.
+- **`useScript`** runs a saved script for an open list or a report. Lists that are not open don't run. Both hooks run again after new prices, a change of the portfolio or of an own indicator, and ignore answers that come too late.
+- **Scripts with the portfolio** wait until it is loaded. Lists count all portfolios together, reports only the one that is open.
+- **Hidden amounts:** if a report calculates with `owned`, all its own numbers are hidden too, because they could show how much money there is.
 
 ### News from scripts
 `lib/news.ts` runs every followed script and compares its results, and `useNews.ts` decides when: after the page has asked for new prices, after every later download, and when a script changes. The page asks `/market/days` every five minutes, and when it becomes visible, whether the backend has downloaded something by itself.
