@@ -4,7 +4,7 @@ import { t } from "@/lib/language";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { loadPortfolios } from "@/lib/api";
 import { formatOwned } from "@/lib/format";
-import { PortfolioData, Track, track } from "@/lib/portfolio";
+import { PortfolioData, positions, Track, track } from "@/lib/portfolio";
 
 /** A trade or dividend to show on the chart */
 export interface Mark { date: string; kind: "buy" | "sell" | "dividend"; text: string }
@@ -21,8 +21,9 @@ export function usePortfolios(refresh: number) {
 
   const total = useMemo((): Track | null => (data ? track(data, data.portfolios.map((p) => p.id)) : null), [data]);
   const holdings = useMemo(() => total?.holdings.filter((h) => h.shares > 0) ?? [], [total]);
+  const owned = useMemo(() => (total ? positions(total) : data ? [] : undefined), [data, total]);
   const marksOf = useCallback((symbol: string): Mark[] => (data?.entries ?? []).flatMap((e) =>
     e.symbol === symbol && (e.type === "buy" || e.type === "sell" || e.type === "dividend")
       ? [{ date: e.date, kind: e.type, text: e.type === "dividend" ? "Dividend" : `${e.type === "buy" ? "+" : "−"}${formatOwned(e.symbol, e.shares!)}` }] : []), [data]);
-  return { data, error, reload, holdings, marksOf };
+  return { data, error, reload, holdings, owned, marksOf };
 }

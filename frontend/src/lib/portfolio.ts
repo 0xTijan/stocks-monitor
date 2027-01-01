@@ -409,13 +409,32 @@ export function parseNumber(text: string, whole = false): number | null {
   return Number(`${t.slice(0, decimal).replace(/[.,]/g, "")}.${t.slice(decimal + 1) || 0}`);
 }
 
-/** Puts the companies of a portfolio in place of the word `portfolio` in items=[...] */
-export function expandPortfolio(script: string, symbols: string[]): string {
-  // the script engine would count gold and silver as Slovenian
-  if (/\bcountry\b/.test(script)) symbols = symbols.filter((s) => !isMetal(s));
-  return script.replace(/(items\s*=\s*\[)([^\]]*)(\])/g, (all, open, items: string, close) => {
-    if (!/\bportfolio\b/.test(items.replace(/"[^"]*"/g, ""))) return all;
-    if (symbols.length === 0) throw new Error(t("Your portfolio has no companies yet, so `portfolio` is empty"));
-    return open + items.replace(/"[^"]*"|\bportfolio\b/g, (word) => (word === "portfolio" ? symbols.join(", ") : word)) + close;
-  });
+/** What is owned of one item, for the words `owned`, `gain` and so on in scripts */
+export interface Position {
+  symbol: string;
+  owned: number;
+  average_price: number;
+  /** Against the average price, in % */
+  gain: number | null;
+  /** Part of the whole portfolio with its cash, in % */
+  share: number | null;
+  /** Since the first of the shares that are still owned */
+  days_held: number;
+}
+
+export function positions(t: Track): Position[] {
+  // missing cash is a debt, not a part of the total
+  const total = t.values[t.values.length - 1] - Math.min(0, t.cash);
+  return t.holdings.filter((h) => h.shares > 0).map((h) => {
+    const value = holdingValue(h);
+    const since = h.values.findLastIndex((v) => v <= 0) + 1;
+    return {
+      symbol: h.symbol,
+      owned: h.shares,
+      average_price: h.cost / h.shares,
+      gain: h.cost > 0 ? (value / h.cost - 1) * 100 : null,
+      share: total > 0 ? (value / total) * 100 : null,
+      days_held: days(t.dates[Math.min(since, t.dates.length - 1)], t.dates[t.dates.length - 1]),
+    };
+  }).sort((a, b) => a.symbol.localeCompare(b.symbol));
 }

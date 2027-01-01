@@ -65,8 +65,8 @@ export function lensValues(items: Item[]): Map<string, number> {
   for (const { item, extra_data } of items) {
     if (!("Stock" in item)) continue;
     for (const [key, value] of extra_data) {
-      // companies without enough prices get the lowest possible number
-      if ((key !== "price" || extra_data.size === 1) && "Number" in value && Math.abs(value.Number) < 1e15) {
+      // companies without enough prices have no value
+      if ((key !== "price" || extra_data.size === 1) && "Number" in value) {
         values.set(item.Stock.symbol, value.Number);
       }
     }

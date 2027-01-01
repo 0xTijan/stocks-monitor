@@ -1,6 +1,6 @@
 // Runs the scripting language (WASM) outside the page, so a slow script never freezes the UI
 // and a crashed one can be thrown away. See src/lib/evaluator.ts.
-import init, { evaluate_script_wasm } from "./wasm/evaluator_core.js";
+import init, { evaluate_script_wasm, upgrade_script_wasm } from "./wasm/evaluator_core.js";
 
 const CACHE_MS = 5 * 60 * 1000;
 const cache = new Map(); // url -> { time, text }
@@ -34,10 +34,13 @@ self.onmessage = ({ data }) => {
     current = data.id;
     try {
       await ready;
-      const result = await evaluate_script_wasm(data.script);
+      const result = data.upgrade
+        ? data.upgrade.map(upgrade_script_wasm)
+        : await evaluate_script_wasm(data.script, data.context);
       self.postMessage({ id: data.id, result });
     } catch (error) {
-      self.postMessage({ id: data.id, error: error?.message ?? String(error) });
+      // a mistake in the script also has its place: start, end and line
+      self.postMessage({ id: data.id, error: error?.message ?? String(error), start: error?.start, end: error?.end, line: error?.line });
     }
   });
 };

@@ -70,10 +70,10 @@ FILTER(items=[stocks], conditions=[MA(50) > MA(200) AND RSI(14) < 45])
   & SORT(property=RSI(14), dir=asc)
 ```
 
-**Sold heavily.** `RSI(14) > 0` leaves out companies with too few prices, see [why](#too-few-prices-count-as-0).
+**Sold heavily.** The RSI is below 30, the lowest first.
 
 ```dsl
-FILTER(items=[stocks], conditions=[RSI(14) < 30 AND RSI(14) > 0])
+FILTER(items=[stocks], conditions=[RSI(14) < 30])
   & SORT(property=RSI(14), dir=asc)
 ```
 
@@ -100,10 +100,10 @@ FILTER(items=[stocks], conditions=[change > 1 OR change < -1])
 
 ### Rank companies
 
-**Furthest above the 200-day average.** `MA(1)` is the average of one day, so simply the last close. 1.10 means 10% above the average.
+**Furthest above the 200-day average.** 1.10 means 10% above the average.
 
 ```dsl
-SORT(items=[stocks], property=MA(1) / MA(200), dir=desc, limit=10)
+SORT(items=[stocks], property=close / MA(200), dir=desc, limit=10)
 ```
 
 **The weakest of the largest.** First the 15 largest companies, then only the weak ones among them. The order of the commands matters.
@@ -161,10 +161,10 @@ CHART(items=[GOLD, SILVER, SBITOP], from=2024-01-01, rebase=100)
 
 ### Look back in time
 
-**What would this screen have found then?** `to` stops the clock: all indicators are calculated as if it were that day. Use `MA(1)` in place of `price`, because `price` is always the latest one.
+**What would this screen have found then?** `to` stops the clock: all indicators are calculated as if it were that day. `close` is the price of that day too.
 
 ```dsl
-FILTER(items=[stocks], conditions=[MA(1) > MA(200) AND RSI(14) > 60], to=2025-06-30)
+FILTER(items=[stocks], conditions=[close > MA(200) AND RSI(14) > 60], to=2025-06-30)
   & SORT(property=RSI(14), dir=desc)
 ```
 
@@ -185,7 +185,7 @@ Keeps the items that meet the conditions.
 | `items` | Where to look. Needed when it is the first command |
 | `conditions` | What must be true, see [Conditions](#conditions). Always needed |
 
-Every indicator you use in the conditions gets its own column in the results. You can use several filters one after another, which is the same as joining their conditions with `AND`.
+Everything that the conditions compare gets its own column in the results. You can use several filters one after another, which is the same as joining their conditions with `AND`.
 
 ### SORT
 Puts the items in order, and can keep only the first few.
@@ -197,7 +197,7 @@ Puts the items in order, and can keep only the first few.
 | `limit` | How many to keep |
 
 You can sort by:
-- data: `market_cap`, `price`, `change`, `quantity` (number of shares), `name`, `symbol`, `country`
+- data: `market_cap`, `price`, `change`, `volume`, `gain` and everything else under [Conditions](#conditions)
 - an indicator: `RSI(14)`
 - a calculation: `MA(36) / MA(58)`
 
@@ -225,7 +225,7 @@ Draws the items. All its settings can be left out.
 | Setting | What it is | Without it |
 | --- | --- | --- |
 | `items` | What to draw, with indicators | The results so far |
-| `from` | First day, such as `2024-01-01` | 2015-01-01 |
+| `from` | First day, such as `2024-01-01`, or how far back, such as `3y` or `6m` | 2015-01-01 |
 | `to` | Last day, or `today` | Today |
 | `timeframe` | Length of one candle | `1d` |
 | `rebase` | Every line starts at this number | Real prices |
@@ -233,13 +233,14 @@ Draws the items. All its settings can be left out.
 - **One item** is drawn with candles. **Several** become lines, with the change in percent since the first visible day.
 - **Indicators belong to the items before them.** In `[KRKG, RSI(14), PETG]` only Krka gets an RSI.
 - **An indicator of something else** takes its symbol at the end: `RSI(14, SBITOP)`. That item is drawn too.
+- **Calculations** can be drawn as well: `HIGHEST(high, 252)` lies on the price, `close / MA(200)` gets a panel of its own.
 
 ```dsl
 CHART(items=[KRKG, MA(50), MA(200), RSI(14)], from=2023-01-01, timeframe=1w)
 ```
 
 > [!WARNING]
-> `from`, `to` and `timeframe` count for the **whole script**, also for the filter before the chart. Read [Time](#time) before you chart a short period.
+> `from`, `to` and `timeframe` count for the **whole script**, also for the filter before the chart.
 
 ## Items
 
@@ -259,41 +260,119 @@ What can stand in `items=[...]`, separated by commas:
 
 ## Conditions
 
-A condition compares two things. Each can be a number, an indicator or one of these:
+A condition compares two things. Each can be a number, an indicator, a [calculation](#calculations) or one of these:
 
 | Word | Meaning |
 | --- | --- |
-| `price` | Latest price in euros, or the value of an index |
-| `change` | Change since the previous close, in %. `-2` is a fall of 2% |
+| `close`, `price` | Last price in euros, or the value of an index |
+| `open`, `high`, `low` | First, highest and lowest price of the candle |
+| `volume`, `turnover` | How many shares were traded, and for how many euros |
+| `change` | Change on the last day, in %. `-2` is a fall of 2% |
 | `market_cap` | Value of the whole company in euros |
+| `quantity` | Number of its shares |
 | `country` | `country = si` for Slovenia, `country = hr` for Croatia |
+| `symbol`, `name`, `sector` | Texts, compared with a text in quotes: `symbol = "KRKG"` |
+
+And from your portfolio:
+
+| Word | Meaning |
+| --- | --- |
+| `owned` | How many shares you own, 0 for none |
+| `average_price` | What you paid on average for one |
+| `gain` | Your gain in %, against the average price |
+| `share` | How many % of your portfolio it is |
+| `days_held` | How many days you have owned it |
 
 Compare with `>`, `<`, `>=`, `<=`, `=` and `!=` (not equal).
 
-Join conditions with `AND` (both must be true) and `OR` (one is enough), in capitals.
+Join conditions with `AND` (both must be true) and `OR` (one is enough). `NOT` turns a condition around. A comma between two conditions is the same as `AND`.
 
 > [!WARNING]
-> `AND` and `OR` are read from left to right, and neither goes first. Use brackets whenever you mix them:
+> `AND` goes before `OR`, as `*` goes before `+`. Use brackets when you mean it the other way:
 > `(RSI(14) < 30 OR RSI(14) > 70) AND country = si`
 
 ```dsl
 FILTER(items=[stocks], conditions=[(RSI(14) < 30 OR RSI(14) > 70) AND country = si])
 ```
 
+**What do I own that lost more than 10% and is falling?**
+
+```dsl
+FILTER(items=[portfolio], conditions=[gain < -10 AND MA(36) < MA(58)])
+  & SORT(property=gain, dir=asc)
+```
+
 ## Calculations
 
-You can add with `+` and divide with `/`, in `items` and in `SORT`. A plain number works too.
+Calculate with `+`, `-`, `*`, `/` and brackets, in every place: in conditions, in `SORT`, in `items` and in names. As in school, `*` and `/` go before `+` and `-`.
 
 | You write | What it tells |
 | --- | --- |
 | `KRKG / SBITOP` | How a company does against the market |
 | `GOLD / SILVER` | How many times more gold costs than silver |
 | `(KRKG + PETG) / 2` | The average of two prices |
-| `MA(36) / MA(58)` | Strength of a trend, in `SORT`. Above 1 it is up |
+| `MA(36) / MA(58)` | Strength of a trend. Above 1 it is up |
+| `(close / MA(200) - 1) * 100` | How many % the price is above its long average |
+| `MA(20) - 2 * ATR(14)` | A line that lies two usual daily moves below the average |
 
-These too are read from left to right, so `KRKG + PETG / 2` divides the whole sum. Brackets make it clear.
+With symbols you get **a new item** that you can chart or screen: `KRKG / SBITOP`. Without symbols, the calculation is done **for each item**, and a chart draws it as a line of the items before it.
 
-To use indicators in a calculation on a chart, say whose they are: `MA(36, KRKG) / MA(58, KRKG)`.
+### Earlier values
+A number in square brackets looks back: `close[1]` is the close one candle ago, `MA(50)[20]` is the average as it was 20 candles ago.
+
+**Rising for three days in a row:**
+
+```dsl
+FILTER(items=[stocks], conditions=[close > close[1] AND close[1] > close[2] AND close[2] > close[3]])
+```
+
+### The last candles together
+
+| Function | What it gives |
+| --- | --- |
+| `AVG(volume, 20)` | Average of the last 20 |
+| `SUM(volume, 20)` | Sum of the last 20 |
+| `HIGHEST(high, 252)` | The highest of the last 252, today included |
+| `LOWEST(low, 252)` | The lowest of the last 252, today included |
+| `CHANGE(close, 20)` | Change over 20 candles, in % |
+| `COUNT(close > open, 10)` | On how many of the last 10 the condition was true |
+| `SINCE(close < MA(200))` | How many candles ago the condition was last true, 0 for today |
+| `CROSSES_ABOVE(MA(50), MA(200))` | True on the day when the first rises above the second |
+| `CROSSES_BELOW(close, MA(200))` | True on the day when the first falls below the second |
+| `MAX(open, close)`, `MIN(open, close)` | The larger or the smaller one |
+| `ABS(change)` | The same number without its minus |
+
+The other indicators can work with something else than the close too: `MA(volume, 50)`, `RSI(volume, 14)`. Only `ATR`, `STOCHK` and `STOCHD` need whole candles.
+
+**A new high of the year, with at least twice the usual trading.** `[1]` leaves today out, so that today can be higher:
+
+```dsl
+FILTER(items=[stocks], conditions=[close > HIGHEST(high, 252)[1] AND volume > 2 * AVG(volume, 20)[1]])
+```
+
+**A golden cross in the last month:**
+
+```dsl
+FILTER(items=[stocks], conditions=[SINCE(CROSSES_ABOVE(MA(50), MA(200))) <= 21 AND MA(50) > MA(200)])
+```
+
+## Names
+
+Give a calculation a name above the commands, and use the name below. The script gets shorter, every number stands in one place, and the results get a column with your name.
+
+```dsl
+# strong companies that are taking a break
+trend = MA(50) / MA(200)
+dip   = (close / HIGHEST(high, 20) - 1) * 100
+
+FILTER(items=[stocks], conditions=[trend > 1 AND dip < -3])   # at least 3% below the high
+  & SORT(property=trend, dir=desc)
+```
+
+- A name can stand for a number (`n = 50`, then `MA(n)`), a calculation, a whole condition (`calm = BBWP(13, 252) < 20`), a list of items (`mine = [KRKG, PETG]`) or a date.
+- A name can use the names above it.
+- Use letters, digits and `_`. Words that the language already knows can't be names.
+- Everything after `#` is a comment for people. The script ignores it.
 
 ## Indicators
 
@@ -454,7 +533,7 @@ SORT(items=[stocks], property=BBWP(13, 252), dir=asc, limit=10)
 **The wildest companies:**
 
 ```dsl
-SORT(items=[stocks], property=ATR(14) / MA(1), dir=desc, limit=10)
+SORT(items=[stocks], property=ATR(14) / close, dir=desc, limit=10)
 ```
 
 ### Without numbers
@@ -470,49 +549,45 @@ It changes what the indicators mean. `MA(50)` is 50 days with `1d`, and almost a
 ### A date in the past
 With `to` you see what a script would have found on that day. `to`, `from` and `timeframe` go in `CHART`, or in the first command when you don't draw anything.
 
-Four things don't go back: `price`, `change`, `market_cap` and the price columns in the results are always the latest ones.
+Everything with a price goes back to that day. What doesn't: the number of shares in `market_cap`, your portfolio, and the **Price** and **Change** columns of the results, which always show the latest ones.
 
-### Too few prices count as 0
-An indicator can only use the prices between `from` and `to`. When there are too few of them, its value in a condition is 0. That has two effects:
+### Too few prices
+An indicator looks back before `from` by itself, so `MA(200)` has a value on the first day of even a short chart.
 
-- **A short chart can empty a screen.** This asks for a 200-day average of a few weeks, so nothing is ever above 0:
-
-```text
-FILTER(items=[stocks], conditions=[MA(200) > 0]) & CHART(from=<three weeks ago>)
-```
-
-  Start earlier and zoom in on the chart instead. For `MA(200)` you need about ten months before the first day you care about.
-
-- **"Less than" finds companies without an answer.** A company that has just been listed has an RSI of 0, so it meets `RSI(14) < 30`. Add `AND RSI(14) > 0`.
+A company that was listed a month ago still has no `MA(200)`. Such a **missing value never meets a condition**, not `< 100`, not `> 100` and not `!= 100`. In the results it is shown as –, and `SORT` puts it last in both directions.
 
 ## When something goes wrong
 
+The message shows the line with the mistake, and the wrong part is underlined. Click it to jump there in the script. The most common ones:
+
 | Message | What to do |
 | --- | --- |
-| *Can't read the script at: …* | The mistake is at the start of the quoted text, or just before it. Look for a missing comma, a small letter in `AND`, or something the language doesn't have |
+| *Can't read the script at: …* | The mistake is at the underlined place or just before it. Look for a missing comma |
 | *The script ends too early, is a bracket missing?* | Close every `(` and `[` |
 | *The first command needs items=[...]* | Say where to start, for example `items=[stocks]` |
-| *CHART must be the last command* | Move `CHART` to the end |
-| *Could not load prices for X* | There is no such symbol. Find the right one with the search |
-| *Unknown identifier in filter condition: X* | Only `price`, `change`, `market_cap` and `country` can be used, besides indicators |
-| *Unknown function: X* | See [Indicators](#indicators) for the names. A simple average is `MA`, not `SMA` |
-| *No series found for function call …* | An indicator of another item, such as `MA(36, SBITOP)`, only works in `CHART` |
-| *No data found for item A/B* | A calculation has no price or market cap. Use indicators in its conditions |
+| *There is no stock or index with the symbol X* | Find the right symbol with the search |
+| *Unknown word: X* | A typing mistake, or a name that you have not given yet |
+| *Unknown function: X* | See [Indicators](#indicators) and [Calculations](#calculations) for the names |
+| *This is not a condition* | `RSI(14)` is only a number. `RSI(14) < 30` is a condition |
+| *X does nothing here* | Not a mistake, only a note: the script ran, but without this setting |
 
-**Nothing matches?** Remove the conditions one by one until something appears. With [a short `from`](#too-few-prices-count-as-0) the indicators may have too few prices.
+**Nothing matches?** Remove the conditions one by one until something appears.
 
 **Too many lines on the chart?** Add `SORT(..., limit=8)` before `CHART`. After eight lines the colors run out.
 
+### Scripts from before version 2
+In the first version everything was calculated from left to right. `KRKG + PETG / 2` divided the whole sum, and `AND` and `OR` were equal. The app added brackets to the scripts that were saved in it, so they still give the same results. If you keep scripts somewhere else and mix `+` with `/`, or `OR` with `AND`, add the brackets yourself.
+
 ## What it can't do
 
-- **Test a strategy.** `BACKTEST` is planned. Until then, [look back with `to`](#a-date-in-the-past).
-- **Notice a crossing.** You can ask whether `MA(50)` is above `MA(200)` today, but not whether that happened this week.
-- **Subtract, multiply, or calculate in a condition.** `MA(36) / MA(58) > 1` doesn't work, but `MA(36) > MA(58)` says the same.
-- **Use volume, dividends or sectors.** Only prices, market cap and country.
+- **Test a strategy.** `BACKTEST` is the next step. Until then, [look back with `to`](#a-date-in-the-past).
+- **Use dividends or company results.** They are not saved yet.
+- **Look at your portfolio in the past.** `owned`, `gain` and the others know only today.
 
 ## On one page
 
 ```text
+name = calculation                                # names first, if you need them
 FILTER(items=[...], conditions=[...])
 SORT(property=..., dir=asc|desc, limit=10)
 GROUP(conditions=[...], name="...")
@@ -522,10 +597,13 @@ CHART(items=[...], from=2024-01-01, to=today, timeframe=1d, rebase=100)
 | | |
 | --- | --- |
 | Items | `stocks` `indexes` `all` `portfolio` `prev` `KRKG` `GOLD` `SILVER` `"Group"` `A / B` |
-| Data | `price` `change` `market_cap` `country` |
-| Compare | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `( )` |
-| Calculate | `+` `/` |
+| Candle | `open` `high` `low` `close` `volume` `turnover` `change` |
+| Company | `market_cap` `quantity` `country` `sector` `symbol` `name` |
+| Portfolio | `owned` `average_price` `gain` `share` `days_held` |
+| Compare | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `NOT` `( )` |
+| Calculate | `+` `-` `*` `/` `( )` `ABS` `MIN` `MAX` |
+| Look back | `close[1]` `AVG` `SUM` `HIGHEST` `LOWEST` `CHANGE` `COUNT` `SINCE` `CROSSES_ABOVE` `CROSSES_BELOW` |
 | Trend | `MA` `EMA` `WMA` `MACD` `MACDSIGNAL` `MACDHIST` |
 | Fast or slow | `RSI` `RSIMA` `STOCHK` `STOCHD` |
 | Volatility | `BBUP` `BBMID` `BBLOW` `BBWP` `BBWPMA` `ATR` |
-| Candles | `1d` `1w` `1m` `3m` `1y` |
+| Candle length | `1d` `1w` `1m` `3m` `1y` |

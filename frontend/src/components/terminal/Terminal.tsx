@@ -7,25 +7,26 @@ import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
 import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
 import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
-import { clearPriceCache, evaluate } from "@/lib/evaluator";
+import { clearPriceCache, evaluate, ScriptMistake } from "@/lib/evaluator";
 import { getMetalUnit, MetalUnit, priceFactor, setMetalUnit } from "@/lib/metals";
 import {
-  buildScript, ChartConfig, freeColor, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, withTimeframe,
+  buildScript, ChartConfig, freeColor, hasChart, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, usesPortfolio, withTimeframe,
 } from "@/lib/script";
 import { isThemeName, SLOTS, SYSTEM_THEMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import { findLens, lensName, lensScript, lensValues, Stat } from "@/lib/market";
-import { Item } from "@/types/types";
+import { Item, Response } from "@/types/types";
 import CompanyCard from "./CompanyCard";
 import PortfolioPage, { PortfolioView, START_VIEW } from "@/components/portfolio/PortfolioPage";
 import { EntryStart } from "@/components/portfolio/EntryDialog";
 import { Mark, usePortfolios } from "@/components/portfolio/usePortfolios";
-import { expandPortfolio } from "@/lib/portfolio";
+import { SCRIPT_VERSION, upgradeSaved } from "@/lib/upgrade";
 import { DrawingBar, DrawingColumn, SelectedDrawing, TOOLS_WIDTH, toolsWidth } from "./DrawingTools";
 import { IndicatorPicker, IndicatorSettings } from "./IndicatorDialogs";
 import LayoutMenu, { NamedLayout } from "./LayoutMenu";
 import Legend from "./Legend";
 import { Logos } from "./Logo";
 import Market from "./Market";
+import Mistake from "./Mistake";
 import ResultsTable from "./ResultsTable";
 import ScriptEditor from "./ScriptEditor";
 import Sentence from "./Sentence";
@@ -92,7 +93,7 @@ type Popup =
 const isKnown = ({ config }: Workspace, instruments: Instrument[]) =>
   [...config.symbol.split("/"), ...config.compare].every((s) => instruments.some((i) => i.symbol === s.trim()));
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const asError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
 
 /** Saves a value shortly after it stops changing */
 function useSaveSoon(key: string, value: unknown, ready: boolean, save: (key: string, value: unknown) => void) {
@@ -119,7 +120,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [model, setModel] = useState<ChartModel | null>(null);
   const [results, setResults] = useState<Item[] | null>(null);
   const [editor, setEditor] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [notes, setNotes] = useState<ScriptMistake[]>([]);
   const [running, setRunning] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [rangeNonce, setRangeNonce] = useState(0);
@@ -161,7 +163,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     setPage("charts");
   };
   const portfolio = usePortfolios(refresh);
-  const { holdings, marksOf } = portfolio;
+  const { holdings, marksOf, owned: positions } = portfolio;
   const [entry, setEntry] = useState<Omit<EntryStart, "portfolio"> | null>(null);
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("system");
@@ -228,6 +230,16 @@ export default function Terminal({ language: saved }: { language: Language }) {
         loadInstruments().catch(() => [] as Instrument[]),
       ]);
       setInstruments(all);
+      if (saved && saved.script_version !== SCRIPT_VERSION) {
+        // scripts from an older version get the brackets they need now; the version goes last, so an interrupted upgrade starts over
+        try {
+          const changes = await upgradeSaved(saved);
+          Object.assign(saved, changes);
+          for (const [key, value] of [...Object.entries(changes), ["script_version", SCRIPT_VERSION] as const]) await saveUserData(key, value);
+        } catch {
+          // tried again the next time
+        }
+      }
       if (!saved) setNotice(t("Could not reach the backend. Start the app again and reload this page."));
       // One country has its own last chart, so the one for both comes back later
       const only = onlyCountry(all);
@@ -252,10 +264,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
       const linkedScript = url.get("script");
       if (linkedScript) {
         const parsed = parseScript(linkedScript, SLOTS);
-        next = parsed ? { ...next, script: null, config: parsed } : { ...next, script: /\bCHART\b/.test(linkedScript) ? linkedScript : null };
+        next = parsed ? { ...next, script: null, config: parsed } : { ...next, script: hasChart(linkedScript) ? linkedScript : null };
         if (!parsed) setEditor(linkedScript);
         // a screen has no chart to show, so it runs as soon as everything it needs is there
-        if (!/\bCHART\b/.test(linkedScript)) setLinkedScreen(linkedScript);
+        if (!hasChart(linkedScript)) setLinkedScreen(linkedScript);
       }
       if (window.location.search) window.history.replaceState(null, "", `/${window.location.hash}`);
       setWork(next);
@@ -300,19 +312,22 @@ export default function Terminal({ language: saved }: { language: Language }) {
   }, [refresh]);
 
   const lens = useMemo(() => findLens(isClassic ? "day" : panels.lens), [isClassic, panels.lens]);
+  // what is owned, as far as it is on the website
+  const owns = useMemo(() => positions?.filter((p) => instruments.some((i) => i.symbol === p.symbol)), [positions, instruments]);
+  const lensPortfolio = lens.script && usesPortfolio(lens.script) ? owns : undefined;
   const [calculated, setCalculated] = useState<{ lens: string; values: Map<string, number> } | null>(null);
   useEffect(() => {
     if (!ready || !lens.script) return;
     let active = true;
-    evaluate(lensScript(lens.script))
+    evaluate(lensScript(lens.script), lensPortfolio)
       .then((response) => active && setCalculated({ lens: lens.id, values: lensValues(response.matching_items ?? []) }))
       .catch((e) => {
         if (!active) return;
-        setNotice(lens.id.startsWith("=") ? t("Can’t order the market by “{name}”", { name: lensName(lens) }) : message(e));
+        setNotice(lens.id.startsWith("=") ? t("Can’t order the market by “{name}”", { name: lensName(lens) }) : asError(e).message);
         setPanels((p) => ({ ...p, lens: "day" }));
       });
     return () => { active = false; };
-  }, [ready, lens, refresh]);
+  }, [ready, lens, lensPortfolio, refresh]);
   const lensReady = !lens.script || calculated?.lens === lens.id;
   const values = useMemo(() => {
     if (lens.script) return calculated?.lens === lens.id ? calculated.values : new Map<string, number>();
@@ -358,29 +373,29 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const chartScript = useMemo(() => script ?? buildScript(shownConfig(config)), [script, config]);
   const run = useRef(0);
   const [linkedScreen, setLinkedScreen] = useState<string | null>(null);
-  // `portfolio` in a script means the companies that are owned, as far as they are on the website
-  const ownedList = holdings.map((h) => h.symbol).filter((s) => instruments.some((i) => i.symbol === s)).sort().join(",");
-  const expand = useCallback((text: string) => expandPortfolio(text, ownedList ? ownedList.split(",") : []), [ownedList]);
-  const usesPortfolio = /\bportfolio\b/.test(chartScript);
-  const waiting = usesPortfolio && !portfolio.data && !portfolio.error;
+  const needsPortfolio = usesPortfolio(chartScript);
+  const waiting = needsPortfolio && !portfolio.data && !portfolio.error;
+  const showNotes = (script: string, response: Response) =>
+    setNotes((response.notes ?? []).map((n) => new ScriptMistake(n.message, script, n.start, n.end, n.line)));
 
   // The chart always shows the result of `chartScript`
   useEffect(() => {
     if (!ready || waiting) return;
     const id = ++run.current;
     setRunning(true);
-    Promise.resolve().then(() => evaluate(expand(chartScript)))
+    evaluate(chartScript, needsPortfolio ? owns : undefined)
       .then((response) => {
         if (id !== run.current) return;
         setModel(script ? scriptModel(script, response) : configModel(shownConfig(config), response));
         if (script) setResults(response.matching_items ?? []);
+        showNotes(chartScript, response);
         setError(null);
       })
-      .catch((e) => id === run.current && setError(message(e)))
+      .catch((e) => id === run.current && setError(asError(e)))
       .finally(() => id === run.current && setRunning(false));
     // colors change without a new script
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, waiting, chartScript, config, refresh, usesPortfolio ? expand : null]);
+  }, [ready, waiting, chartScript, config, refresh, needsPortfolio ? owns : null]);
 
   // Keep the editor in step with the toolbar, unless it holds something else
   const synced = useRef("");
@@ -400,9 +415,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
     const id = ++run.current;
     setRunning(true);
     try {
-      const response = await evaluate(expand(text));
+      const response = await evaluate(text, usesPortfolio(text) ? owns : undefined);
       if (id !== run.current) return;
       setError(null);
+      showNotes(text, response);
       synced.current = text; // the toolbar may take over from here
       const parsed = parseScript(text, SLOTS);
       if (parsed) {
@@ -410,7 +426,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         const keep = parsed.compare.length > 0 && parsed.indicators.length === 0;
         setWork((w) => ({ ...w, config: keep ? { ...parsed, indicators: w.config.indicators } : parsed, script: null, hidden: [] }));
       }
-      else if (/\bCHART\b/.test(text)) setWork((w) => ({ ...w, script: text, hidden: [] }));
+      else if (hasChart(text)) setWork((w) => ({ ...w, script: text, hidden: [] }));
       else {
         const items = response.matching_items ?? [];
         setResults(items);
@@ -421,18 +437,19 @@ export default function Terminal({ language: saved }: { language: Language }) {
       }
       setTab("chart");
     } catch (e) {
-      if (id === run.current) setError(message(e));
+      if (id === run.current) setError(asError(e));
     } finally {
       if (id === run.current) setRunning(false);
     }
   };
 
   useEffect(() => {
-    if (!ready || !linkedScreen || (/\bportfolio\b/.test(linkedScreen) && !portfolio.data && !portfolio.error)) return;
+    // the chart goes first, or it would stay empty
+    if (!ready || !linkedScreen || (!model && !error) || (usesPortfolio(linkedScreen) && !portfolio.data && !portfolio.error)) return;
     setLinkedScreen(null);
     runScript(linkedScreen);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, linkedScreen, portfolio.data, portfolio.error]);
+  }, [ready, linkedScreen, model, error, portfolio.data, portfolio.error]);
 
   // ---- changing the chart
   const setConfig = (change: Partial<ChartConfig>) => setWork((w) => ({ ...w, script: null, config: { ...w.config, ...change } }));
@@ -748,8 +765,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
               {chosen && <SelectedDrawing drawing={chosen} onDelete={deleteSelected}
                 onChange={(d) => { setDrawingColor(d.color); changeDrawings(itemDrawings.map((x) => (x.id === d.id ? d : x))); }} />}
               {error && (
-                <div role="alert" className={`absolute inset-x-3 bottom-16 z-20 mx-auto flex w-fit ${panels.bottom && bottomTab === "script" ? "md:hidden" : ""} max-w-lg items-center gap-2 rounded-xl border border-down/60 bg-panel py-1 pl-3 pr-1 text-sm shadow-xl`}>
-                  <span>{error}</span>
+                <div role="alert" className={`absolute inset-x-3 bottom-16 z-20 mx-auto flex w-fit ${panels.bottom && bottomTab === "script" ? "md:hidden" : ""} max-w-[min(32rem,calc(100%-1.5rem))] items-center gap-2 rounded-xl border border-down/60 bg-panel py-1 pl-3 pr-1 text-sm shadow-xl`}>
+                  <Mistake error={error} />
                   <IconButton icon="close" label={t("Close message")} onClick={() => setError(null)} />
                 </div>
               )}
@@ -776,7 +793,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
             </div>
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
               {bottomTab === "script"
-                ? <ScriptEditor value={editor} only={only} running={running} error={error} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
+                ? <ScriptEditor value={editor} only={only} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
                 : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
             </div>
           </section>

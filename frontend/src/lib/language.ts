@@ -32,7 +32,7 @@ export function tError(message: string): string {
   if (message in SL) return SL[message as Text];
   for (const [pattern, text] of SL_ERRORS) {
     const match = message.match(pattern);
-    if (match) return text.replace("$1", match[1] ?? "");
+    if (match) return text.replace(/\$(\d)/g, (_, n) => match[n] ?? "");
   }
   return message;
 }

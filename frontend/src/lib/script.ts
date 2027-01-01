@@ -124,8 +124,34 @@ export function freeColor(indicators: Indicator[], paletteSize: number) {
   return indicators.length % paletteSize;
 }
 
-/** The id that the evaluator gives to an item: no spaces or brackets */
-export const itemId = (symbol: string) => symbol.replace(/[\s()]/g, "");
+/** The id that the evaluator gives to an item: no spaces, and no brackets around everything */
+export function itemId(symbol: string): string {
+  const id = symbol.replace(/\s/g, "");
+  return id.startsWith("(") && closing(id, 0) === id.length - 1 ? itemId(id.slice(1, -1)) : id;
+}
+
+/** Place of the bracket that closes the one at `open` */
+function closing(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    if (text[i] === ")" && --depth === 0) return i;
+  }
+  return text.length;
+}
+
+/** The script with spaces in place of comments and texts in quotes, so that every other part stays where it is */
+const bare = (script: string) => script.replace(/"[^"]*"|#.*/g, (part) => " ".repeat(part.length));
+
+/** Whether a script ends with a chart. Otherwise it is a screen, with a list of results. */
+export const hasChart = (script: string) => /\bCHART\b/.test(bare(script));
+
+/** Whether a script needs to know what the user owns */
+export const usesPortfolio = (script: string) => /\b(portfolio|owned|average_price|gain|share|days_held)\b/.test(bare(script));
+
+/** Name of a calculated value for people: "RSI_14" -> "RSI 14" */
+export const readable = (key: string) =>
+  key.replace(/\b([A-Z]+)_([\d.,]+)/g, (_, fn, args) => `${fn} ${args.replaceAll(",", " ")}`).replaceAll("_", " ").trim();
 
 const callText = (c: { fn: string; args: number[] }) => `${c.fn}(${c.args.join(", ")})`;
 
@@ -160,7 +186,7 @@ function split(text: string): string[] {
 /** Reads a script back into toolbar settings; null if it does more than the toolbar can show */
 export function parseScript(script: string, paletteSize: number): ChartConfig | null {
   const body = script.trim().match(/^CHART\s*\(([\s\S]*)\)$/)?.[1];
-  if (body === undefined || script.includes("&")) return null;
+  if (body === undefined || /[&#]/.test(script)) return null;
 
   let items: string[] | null = null;
   let timeframe = "1d";
@@ -173,9 +199,10 @@ export function parseScript(script: string, paletteSize: number): ChartConfig | 
 
   const symbol = items?.[0];
   const keywords = ["stocks", "indexes", "all", "prev", "portfolio"];
-  const isSymbol = (s: string) => /^\w+$/.test(s) && !keywords.includes(s);
+  // small letters are fields such as `close`, or a symbol that only the engine reads
+  const isSymbol = (s: string) => /^[A-Z\d_]+$/.test(s) && !keywords.includes(s);
   if (!items || !symbol) return null;
-  if (!isSymbol(symbol) && !/^\(?\s*\w+(\s*[/+]\s*\w+)+\s*\)?$/.test(symbol)) return null;
+  if (!isSymbol(symbol) && !/^\(?\s*[A-Z\d_]+(\s*[-+*/]\s*[A-Z\d_]+)+\s*\)?$/.test(symbol)) return null;
 
   const indicators: Indicator[] = [];
   let i = 1;
@@ -254,10 +281,16 @@ export const presetsFor = (only: Country | null) =>
 
 /** Changes the candle length of a script's chart */
 export function withTimeframe(script: string, timeframe: string): string {
-  if (/timeframe\s*=\s*\w+/.test(script)) return script.replace(/timeframe\s*=\s*\w+/, `timeframe=${timeframe}`);
-  const start = script.lastIndexOf("CHART");
-  const args = script.slice(start + 5).trim().replace(/^\(/, "").replace(/\)$/, "").trim();
-  return `${script.slice(0, start)}CHART(${args ? `${args}, ` : ""}timeframe=${timeframe})`;
+  const text = bare(script);
+  const put = (from: number, to: number, part: string) => script.slice(0, from) + part + script.slice(to);
+  const found = text.match(/timeframe\s*=\s*\w+/);
+  if (found) return put(found.index!, found.index! + found[0].length, `timeframe=${timeframe}`);
+  const end = text.lastIndexOf("CHART") + 5;
+  const open = text.slice(end).match(/^\s*\(/);
+  if (!open) return put(end, end, `(timeframe=${timeframe})`);
+  const close = closing(text, end + open[0].length - 1);
+  const args = text.slice(end + open[0].length, close).trim();
+  return put(close, close, `${args && !args.endsWith(",") ? ", " : ""}timeframe=${timeframe}`);
 }
 
-export const scriptTimeframe = (script: string) => script.match(/timeframe\s*=\s*(\w+)/)?.[1] ?? "1d";
+export const scriptTimeframe = (script: string) => bare(script).match(/timeframe\s*=\s*(\w+)/)?.[1] ?? "1d";

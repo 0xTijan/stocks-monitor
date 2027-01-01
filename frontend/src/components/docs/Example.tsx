@@ -3,19 +3,24 @@
 import { ReactNode, useEffect, useState } from "react";
 import { loadLogos } from "@/lib/api";
 import { evaluate } from "@/lib/evaluator";
+import { hasChart, usesPortfolio } from "@/lib/script";
 import { Language, t } from "@/lib/language";
 import { Icon } from "@/components/terminal/ui";
 import { Logos } from "@/components/terminal/Logo";
+import Mistake from "@/components/terminal/Mistake";
 import ResultsTable from "@/components/terminal/ResultsTable";
 import { Item } from "@/types/types";
 
 const PARTS: [string, RegExp][] = [
+  ["comment", /#.*/y],
   ["string", /"[^"]*"/y],
   ["command", /\b(?:FILTER|SORT|GROUP|CHART)\b/y],
-  ["joint", /&|\b(?:AND|OR)\b/y],
-  ["function", /\b[A-Z]+(?=\()/y],
+  ["joint", /&|\b(?:AND|OR|NOT)\b/y],
+  ["function", /\b[A-Z_]+(?=\()/y],
   ["argument", /\b[a-z]+(?==)(?=.[["\w])/y],
-  ["word", /\b(?:stocks|indexes|all|prev|portfolio|today|price|change|market_cap|country)\b/y],
+  ["word", /\b(?:stocks|indexes|all|prev|portfolio|today|price|open|high|low|close|volume|turnover|change|market_cap|quantity|country|sector|symbol|name|owned|average_price|gain|share|days_held)\b/y],
+  // a name gets its meaning: trend = ...
+  ["name", /\b[^\W\d]\w*(?=\s+=\s)/y],
   ["number", /\b\d{4}-\d\d-\d\d\b|-?\b\d+(?:\.\d+)?[dwmy]?\b/y],
   ["rest", /\w+|\s+|[^\w\s]/y],
 ];
@@ -42,7 +47,7 @@ const action = "flex h-8 items-center gap-1.5 rounded-full px-2 text-sm sm:px-3 
 export default function Example({ code, language }: { code: string; language: Language }) {
   const say = (text: Parameters<typeof t>[0]) => t(text, undefined, language);
   const [items, setItems] = useState<Item[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [running, setRunning] = useState(false);
   const [copied, setCopied] = useState(false);
   const [logos, setLogos] = useState(new Map<string, string>());
@@ -53,7 +58,7 @@ export default function Example({ code, language }: { code: string; language: La
   }, [copied]);
 
   // the companies of `portfolio` are only known in the app
-  const here = !/\bCHART\b|\bportfolio\b/.test(code);
+  const here = !hasChart(code) && !usesPortfolio(code);
   const link = `/?script=${encodeURIComponent(code)}`;
 
   const run = async () => {
@@ -69,7 +74,7 @@ export default function Example({ code, language }: { code: string; language: La
       })));
     } catch (e) {
       setItems(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(e instanceof Error ? e : new Error(String(e)));
     } finally {
       setRunning(false);
     }
@@ -96,10 +101,10 @@ export default function Example({ code, language }: { code: string; language: La
         {here && <button type="button" disabled={running} aria-expanded={items !== null} onClick={() => (items ? setItems(null) : run())} className={`${action} text-accent`}>
           <Icon name={items ? "up" : "play"} size={14} filled={!items} />{running ? say("Running…") : items ? say("Hide the results") : say("Run here")}
         </button>}
-        <a href={link} target="_blank" className={`${action} ${here ? "" : "text-accent"}`}><Icon name={/\bCHART\b/.test(code) ? "chart" : "expand"} size={14} />{say("Open in the app")}</a>
+        <a href={link} target="_blank" className={`${action} ${here ? "" : "text-accent"}`}><Icon name={hasChart(code) ? "chart" : "expand"} size={14} />{say("Open in the app")}</a>
         <button type="button" onClick={copy} className={`${action} ml-auto text-muted`}>{copied && <Icon name="check" size={14} />}{copied ? say("Copied") : say("Copy")}</button>
       </div>
-      {error && <p role="alert" className="border-t border-line bg-down/10 px-4 py-2 text-sm">{error}</p>}
+      {error && <div role="alert" className="border-t border-line bg-down/10 px-4 py-2 text-sm"><Mistake error={error} /></div>}
       {items && (
         <div className="flex max-h-80 flex-col border-t border-line bg-panel">
           <Logos.Provider value={logos}><ResultsTable items={items} current="" onPick={(symbol) => window.open(`/?symbol=${encodeURIComponent(symbol)}`, "_blank")} /></Logos.Provider>

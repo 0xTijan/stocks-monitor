@@ -1,11 +1,4 @@
 [package]
 name = "parser_core"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-pest = "2"
-pest_derive = "2"
-
-[build-dependencies]
-pest_generator = "2"
+version = "0.2.0"
+edition = "2024"

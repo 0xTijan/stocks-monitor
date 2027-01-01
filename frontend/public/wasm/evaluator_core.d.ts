@@ -2,18 +2,24 @@
 /* eslint-disable */
 
 /**
- * Runs a script in the browser. Mistakes in the script's syntax reject the promise.
- * Everything else that goes wrong panics: the message is passed to the global function
- * `onEvaluatorPanic`, and the caller has to load a fresh instance (see evaluator-worker.js).
+ * Runs a script. A mistake in it rejects the promise with { message, start, end, line }.
+ * A bug in the engine panics: the message goes to the global function `onEvaluatorPanic`,
+ * and the caller has to load a fresh instance (see evaluator-worker.js).
  */
-export function evaluate_script_wasm(input: string): Promise<any>;
+export function evaluate_script_wasm(script: string, context: any): Promise<any>;
+
+/**
+ * Adds the brackets that a script from before version 2 needs. Returns scripts it can't read as they are.
+ */
+export function upgrade_script_wasm(script: string): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly evaluate_script_wasm: (a: number, b: number) => any;
-    readonly wasm_bindgen_b89698a14a90a9fd___convert__closures_____invoke___js_sys_421bc9c73a8a722___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined___js_sys_421bc9c73a8a722___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
+    readonly evaluate_script_wasm: (a: number, b: number, c: any) => any;
+    readonly upgrade_script_wasm: (a: number, b: number) => [number, number];
+    readonly wasm_bindgen_b89698a14a90a9fd___convert__closures_____invoke___js_sys_6d7b02b909fe0054___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined___js_sys_6d7b02b909fe0054___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
     readonly wasm_bindgen_b89698a14a90a9fd___convert__closures_____invoke___wasm_bindgen_b89698a14a90a9fd___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_b89698a14a90a9fd___JsError___true_: (a: number, b: number, c: any) => [number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;

@@ -1,31 +1,8 @@
-use std::env;
-use std::fs;
-use parser_core::parse_script;
-
+//! Shows how a script is read: cargo run --example demo 'CHART(items=[KRKG])'
 fn main() {
-    let args: Vec<String> = env::args().skip(1).collect();
-
-    let input = if let Some(arg) = args.first() {
-        if arg.ends_with(".txt") {
-            match fs::read_to_string("examples/".to_owned() + arg) {
-                Ok(content) => content,
-                Err(e) => {
-                    eprintln!("Failed to read file '{}': {}", arg, e);
-                    return;
-                }
-            }
-        } else {
-            arg.clone()
-        }
-    } else {
-        // Default command if no args
-        "CHART(items=[(SBITOP / 2) , RSI(14, (ZVTG / POSR))], from=2015-01-01, to=today)".to_string()
-    };
-
-    match parse_script(&input) {
-        Ok(ast) => {
-            println!("Parsed successfully!\n{:#?}", ast);
-        }
-        Err(e) => eprintln!("Parse error:\n{}", e),
+    let script = std::env::args().nth(1).unwrap_or("trend = MA(50) / MA(200)\nFILTER(items=[stocks], conditions=[trend > 1])".to_string());
+    match parser_core::parse_script(&script) {
+        Ok(program) => println!("{program:#?}"),
+        Err(e) => eprintln!("{} {:?}", e.message, e.span),
     }
 }

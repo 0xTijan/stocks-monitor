@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { toInstrument } from "@/lib/api";
 import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
 import Logo from "./Logo";
+import { readable } from "@/lib/script";
 import { Item } from "@/types/types";
 
 type Cell = string | number | null;
@@ -12,9 +13,9 @@ interface Row { id: string; group: string | null; cells: Record<string, Cell> }
 
 const LABELS: Record<string, Text> = {
   symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
-  sector_id: "Sector", quantity: "Shares", mic: "Exchange", isin: "ISIN",
+  sector_id: "Sector", sector: "Sector", volume: "Volume", owned: "Shares owned", average_price: "Average price", gain: "Gain in %", share: "Part of the portfolio in %", days_held: "Days held", quantity: "Shares", mic: "Exchange", isin: "ISIN",
 };
-const label = (key: string) => LABELS[key] ? t(LABELS[key]) : key.replaceAll("_", " ").replaceAll(",", " ");
+const label = (key: string) => LABELS[key] ? t(LABELS[key]) : readable(key);
 
 function toRow({ item, extra_data }: Item): Row {
   const extra: Record<string, Cell> = {};
@@ -33,7 +34,7 @@ function show(key: string, value: Cell | undefined) {
   if (value === null || value === undefined || value === "") return "–";
   if (typeof value === "string") return value;
   if (key === "change") return formatPercent(value);
-  if (key === "market_cap" || key === "quantity") return formatCompact(value);
+  if (key === "market_cap" || key === "quantity" || key === "volume" || key === "turnover") return formatCompact(value);
   return formatPrice(value);
 }
 

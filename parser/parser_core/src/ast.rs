@@ -1,126 +1,158 @@
-// Abstract Syntax Tree (AST), layout:
-/*
-Program
-└── Command (Filter | Sort | Plot | Backtest)
-    └── NamedArg
-        └── Value
-            ├── Literal (Number, String, Ident, etc.)
-            ├── List / Tuple
-            ├── ArithmeticExpr
-            ├── LogicalExpr
-            └── FunctionCall
-*/
+/// Place in the script, in bytes
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Span {
+    pub start: usize,
+    pub end: usize,
+}
 
+impl Span {
+    pub fn to(self, other: Span) -> Span {
+        Span { start: self.start, end: other.end }
+    }
+}
+
+/// A mistake in a script, with the place where it is
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScriptError {
+    pub message: String,
+    pub span: Option<Span>,
+}
+
+impl ScriptError {
+    pub fn at(span: Span, message: impl Into<String>) -> Self {
+        Self { message: message.into(), span: Some(span) }
+    }
+    pub fn general(message: impl Into<String>) -> Self {
+        Self { message: message.into(), span: None }
+    }
+}
+
+/// Names first, then the commands:
+/// `trend = MA(50) / MA(200)  FILTER(...) & SORT(...)`
 #[derive(Debug, Clone)]
 pub struct Program {
+    pub names: Vec<Name>,
     pub commands: Vec<Command>,
 }
 
 #[derive(Debug, Clone)]
-pub enum Command {
-    Filter(Vec<NamedArg>),
-    Sort(Vec<NamedArg>),
-    Backtest(Vec<NamedArg>),
-    Plot(Vec<NamedArg>),
-    Group(Vec<NamedArg>),
-}
-
-#[derive(Debug, Clone)]
-pub struct NamedArg {
+pub struct Name {
     pub name: String,
-    pub value: Value,
+    pub span: Span,
+    pub value: Expr,
 }
 
 #[derive(Debug, Clone)]
-pub enum Value {
+pub struct Command {
+    pub kind: CommandKind,
+    pub span: Span,
+    pub args: Vec<Arg>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CommandKind {
+    Filter,
+    Sort,
+    Group,
+    Chart,
+    Backtest,
+}
+
+impl CommandKind {
+    pub const ALL: [(&'static str, CommandKind); 5] = [
+        ("FILTER", CommandKind::Filter),
+        ("SORT", CommandKind::Sort),
+        ("GROUP", CommandKind::Group),
+        ("CHART", CommandKind::Chart),
+        ("BACKTEST", CommandKind::Backtest),
+    ];
+    pub fn find(name: &str) -> Option<CommandKind> {
+        Self::ALL.iter().find(|(n, _)| *n == name).map(|(_, kind)| *kind)
+    }
+    pub fn name(self) -> &'static str {
+        Self::ALL.iter().find(|(_, kind)| *kind == self).unwrap().0
+    }
+}
+
+/// One setting of a command, such as `limit=10`
+#[derive(Debug, Clone)]
+pub struct Arg {
+    pub name: String,
+    pub span: Span,
+    pub value: Expr,
+}
+
+#[derive(Debug, Clone)]
+pub struct Expr {
+    pub kind: ExprKind,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone)]
+pub enum ExprKind {
     Number(f64),
-    String(String),
-    Ident(String),
-    Keyword(Keyword),
+    /// "in quotes"
+    Text(String),
+    /// A field, a name, a symbol or a setting. What it means is decided later.
+    Word(String),
     Date(String),
+    /// Such as 1w or 3m
     Duration(String),
-    ArithmeticExpr(Expr),
-    LogicalExpr(LogicalExpr),
-    List(Vec<Value>),
-    FunctionCall(FunctionCall),
+    List(Vec<Expr>),
+    Call(String, Vec<Expr>),
+    /// `close[5]`: the value some candles ago
+    Past(Box<Expr>, Box<Expr>),
+    Not(Box<Expr>),
+    Negative(Box<Expr>),
+    Binary(Box<Expr>, Op, Box<Expr>),
 }
 
-#[derive(Debug, Clone)]
-pub enum Expr {
-    Number(f64),
-    Ident(String),
-    FunctionCall(FunctionCall),
-    Tuple(Vec<Value>),
-    BinaryOp {
-        left: Box<Expr>,
-        op: ArithmeticOp,
-        right: Box<Expr>,
-    },
-    Group(Box<Expr>),
-}
-
-#[derive(Debug, Clone)]
-pub enum ArithmeticOp {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Op {
     Add,
-    Div,
     Sub,
-}
-
-#[derive(Debug, Clone)]
-pub enum LogicalExpr {
-    Comparison {
-        left: Operand,
-        op: Comparator,
-        right: Operand,
-    },
-    BinaryOp {
-        left: Box<LogicalExpr>,
-        op: LogicalOp,
-        right: Box<LogicalExpr>,
-    },
-    Group(Box<LogicalExpr>),
-}
-
-#[derive(Debug, Clone)]
-pub enum Operand {
-    Number(f64),
-    Ident(String),
-    FunctionCall(FunctionCall),
-    LogicalExpr(Box<LogicalExpr>),
-}
-
-#[derive(Debug, Clone)]
-pub enum LogicalOp {
-    And,
-    Or,
-}
-
-#[derive(Debug, Clone)]
-pub enum Comparator {
+    Mul,
+    Div,
     Gt,
     Gte,
     Lt,
     Lte,
     Eq,
-    Neq
+    Ne,
+    And,
+    Or,
 }
 
-#[derive(Debug, Clone)]
-pub struct FunctionCall {
-    pub name: String,
-    pub args: Vec<FunctionArg>,
-}
+impl Op {
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Op::Add => "+",
+            Op::Sub => "-",
+            Op::Mul => "*",
+            Op::Div => "/",
+            Op::Gt => ">",
+            Op::Gte => ">=",
+            Op::Lt => "<",
+            Op::Lte => "<=",
+            Op::Eq => "=",
+            Op::Ne => "!=",
+            Op::And => "AND",
+            Op::Or => "OR",
+        }
+    }
 
-#[derive(Debug, Clone)]
-pub enum FunctionArg {
-    Ident(String),
-    Number(f64),
-    String(String),
-}
+    /// What is calculated first: `*` before `+`, before comparisons, before AND, before OR
+    pub fn strength(self) -> u8 {
+        match self {
+            Op::Or => 1,
+            Op::And => 2,
+            Op::Gt | Op::Gte | Op::Lt | Op::Lte | Op::Eq | Op::Ne => 4, // 3 is NOT
+            Op::Add | Op::Sub => 5,
+            Op::Mul | Op::Div => 6,
+        }
+    }
 
-#[derive(Debug, Clone)]
-pub enum Keyword {
-    Today,
-    Stocks,
-    Indexes,
+    pub fn compares(self) -> bool {
+        self.strength() == 4
+    }
 }

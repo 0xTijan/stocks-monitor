@@ -1,6 +1,6 @@
 import { Chart, Response } from "@/types/types";
 import { INK, REST, SLOTS } from "./theme";
-import { ChartConfig, Indicator, indicatorType, itemId, seriesId } from "./script";
+import { ChartConfig, Indicator, indicatorType, itemId, readable, seriesId } from "./script";
 
 export interface Candle { time: string; open: number; high: number; low: number; close: number }
 
@@ -109,7 +109,7 @@ export function scriptModel(script: string, response: Response): ChartModel {
     if (!isPrice && !chart.id.startsWith("MACDHIST")) used++;
     return [{
       id: chart.id,
-      label: chart.id.replace(/^([A-Z]+)_([\d.,]*)_/, (_, fn, args) => `${fn} ${args.replaceAll(",", " ")} `),
+      label: chart.id === chart.item ? chart.id : `${readable(chart.id.slice(0, -chart.item.length - 1))} ${chart.item}`,
       kind: isPrice ? "price" : chart.id.startsWith("MACDHIST") ? "histogram" : "line",
       pane: chart.panel_id,
       slot: isPrice ? INK : slot,

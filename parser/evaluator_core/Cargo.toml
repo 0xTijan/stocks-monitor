@@ -1,6 +1,6 @@
 [package]
 name = "evaluator_core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [lib]
@@ -14,7 +14,5 @@ chrono = "0.4"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 gloo-net = "0.4"
-gloo-utils = "0.2.0"
 serde-wasm-bindgen = "0.5"
 js-sys = "0.3"
-futures = "0.3.31"

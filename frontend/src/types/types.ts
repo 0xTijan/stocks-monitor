@@ -64,10 +64,22 @@ export interface Response {
     backtest?: null;
     charts?: Chart[];
     matching_items?: Item[];
+    /** Parts of the script that do nothing */
+    notes?: Note[];
+}
+
+/** A message about a place in a script, in characters from its start. Lines start at 1. */
+export interface Note {
+    message: string;
+    start?: number;
+    end?: number;
+    line?: number;
 }
 
 export interface Chart {
     id: string;
+    /** Id of the item it belongs to */
+    item: string;
     panel_id: number;
     chart_type: string;
     data: ChartData[];

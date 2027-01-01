@@ -41,7 +41,7 @@ UKAZ(ime=vrednost, ime=vrednost) & UKAZ(ime=vrednost)
 - **Prvi ukaz potrebuje `items=[...]`**, da ima s čim delati. Drugi ga ne.
 - **`CHART` je zadnji**, če ga uporabite. Brez njega dobite tabelo pod **Rezultati**.
 - **Oglati oklepaji** obdajajo `items` in `conditions`, okrogli pa nastavitve ukaza ali indikatorja.
-- **Vaša lastna imena** so v narekovajih: `"Rast"`. Simboli, kot je `KRKG`, niso.
+- **Imena skupin** so v narekovajih: `"Rast"`. Simboli, kot je `KRKG`, niso.
 - **Števila** imajo decimalno piko in nobenih ločil tisočic: `0.5`, `1000000000`.
 - **Presledki in nove vrstice** ne pomenijo nič. Uporabite jih za preglednost.
 
@@ -70,10 +70,10 @@ FILTER(items=[stocks], conditions=[MA(50) > MA(200) AND RSI(14) < 45])
   & SORT(property=RSI(14), dir=asc)
 ```
 
-**Močno razprodana.** `RSI(14) > 0` izpusti podjetja s premalo cenami, glejte [zakaj](#premalo-cen-šteje-kot-0).
+**Močno razprodana.** RSI je pod 30, najnižji so prvi.
 
 ```dsl
-FILTER(items=[stocks], conditions=[RSI(14) < 30 AND RSI(14) > 0])
+FILTER(items=[stocks], conditions=[RSI(14) < 30])
   & SORT(property=RSI(14), dir=asc)
 ```
 
@@ -100,10 +100,10 @@ FILTER(items=[stocks], conditions=[change > 1 OR change < -1])
 
 ### Razvrščanje podjetij
 
-**Najdlje nad 200-dnevnim povprečjem.** `MA(1)` je povprečje enega dne, torej kar zadnja zaključna cena. 1,10 pomeni 10 % nad povprečjem.
+**Najdlje nad 200-dnevnim povprečjem.** 1,10 pomeni 10 % nad povprečjem.
 
 ```dsl
-SORT(items=[stocks], property=MA(1) / MA(200), dir=desc, limit=10)
+SORT(items=[stocks], property=close / MA(200), dir=desc, limit=10)
 ```
 
 **Najšibkejša med največjimi.** Najprej 15 največjih podjetij, nato samo šibka med njimi. Vrstni red ukazov je pomemben.
@@ -161,10 +161,10 @@ CHART(items=[GOLD, SILVER, SBITOP], from=2024-01-01, rebase=100)
 
 ### Pogled v preteklost
 
-**Kaj bi to iskanje našlo takrat?** `to` ustavi uro: vsi indikatorji se izračunajo, kot da bi bil tisti dan. Namesto `price` uporabite `MA(1)`, ker je `price` vedno zadnja cena.
+**Kaj bi to iskanje našlo takrat?** `to` ustavi uro: vsi indikatorji se izračunajo, kot da bi bil tisti dan. Tudi `close` je cena tistega dne.
 
 ```dsl
-FILTER(items=[stocks], conditions=[MA(1) > MA(200) AND RSI(14) > 60], to=2025-06-30)
+FILTER(items=[stocks], conditions=[close > MA(200) AND RSI(14) > 60], to=2025-06-30)
   & SORT(property=RSI(14), dir=desc)
 ```
 
@@ -185,7 +185,7 @@ Obdrži tisto, kar ustreza pogojem.
 | `items` | Kje iskati. Potrebno, ko je to prvi ukaz |
 | `conditions` | Kaj mora držati, glejte [Pogoji](#pogoji). Vedno potrebno |
 
-Vsak indikator iz pogojev dobi svoj stolpec v rezultatih. Zaporedoma lahko uporabite več filtrov, kar je enako, kot če njihove pogoje povežete z `AND`.
+Vse, kar pogoji primerjajo, dobi svoj stolpec v rezultatih. Zaporedoma lahko uporabite več filtrov, kar je enako, kot če njihove pogoje povežete z `AND`.
 
 ### SORT
 Razvrsti in po želji obdrži samo prvih nekaj.
@@ -197,7 +197,7 @@ Razvrsti in po želji obdrži samo prvih nekaj.
 | `limit` | Koliko jih obdrži |
 
 Razvrščate lahko po:
-- podatku: `market_cap`, `price`, `change`, `quantity` (število delnic), `name`, `symbol`, `country`
+- podatku: `market_cap`, `price`, `change`, `volume`, `gain` in vsem drugem, kar je pod [Pogoji](#pogoji)
 - indikatorju: `RSI(14)`
 - izračunu: `MA(36) / MA(58)`
 
@@ -225,7 +225,7 @@ Nariše graf. Vse nastavitve lahko izpustite.
 | Nastavitev | Kaj je | Brez nje |
 | --- | --- | --- |
 | `items` | Kaj narisati, z indikatorji | Dosedanji rezultati |
-| `from` | Prvi dan, na primer `2024-01-01` | 2015-01-01 |
+| `from` | Prvi dan, na primer `2024-01-01`, ali kako daleč nazaj, na primer `3y` ali `6m` | 2015-01-01 |
 | `to` | Zadnji dan ali `today` | Danes |
 | `timeframe` | Dolžina ene sveče | `1d` |
 | `rebase` | Vsaka črta se začne pri tem številu | Prave cene |
@@ -233,13 +233,14 @@ Nariše graf. Vse nastavitve lahko izpustite.
 - **Ena stvar** je narisana s svečami. **Več** jih postane črte s spremembo v odstotkih od prvega prikazanega dne.
 - **Indikatorji pripadajo temu, kar je pred njimi.** V `[KRKG, RSI(14), PETG]` dobi RSI samo Krka.
 - **Indikator nečesa drugega** ima simbol na koncu: `RSI(14, SBITOP)`. Nariše se tudi ta simbol.
+- **Narišete lahko tudi izračune:** `HIGHEST(high, 252)` leži na ceni, `close / MA(200)` dobi svoje okno.
 
 ```dsl
 CHART(items=[KRKG, MA(50), MA(200), RSI(14)], from=2023-01-01, timeframe=1w)
 ```
 
 > [!WARNING]
-> `from`, `to` in `timeframe` veljajo za **celo skripto**, tudi za filter pred grafom. Preden narišete kratko obdobje, preberite [Čas](#čas).
+> `from`, `to` in `timeframe` veljajo za **celo skripto**, tudi za filter pred grafom.
 
 ## Kaj izbrati
 
@@ -259,41 +260,119 @@ Kaj lahko stoji v `items=[...]`, ločeno z vejicami:
 
 ## Pogoji
 
-Pogoj primerja dve stvari. Vsaka je lahko število, indikator ali eden od teh podatkov:
+Pogoj primerja dve stvari. Vsaka je lahko število, indikator, [izračun](#računanje) ali eden od teh podatkov:
 
 | Beseda | Pomen |
 | --- | --- |
-| `price` | Zadnja cena v evrih ali vrednost indeksa |
-| `change` | Sprememba od prejšnjega zaključka v %. `-2` je padec za 2 % |
+| `close`, `price` | Zadnja cena v evrih ali vrednost indeksa |
+| `open`, `high`, `low` | Prva, najvišja in najnižja cena sveče |
+| `volume`, `turnover` | Koliko delnic je zamenjalo lastnika in za koliko evrov |
+| `change` | Sprememba zadnjega dne v %. `-2` je padec za 2 % |
 | `market_cap` | Vrednost celotnega podjetja v evrih |
+| `quantity` | Število njegovih delnic |
 | `country` | `country = si` za Slovenijo, `country = hr` za Hrvaško |
+| `symbol`, `name`, `sector` | Besedila, ki jih primerjate z besedilom v narekovajih: `symbol = "KRKG"` |
+
+In iz vašega portfelja:
+
+| Beseda | Pomen |
+| --- | --- |
+| `owned` | Koliko delnic imate, 0 pomeni nobene |
+| `average_price` | Koliko ste v povprečju plačali za eno |
+| `gain` | Vaš dobiček v %, glede na povprečno ceno |
+| `share` | Koliko % portfelja je to |
+| `days_held` | Koliko dni jo imate |
 
 Primerjate z `>`, `<`, `>=`, `<=`, `=` in `!=` (ni enako).
 
-Pogoje povežete z `AND` (držati morata oba) in `OR` (dovolj je eden), z velikimi črkami.
+Pogoje povežete z `AND` (držati morata oba) in `OR` (dovolj je eden). `NOT` pogoj obrne. Vejica med pogojema pomeni isto kot `AND`.
 
 > [!WARNING]
-> `AND` in `OR` se bereta od leve proti desni in noben nima prednosti. Ko ju mešate, vedno uporabite oklepaje:
+> `AND` ima prednost pred `OR`, tako kot `*` pred `+`. Če mislite drugače, uporabite oklepaje:
 > `(RSI(14) < 30 OR RSI(14) > 70) AND country = si`
 
 ```dsl
 FILTER(items=[stocks], conditions=[(RSI(14) < 30 OR RSI(14) > 70) AND country = si])
 ```
 
+**Kaj od mojega je izgubilo več kot 10 % in še pada?**
+
+```dsl
+FILTER(items=[portfolio], conditions=[gain < -10 AND MA(36) < MA(58)])
+  & SORT(property=gain, dir=asc)
+```
+
 ## Računanje
 
-Seštevate s `+` in delite z `/`, v `items` in v `SORT`. Uporabite lahko tudi navadno število.
+Računate s `+`, `-`, `*`, `/` in oklepaji, in to povsod: v pogojih, v `SORT`, v `items` in v imenih. Kot v šoli imata `*` in `/` prednost pred `+` in `-`.
 
 | Napišete | Kaj pove |
 | --- | --- |
 | `KRKG / SBITOP` | Kako gre podjetju v primerjavi s trgom |
 | `GOLD / SILVER` | Kolikokrat dražje od srebra je zlato |
 | `(KRKG + PETG) / 2` | Povprečje dveh cen |
-| `MA(36) / MA(58)` | Moč trenda, v `SORT`. Nad 1 raste |
+| `MA(36) / MA(58)` | Moč trenda. Nad 1 raste |
+| `(close / MA(200) - 1) * 100` | Za koliko % je cena nad dolgim povprečjem |
+| `MA(20) - 2 * ATR(14)` | Črta, ki leži dva običajna dnevna premika pod povprečjem |
 
-Tudi to se bere od leve proti desni, zato `KRKG + PETG / 2` deli celo vsoto. Z oklepaji je jasno.
+S simboli dobite **nekaj novega**, kar lahko narišete ali preverite s pogoji: `KRKG / SBITOP`. Brez simbolov se račun izvede **za vsako podjetje posebej**, graf pa ga nariše kot črto ob tem, kar je pred njim.
 
-Če na grafu računate z indikatorji, povejte, čigavi so: `MA(36, KRKG) / MA(58, KRKG)`.
+### Prejšnje vrednosti
+Število v oglatem oklepaju pogleda nazaj: `close[1]` je zaključek pred eno svečo, `MA(50)[20]` pa povprečje, kakršno je bilo pred 20 svečami.
+
+**Tri dni zapored navzgor:**
+
+```dsl
+FILTER(items=[stocks], conditions=[close > close[1] AND close[1] > close[2] AND close[2] > close[3]])
+```
+
+### Zadnje sveče skupaj
+
+| Funkcija | Kaj da |
+| --- | --- |
+| `AVG(volume, 20)` | Povprečje zadnjih 20 |
+| `SUM(volume, 20)` | Vsoto zadnjih 20 |
+| `HIGHEST(high, 252)` | Najvišjo od zadnjih 252, z današnjo vred |
+| `LOWEST(low, 252)` | Najnižjo od zadnjih 252, z današnjo vred |
+| `CHANGE(close, 20)` | Spremembo v 20 svečah, v % |
+| `COUNT(close > open, 10)` | Pri koliko od zadnjih 10 je pogoj držal |
+| `SINCE(close < MA(200))` | Pred koliko svečami je pogoj nazadnje držal, 0 je danes |
+| `CROSSES_ABOVE(MA(50), MA(200))` | Drži na dan, ko se prvi dvigne nad drugega |
+| `CROSSES_BELOW(close, MA(200))` | Drži na dan, ko prvi pade pod drugega |
+| `MAX(open, close)`, `MIN(open, close)` | Večje ali manjše od obeh |
+| `ABS(change)` | Isto število brez minusa |
+
+Tudi drugi indikatorji lahko namesto zaključka uporabijo kaj drugega: `MA(volume, 50)`, `RSI(volume, 14)`. Samo `ATR`, `STOCHK` in `STOCHD` potrebujejo cele sveče.
+
+**Nov vrh leta z vsaj dvakrat toliko prometa kot običajno.** `[1]` izpusti današnji dan, da je danes sploh lahko višje:
+
+```dsl
+FILTER(items=[stocks], conditions=[close > HIGHEST(high, 252)[1] AND volume > 2 * AVG(volume, 20)[1]])
+```
+
+**Zlati križ v zadnjem mesecu:**
+
+```dsl
+FILTER(items=[stocks], conditions=[SINCE(CROSSES_ABOVE(MA(50), MA(200))) <= 21 AND MA(50) > MA(200)])
+```
+
+## Imena
+
+Nad ukazi dajte izračunu ime in ga spodaj uporabite. Skripta je krajša, vsaka številka je na enem mestu, rezultati pa dobijo stolpec z vašim imenom.
+
+```dsl
+# močna podjetja, ki počivajo
+trend = MA(50) / MA(200)
+padec = (close / HIGHEST(high, 20) - 1) * 100
+
+FILTER(items=[stocks], conditions=[trend > 1 AND padec < -3])   # vsaj 3 % pod vrhom
+  & SORT(property=trend, dir=desc)
+```
+
+- Ime lahko pomeni število (`n = 50`, nato `MA(n)`), izračun, cel pogoj (`mirno = BBWP(13, 252) < 20`), seznam (`moje = [KRKG, PETG]`) ali datum.
+- Ime lahko uporabi imena nad seboj.
+- Uporabite črke, številke in `_`. Besede, ki jih jezik že pozna, ne morejo biti imena.
+- Vse za znakom `#` je opomba za ljudi. Skripta je ne upošteva.
 
 ## Indikatorji
 
@@ -454,7 +533,7 @@ SORT(items=[stocks], property=BBWP(13, 252), dir=asc, limit=10)
 **Najbolj divja podjetja:**
 
 ```dsl
-SORT(items=[stocks], property=ATR(14) / MA(1), dir=desc, limit=10)
+SORT(items=[stocks], property=ATR(14) / close, dir=desc, limit=10)
 ```
 
 ### Brez številk
@@ -470,49 +549,45 @@ Dolžina spremeni pomen indikatorjev. `MA(50)` je z `1d` 50 dni, z `1w` pa skora
 ### Datum v preteklosti
 S `to` vidite, kaj bi skripta našla tisti dan. `to`, `from` in `timeframe` spadajo v `CHART`, če ničesar ne rišete, pa v prvi ukaz.
 
-Nazaj ne gredo `price`, `change`, `market_cap` in stolpci s ceno v rezultatih. Ti so vedno zadnji.
+Na tisti dan gre nazaj vse, kar ima ceno. Nazaj ne gredo število delnic v `market_cap`, vaš portfelj ter stolpca **Cena** in **Sprememba** v rezultatih, ki vedno kažeta zadnje podatke.
 
-### Premalo cen šteje kot 0
-Indikator lahko uporabi samo cene med `from` in `to`. Ko jih je premalo, je njegova vrednost v pogoju 0. To ima dve posledici:
+### Premalo cen
+Indikator sam pogleda tudi pred `from`, zato ima `MA(200)` vrednost že prvi dan še tako kratkega grafa.
 
-- **Kratek graf lahko izprazni iskanje.** Tu zahtevamo 200-dnevno povprečje nekaj tednov, zato ni nič nikoli nad 0:
-
-```text
-FILTER(items=[stocks], conditions=[MA(200) > 0]) & CHART(from=<pred tremi tedni>)
-```
-
-  Raje začnite prej in graf povečajte. Za `MA(200)` potrebujete približno deset mesecev pred prvim dnem, ki vas zanima.
-
-- **»Manj kot« najde podjetja brez odgovora.** Podjetje, ki je na borzi šele kratek čas, ima RSI 0 in zato ustreza pogoju `RSI(14) < 30`. Dodajte `AND RSI(14) > 0`.
+Podjetje, ki je na borzi šele mesec dni, `MA(200)` še nima. Takšna **manjkajoča vrednost nikoli ne ustreza pogoju**, ne `< 100`, ne `> 100` in ne `!= 100`. V rezultatih je prikazana kot –, `SORT` pa jo v obe smeri postavi na konec.
 
 ## Ko gre kaj narobe
 
+Sporočilo pokaže vrstico z napako, napačni del pa je podčrtan. Kliknite ga in v skripti boste na pravem mestu. Najpogostejša sporočila:
+
 | Sporočilo | Kaj narediti |
 | --- | --- |
-| *Skripte ni mogoče prebrati pri: …* | Napaka je na začetku navedenega besedila ali tik pred njim. Morda manjka vejica, je `AND` z malimi črkami ali pa jezik tega nima |
+| *Skripte ni mogoče prebrati pri: …* | Napaka je na podčrtanem mestu ali tik pred njim. Morda manjka vejica |
 | *Skripta se konča prezgodaj. Ali manjka oklepaj?* | Zaprite vsak `(` in `[` |
 | *Prvi ukaz potrebuje items=[...]* | Povejte, kje začeti, na primer `items=[stocks]` |
-| *CHART mora biti zadnji ukaz* | `CHART` premaknite na konec |
-| *Cen ni bilo mogoče naložiti: X* | Tega simbola ni. Pravega najdete z iskanjem |
-| *Neznana beseda v pogoju: X* | Poleg indikatorjev lahko uporabite samo `price`, `change`, `market_cap` in `country` |
-| *Neznana funkcija: X* | Imena so pod [Indikatorji](#indikatorji). Navadno povprečje je `MA`, ne `SMA` |
-| *No series found for function call …* | Indikator nečesa drugega, na primer `MA(36, SBITOP)`, deluje samo v `CHART` |
-| *Ni podatkov za A/B* | Izračun nima cene ali tržne vrednosti. V pogojih uporabite indikatorje |
+| *Delnice ali indeksa s simbolom X ni* | Pravi simbol najdete z iskanjem |
+| *Neznana beseda: X* | Zatipkali ste se ali pa imena še niste določili |
+| *Neznana funkcija: X* | Imena so pod [Indikatorji](#indikatorji) in [Računanje](#računanje) |
+| *To ni pogoj* | `RSI(14)` je samo število. `RSI(14) < 30` je pogoj |
+| *X tu nima učinka* | Ni napaka, samo opozorilo: skripta je stekla, a brez te nastavitve |
 
-**Ni zadetkov?** Odstranjujte pogoje enega za drugim, dokler se kaj ne pokaže. S [kratkim `from`](#premalo-cen-šteje-kot-0) imajo indikatorji morda premalo cen.
+**Ni zadetkov?** Odstranjujte pogoje enega za drugim, dokler se kaj ne pokaže.
 
 **Preveč črt na grafu?** Pred `CHART` dodajte `SORT(..., limit=8)`. Po osmih črtah zmanjka barv.
 
+### Skripte izpred različice 2
+V prvi različici se je vse računalo od leve proti desni. `KRKG + PETG / 2` je delil celo vsoto, `AND` in `OR` pa sta bila enakovredna. Skriptam, ki so bile shranjene v aplikaciji, je ta dodala oklepaje, zato dajejo enake rezultate. Če imate skripte shranjene drugje in v njih mešate `+` in `/` ali `OR` in `AND`, oklepaje dodajte sami.
+
 ## Česa ne zna
 
-- **Preizkusiti strategije.** `BACKTEST` je v načrtu. Do takrat [poglejte nazaj s `to`](#datum-v-preteklosti).
-- **Opaziti križanja.** Vprašate lahko, ali je `MA(50)` danes nad `MA(200)`, ne pa, ali se je to zgodilo ta teden.
-- **Odštevati, množiti ali računati v pogoju.** `MA(36) / MA(58) > 1` ne deluje, `MA(36) > MA(58)` pa pove isto.
-- **Uporabiti prometa, dividend ali dejavnosti.** Samo cene, tržna vrednost in država.
+- **Preizkusiti strategije.** `BACKTEST` je naslednji korak. Do takrat [poglejte nazaj s `to`](#datum-v-preteklosti).
+- **Uporabiti dividend ali poslovnih rezultatov.** Ti podatki še niso shranjeni.
+- **Pogledati portfelja v preteklosti.** `owned`, `gain` in drugi poznajo samo današnji dan.
 
 ## Na eni strani
 
 ```text
+ime = izračun                                     # najprej imena, če jih potrebujete
 FILTER(items=[...], conditions=[...])
 SORT(property=..., dir=asc|desc, limit=10)
 GROUP(conditions=[...], name="...")
@@ -522,10 +597,13 @@ CHART(items=[...], from=2024-01-01, to=today, timeframe=1d, rebase=100)
 | | |
 | --- | --- |
 | Kaj izbrati | `stocks` `indexes` `all` `portfolio` `prev` `KRKG` `GOLD` `SILVER` `"Skupina"` `A / B` |
-| Podatki | `price` `change` `market_cap` `country` |
-| Primerjava | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `( )` |
-| Računanje | `+` `/` |
+| Sveča | `open` `high` `low` `close` `volume` `turnover` `change` |
+| Podjetje | `market_cap` `quantity` `country` `sector` `symbol` `name` |
+| Portfelj | `owned` `average_price` `gain` `share` `days_held` |
+| Primerjava | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `NOT` `( )` |
+| Računanje | `+` `-` `*` `/` `( )` `ABS` `MIN` `MAX` |
+| Pogled nazaj | `close[1]` `AVG` `SUM` `HIGHEST` `LOWEST` `CHANGE` `COUNT` `SINCE` `CROSSES_ABOVE` `CROSSES_BELOW` |
 | Trend | `MA` `EMA` `WMA` `MACD` `MACDSIGNAL` `MACDHIST` |
 | Hitro ali počasi | `RSI` `RSIMA` `STOCHK` `STOCHD` |
 | Volatilnost | `BBUP` `BBMID` `BBLOW` `BBWP` `BBWPMA` `ATR` |
-| Sveče | `1d` `1w` `1m` `3m` `1y` |
+| Dolžina sveče | `1d` `1w` `1m` `3m` `1y` |
