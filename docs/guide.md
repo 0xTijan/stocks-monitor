@@ -22,6 +22,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | find companies by my own rules | [Script language](../parser/docs.md), or a ready one from the **Script library** |
 | know if a strategy would have worked | [Strategy test](../parser/docs.md#testing-a-strategy) |
 | know how my investments are doing | [Portfolio](#portfolio) |
+| hear when a company starts to match my rules | [News from your scripts](#news-from-your-scripts) |
 | keep an eye on a few companies | [Your own list](#lists-and-saved-charts) |
 | make my own indicator | [Your own indicators](../parser/docs.md#your-own-indicators) |
 | keep my own script | **Save** above the script. It is then in the **Script library** |
@@ -74,6 +75,23 @@ A **ratio** divides one price by another. Type two symbols with a slash in the s
 - **Your own lists:** create them in the menu above the companies.
 - **My holdings** is a list that the app keeps for you, from your portfolio.
 - **Layouts** saves the whole chart: symbol, candles, indicators and the visible dates.
+
+## News from your scripts
+
+The app can watch the market for you. It runs your saved scripts after every price update and tells you what changed on their lists.
+
+1. Write a script that finds companies, with `FILTER` or `SORT`, or open one from the **Script library**.
+2. Press **Save** and choose what you want to hear about: only what is new on the list, or also what is no longer on it.
+3. The **bell** at the top shows how many news you haven't read.
+
+In the window of the bell, click a company to open its chart, or **Whole list** to run the script. At the bottom you choose which scripts you follow.
+
+- **Every trading day is compared with the one before.** The first news therefore come at once, about the last trading day.
+- **The app must be open.** If it was closed, it looks at the days you missed the next time you open it, up to ten trading days.
+- **While the exchange is open, the day isn't over.** A company can match at noon and no longer in the evening. The news of that day are corrected then.
+- **Scripts with your portfolio,** such as `gain < -10`, compare only the last two times they ran, because the app doesn't calculate your portfolio for earlier days.
+- **If you change a script,** it starts anew. Its old news stay.
+- The last 200 news are kept. Deleting a script, or choosing **No news**, deletes its news too.
 
 ## Portfolio
 

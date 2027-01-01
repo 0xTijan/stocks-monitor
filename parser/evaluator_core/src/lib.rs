@@ -28,6 +28,8 @@ struct Context {
     /// Definitions that the user saved
     #[serde(default)]
     saved: Vec<String>,
+    /// Runs the script as it would have run on this day
+    today: Option<String>,
 }
 
 fn today() -> timeframe::Day {
@@ -45,8 +47,11 @@ async fn evaluate(script: &str, context: Context) -> Result<Response, Mistake> {
 }
 
 async fn run(all: &Complete, script: &str, context: Context) -> Result<Response, ScriptError> {
-    let plan = check::check(parser_core::parse_script(&all.text)?, today())?;
-    let market = load::load(&plan, &all.text, context.portfolio).await?;
+    let day = context.today.as_deref().and_then(timeframe::parse_day);
+    let plan = check::check(parser_core::parse_script(&all.text)?, day.unwrap_or_else(today))?;
+    // for a day in the past, the same prices are loaded as for today, so that they are downloaded only once
+    let until = if day.is_some() { today().max(plan.to) } else { plan.to };
+    let market = load::load(&plan, &all.text, context.portfolio, until).await?;
     let mut response = match &plan.test {
         Some(test) => Response { backtest: Some(backtest::run(&plan, test, &market, &context.fees)?), ..Response::default() },
         None => run::run(&plan, &market)?,

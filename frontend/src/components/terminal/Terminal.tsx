@@ -10,6 +10,7 @@ import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate, ScriptMistake } from "@/lib/evaluator";
 import { getMetalUnit, MetalUnit, priceFactor, setMetalUnit } from "@/lib/metals";
 import { ownIndicators, OwnIndicator, OwnScript, setOwnIndicators } from "@/lib/own";
+import { News } from "@/lib/news";
 import { Known } from "@/lib/suggest";
 import {
   buildScript, ChartConfig, freeColor, hasChart, indicatorType, knownIndicators, newId, parseScript, scriptTimeframe, TIMEFRAMES, usesPortfolio, withTimeframe,
@@ -29,6 +30,8 @@ import LayoutMenu, { NamedLayout } from "./LayoutMenu";
 import Legend from "./Legend";
 import { Logos } from "./Logo";
 import Market from "./Market";
+import NewsDialog from "./NewsDialog";
+import { useDownloads, useNews } from "./useNews";
 import Mistake from "./Mistake";
 import BacktestResult from "./BacktestResult";
 import ResultsTable from "./ResultsTable";
@@ -91,7 +94,7 @@ const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
 ];
 
 type Popup =
-  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" }
+  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" }
   | { kind: "settings"; indicator: string } | { kind: "own"; indicator?: OwnIndicator; code?: string };
 
 /** Are all companies of a chart on the website? Not so when it was saved before SHOW_ONLY was set. */
@@ -227,10 +230,15 @@ export default function Terminal({ language: saved }: { language: Language }) {
     []
   );
 
+  const downloads = useRef<number | null>(null);
+  /** The page has asked for new prices once */
+  const [checked, setChecked] = useState(false);
   const updatePrices = useCallback(async (announce: boolean) => {
     setUpdating(true);
     try {
-      const { updated, failed } = await downloadNewPrices();
+      downloads.current = null;
+      const { updated, failed, downloaded } = await downloadNewPrices();
+      downloads.current = downloaded;
       if (updated > 0) {
         clearPriceCache();
         await reloadInstruments();
@@ -242,9 +250,18 @@ export default function Terminal({ language: saved }: { language: Language }) {
     } catch {
       if (announce) setNotice(t("Could not check for new prices. Is the backend running?"));
     } finally {
+      downloads.current ??= 0;
       setUpdating(false);
+      setChecked(true);
     }
   }, [reloadInstruments]);
+  // the backend also looks for prices by itself, every hour
+  const takeNewPrices = useCallback(async () => {
+    clearPriceCache();
+    await reloadInstruments();
+    setRefresh((n) => n + 1);
+  }, [reloadInstruments]);
+  useDownloads(downloads, takeNewPrices);
 
   useEffect(() => {
     (async () => {
@@ -276,6 +293,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         setFees((saved.fees as BrokerFees | undefined) ?? null);
         setOwnIndicators((saved.indicators as OwnIndicator[] | undefined) ?? []);
         setOwn(ownIndicators());
+        if (saved.news) loadNews.current(saved.news as News);
         setScripts((saved.scripts as OwnScript[] | undefined) ?? []);
         setLists((saved.watchlists as WatchlistData[] | undefined) ?? []);
         setLayouts((saved.layouts as Layout[] | undefined) ?? []);
@@ -391,6 +409,11 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const changeScripts = (next: OwnScript[]) => { setScripts(next); save("scripts", next); };
   const changeOwn = (next: OwnIndicator[]) => { setOwnIndicators(next); setOwn(next); save("indicators", next); };
   const changeLayouts = (next: Layout[]) => { setLayouts(next); save("layouts", next); };
+
+  // ---- news from the scripts that the user follows
+  const news = useNews({ ready: ready && checked, scripts, own, instruments, only, portfolio: owns, refresh,
+    onNew: (n) => setNotice(n === 1 ? t("There is news from one of your scripts") : t("News from your scripts: {n}", { n })) });
+  const loadNews = useRef(news.load);
 
   useEffect(() => {
     if (!notice) return;
@@ -655,9 +678,17 @@ export default function Terminal({ language: saved }: { language: Language }) {
         <IconButton icon="refresh" label={updating ? t("Downloading prices") : t("Check for new prices")} disabled={updating} onClick={() => updatePrices(true)} />
       </span>
   );
+  const newsButton = (
+    <Button title={t("News from your scripts")} className={isClassic && page === "charts" && news.unread > 0 ? "max-md:order-first" : ""} aria-label={news.unread > 0 ? t("News, {n} unread", { n: news.unread }) : t("News")} onClick={() => setPopup({ kind: "news" })}>
+      <span className="relative"><Icon name="bell" />
+        {news.unread > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[0.65rem] font-semibold leading-none text-page">{news.unread > 9 ? "9+" : news.unread}</span>}
+      </span>
+    </Button>
+  );
   const commonActions = (
     <>
       <Button className="max-md:hidden" title={t("Your portfolio")} onClick={showPortfolio}><Icon name="portfolio" /><span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>{t("Portfolio")}</span></Button>
+      {newsButton}
       {refreshButton}
       {settingsButton}
     </>
@@ -679,7 +710,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           key={language}
           data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} theme={theme}
           view={{ ...START_VIEW, ...panels.portfolio }} onView={(change) => setPanels((p) => ({ ...p, portfolio: { ...START_VIEW, ...p.portfolio, ...change } }))}
-          actions={<>{refreshButton}{settingsButton}</>}
+          actions={<>{newsButton}{refreshButton}{settingsButton}</>}
           entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onCharts={showCharts}
           onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
         />
@@ -881,6 +912,12 @@ export default function Terminal({ language: saved }: { language: Language }) {
       {popup?.kind === "settings" && config.indicators.some((i) => i.id === popup.indicator) && (
         <IndicatorSettings onEdit={(indicator) => setPopup({ kind: "own", indicator })} indicator={config.indicators.find((i) => i.id === popup.indicator)!} onClose={() => setPopup(null)}
           onSave={(next) => { setConfig({ indicators: config.indicators.map((i) => (i.id === next.id ? next : i)) }); setPopup(null); }} />
+      )}
+      {popup?.kind === "news" && (
+        <NewsDialog items={news.items} states={news.states} running={news.running} scripts={scripts} nameOf={nameOf} onScripts={changeScripts} onRead={news.markRead}
+          onPick={pickSymbol} onClose={() => setPopup(null)}
+          onRun={(code) => { setPopup(null); showCharts(); setEditor(code); runScript(code); }}
+          onEditor={() => { setPopup(null); showCharts(); showPanel("script"); }} />
       )}
       {popup?.kind === "own" && (
         <IndicatorEditor indicator={popup.indicator} code={popup.code} known={known} canAdd={!script} onClose={() => setPopup(null)}

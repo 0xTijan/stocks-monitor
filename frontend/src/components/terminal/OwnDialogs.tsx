@@ -4,8 +4,10 @@ import { useMemo, useRef, useState } from "react";
 import { complete, Definition } from "@/lib/evaluator";
 import { t } from "@/lib/language";
 import { bare, copyText, ownIn, ownIndicators, OwnIndicator, OwnScript } from "@/lib/own";
+import { canWatch } from "@/lib/news";
 import { newId } from "@/lib/script";
 import { Known } from "@/lib/suggest";
+import { FollowSelect } from "./NewsDialog";
 import CodeField, { useCheck } from "./CodeField";
 import { Button, Dialog, Icon, inputClass, PrimaryButton } from "./ui";
 
@@ -99,15 +101,17 @@ export function SaveScript({ code, script, last, all, onSave, onClose }: {
   const before = script ?? all.find((s) => s.name === last);
   const [name, setName] = useState(before?.name ?? "");
   const [about, setAbout] = useState(before?.about ?? "");
+  const [watch, setWatch] = useState(before?.watch);
   const same = all.find((s) => s.id !== script?.id && s.name.toLowerCase() === name.trim().toLowerCase());
   return (
     <Dialog title={script ? t("Edit the name") : t("Save the script")} onClose={onClose}>
       <form className="flex flex-col gap-3 p-4 text-sm" onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim() && !(script && same)) onSave({ id: script?.id ?? same?.id ?? newId(), name: name.trim(), about: about.trim(), code });
+        if (name.trim() && !(script && same)) onSave({ id: script?.id ?? same?.id ?? newId(), name: name.trim(), about: about.trim(), code, ...(watch && canWatch(code) && { watch }) });
       }}>
         <label className="flex flex-col gap-1">{t("Name")}<input className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
         <label className="flex flex-col gap-1">{t("What it is for (optional)")}<input className={inputClass} value={about} maxLength={300} onChange={(e) => setAbout(e.target.value)} /></label>
+        {canWatch(code) && <label className="flex flex-col gap-1">{t("News after every price update")}<FollowSelect value={watch} name={name} onChange={setWatch} /></label>}
         {same && <p role="status" className={script ? "text-down" : "text-muted"}>{script ? t("You already have a script with this name.") : t("You already have a script with this name. This one will replace it.")}</p>}
         <PrimaryButton type="submit" disabled={!name.trim() || (!!script && !!same)} className="self-end">{same && !script ? t("Replace") : t("Save")}</PrimaryButton>
       </form>

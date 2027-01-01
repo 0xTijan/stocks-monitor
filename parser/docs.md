@@ -51,7 +51,7 @@ The editor helps while you type:
 - **The line below the script** explains the word at the cursor.
 - **Mistakes are underlined** in red shortly after you stop typing, before you run anything. The line below says what is wrong.
 
-Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 60 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**.
+Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 60 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**. It can also [tell you when its list changes](../docs/guide.md#news-from-your-scripts).
 
 > [!TIP]
 > The chart writes scripts too. Choose a company, candles and indicators with the menus, then open **Script** to see the same chart as a script. Change it and run it, and the menus follow.

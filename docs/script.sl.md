@@ -51,7 +51,7 @@ Urejevalnik med pisanjem pomaga:
 - **Vrstica pod skripto** razloži besedo ob kazalcu.
 - **Napake so podčrtane** z rdečo kmalu po tem, ko nehate tipkati, še preden karkoli zaženete. Spodnja vrstica pove, kaj je narobe.
 
-Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 60, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**.
+Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 60, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**. Lahko vam tudi [sporoči, ko se njen seznam spremeni](guide.sl.md#novice-iz-vaših-skript).
 
 > [!TIP]
 > Tudi graf piše skripte. V menijih izberite podjetje, sveče in indikatorje, nato odprite **Skripta** in videli boste isti graf kot skripto. Spremenite jo in zaženite, meniji ji bodo sledili.

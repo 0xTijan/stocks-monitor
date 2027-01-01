@@ -21,6 +21,14 @@ const back = (date: string, move: (d: Date) => void) => {
     return day.toISOString().slice(0, 10);
 };
 
+/** The newest days with prices, the last one first. A day counts when a company was traded, because gold also has prices on holidays. */
+export const tradingDays = async (count: number): Promise<string[]> => {
+    const { rows } = await pool.query<{ date: string }>(
+        `SELECT DISTINCT p.date FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin
+         WHERE p.date > CURRENT_DATE - 60 AND s.mic <> 'METAL' AND ${VISIBLE} ORDER BY p.date DESC LIMIT $1`, [count]);
+    return rows.map(r => r.date);
+};
+
 /** Performance of every stock and index, measured from the same dates so that they can be ranked */
 export const marketOverview = async () => {
     const { rows } = await pool.query<Row>(

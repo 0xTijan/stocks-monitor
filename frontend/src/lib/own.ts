@@ -13,7 +13,14 @@ export interface OwnIndicator {
   drawable: boolean;
 }
 
-export interface OwnScript { id: string; name: string; about: string; code: string }
+export interface OwnScript {
+  id: string;
+  name: string;
+  about: string;
+  code: string;
+  /** Tell the user when a company starts to match, or also when it stops. See news.ts. */
+  watch?: "in" | "both";
+}
 
 let own: OwnIndicator[] = [];
 export const ownIndicators = () => own;

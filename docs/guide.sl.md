@@ -22,6 +22,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) ali pripravljena skripta iz **Knjižnice skript** |
 | vedeti, ali bi strategija delovala | [Preizkus strategije](script.sl.md#preizkus-strategije) |
 | vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
+| izvedeti, ko podjetje začne ustrezati mojim pravilom | [Novice iz vaših skript](#novice-iz-vaših-skript) |
 | spremljati nekaj podjetij | [Svoj seznam](#seznami-in-shranjeni-grafi) |
 | narediti svoj indikator | [Lastni indikatorji](script.sl.md#lastni-indikatorji) |
 | obdržati svojo skripto | **Shrani** nad skripto. Potem je v **Knjižnici skript** |
@@ -74,6 +75,23 @@ Ena sveča pokaže en dan ali daljši čas, če ga izberete. Barve so odvisne od
 - **Svoje sezname** ustvarite v meniju nad podjetji.
 - **Moje delnice** je seznam, ki ga aplikacija ureja sama po vašem portfelju.
 - **Postavitve** shranijo cel graf: simbol, sveče, indikatorje in prikazane datume.
+
+## Novice iz vaših skript
+
+Aplikacija lahko spremlja trg namesto vas. Po vsaki posodobitvi cen zažene vaše shranjene skripte in pove, kaj se je na njihovih seznamih spremenilo.
+
+1. Napišite skripto, ki išče podjetja, torej s `FILTER` ali `SORT`, ali odprite eno iz **Knjižnice skript**.
+2. Pritisnite **Shrani** in izberite, kaj želite izvedeti: samo kaj je novo na seznamu ali tudi, česa ni več na njem.
+3. **Zvonec** na vrhu kaže, koliko novic še niste prebrali.
+
+V oknu zvonca kliknite podjetje, da odprete njegov graf, ali **Ves seznam**, da zaženete skripto. Na dnu izberete, katere skripte spremljate.
+
+- **Vsak trgovalni dan se primerja s prejšnjim.** Prve novice zato pridejo takoj, o zadnjem trgovalnem dnevu.
+- **Aplikacija mora biti odprta.** Če je bila zaprta, ob naslednjem odprtju pregleda zamujene dni, največ deset trgovalnih dni.
+- **Dokler je borza odprta, dan še ni končan.** Podjetje lahko opoldne ustreza, zvečer pa ne več. Novice tega dne se takrat popravijo.
+- **Skripte s portfeljem,** na primer `gain < -10`, primerjajo samo zadnja dva zagona, ker aplikacija portfelja ne računa za prejšnje dni.
+- **Če skripto spremenite,** začne znova. Njene stare novice ostanejo.
+- Shranjenih je zadnjih 200 novic. Če skripto izbrišete ali izberete **Brez novic**, se izbrišejo tudi njene novice.
 
 ## Portfelj
 

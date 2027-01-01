@@ -25,6 +25,8 @@ export interface SyncResult {
     updated: number;
     upToDate: number;
     failed: string[];
+    /** See lastDownload */
+    downloaded: number;
 }
 
 const fetchExchange = async (item: Instrument, from: string, till: string) => {
@@ -151,11 +153,15 @@ const loadInstruments = async (): Promise<Instrument[]> => {
     return rows;
 };
 
+let downloaded = 0;
+/** When the last download ended that brought something, in unix ms. 0 since the start. The website sees from it that the backend has new prices. */
+export const lastDownload = () => downloaded;
+
 const runSync = async (): Promise<SyncResult> => {
     const all = await loadInstruments();
     const now = new Date();
     const queue = all.filter(i => !i.newest || needsCheck(i.checked_at ?? 0, now));
-    const result: SyncResult = { updated: 0, upToDate: all.length - queue.length, failed: [] };
+    const result: SyncResult = { updated: 0, upToDate: all.length - queue.length, failed: [], downloaded };
 
     if (queue.length === 0) {
         console.log('Prices are already up to date, nothing to download.');
@@ -176,6 +182,8 @@ const runSync = async (): Promise<SyncResult> => {
     };
     await Promise.all(Array.from({ length: PARALLEL }, worker));
 
+    if (result.updated > 0) downloaded = Date.now();
+    result.downloaded = downloaded;
     console.log(`Download finished: ${result.updated} checked, ${result.failed.length} failed.`);
     if (result.failed.length > 0) {
         console.log('Saved data still works; failed ones are retried within an hour or on the next start.');

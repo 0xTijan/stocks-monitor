@@ -76,7 +76,8 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `workspace` | The chart now: symbol, candles, indicators, script, range. With `SHOW_ONLY` it is `workspace:si` or `workspace:hr` |
 | `panels` | Page layout (`page`, and `phonePage` for screens under 768 pixels), sizes of the parts, chosen list and the order of the market line |
 | `indicators` | The user's own indicators: `name`, `code` in the script language, `params`, and `drawable` if the menu can show it |
-| `scripts` | The user's own scripts in the library: `name`, `about`, `code` |
+| `scripts` | The user's own scripts in the library: `name`, `about`, `code`, and `watch` (`in` or `both`) if the user wants news from it |
+| `news` | `items`: what changed in a script on a day. `scripts`: what each script found last |
 | `watchlists`, `layouts` | Lists and saved charts |
 | `drawings:KRKG` | Drawings of one symbol. Points are a date and a price, not pixels |
 | `metal-unit` | `oz` or `g` |
@@ -139,6 +140,7 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /stocks/prices`, `/indexes/prices` | Prices of all of them, by `isin` |
 | `GET /general/:symbol` | One item with its prices, also gold and silver |
 | `GET /market` | Changes over several periods, the high and a small line for every item |
+| `GET /market/days` | The last twelve trading days, and when the backend last downloaded prices |
 | `GET /metals`, `PUT /metals/unit` | Gold and silver, and their unit |
 | `GET /portfolios` | Portfolios, entries, and the prices needed to calculate them |
 | `POST`, `PUT`, `DELETE /portfolios…` | Changes portfolios and `/portfolios/entries` |
@@ -171,6 +173,15 @@ A mistake in a portfolio entry gives the status 400 with `{ "error": "…" }`. T
 Texts are English in the code, and `sl.ts` has the Slovenian ones. The type `Text` is made from its keys, so a missing translation is a TypeScript error.
 
 Themes are objects in `theme.ts`. The server writes them out as CSS variables, and a small script in `<head>` picks one before the first paint.
+
+### News from scripts
+`lib/news.ts` runs every followed script and compares its results, and `useNews.ts` decides when: after the page has asked for new prices, after every later download, and when a script changes. The page asks `/market/days` every five minutes, and when it becomes visible, whether the backend has downloaded something by itself.
+
+- **A day against the day before.** The engine takes a `today`, and then knows no later prices. So missed days can be made up, and running a day twice gives the same news.
+- **The last day runs again** every time, because it may not have been over. Its entry is replaced, and counts as unread only if it is different.
+- **A key** of the script, the definitions it uses, `SHOW_ONLY` and the unit of gold is saved with the results. If it changes, the script starts anew, or a changed rule would look like a change of the market.
+- **Scripts with the portfolio** are only compared with their last run on an earlier day.
+- **Trading days** are days on which a company has a price. Gold is also traded on holidays.
 
 ## Script engine
 

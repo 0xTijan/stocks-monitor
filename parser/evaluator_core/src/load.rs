@@ -2,7 +2,7 @@
 //! The addresses are relative: the website forwards /api/* to the backend (see next.config.ts).
 use crate::check::Plan;
 use crate::market::{Index, Info, Item, Market, Position, Row, Stock};
-use crate::timeframe::{Timeframe, date_of, parse_day};
+use crate::timeframe::{Day, Timeframe, date_of, parse_day};
 use gloo_net::http::Request;
 use parser_core::ast::{ScriptError, Span};
 use serde::Deserialize;
@@ -28,6 +28,9 @@ struct Prices<'a> {
 impl Market {
     /// A strategy test decides with candles, but trades on days
     pub fn add(&mut self, plan: &Plan, symbol: &str, info: Info, rows: &[Row]) {
+        // more may have been loaded than the script may know
+        let last = date_of(plan.to).to_string();
+        let rows = &rows[..rows.partition_point(|row| row.date.get(..10).unwrap_or(row.date) <= last.as_str())];
         let item = Rc::new(Item::new(symbol, info.clone(), rows, plan.timeframe));
         if plan.test.is_some() {
             let daily = if plan.timeframe == Timeframe::DAILY { item.clone() } else { Rc::new(Item::new(symbol, info, rows, Timeframe::DAILY)) };
@@ -54,7 +57,7 @@ async fn found(url: &str) -> Result<String, ScriptError> {
     }
 }
 
-pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>) -> Result<Market, ScriptError> {
+pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>, until: Day) -> Result<Market, ScriptError> {
     let mut market = Market { portfolio, ..Market::default() };
     let first = parse_day(FIRST_DAY).unwrap();
     let from = match plan.from.map(|day| plan.timeframe.start(day)) {
@@ -62,7 +65,7 @@ pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>) -
         Some(day) if !plan.history || day < first => day,
         _ => first,
     };
-    let period = format!("from={}&until={}", date_of(from), date_of(plan.to));
+    let period = format!("from={}&until={}", date_of(from), date_of(until));
 
     if plan.stocks {
         let stocks: Vec<Stock> = serde_json::from_str(&found("/api/stocks").await?).map_err(failed)?;
@@ -110,4 +113,21 @@ pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>) -
         market.add(plan, &symbol, info, &rows);
     }
     Ok(market)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_after_the_last_day() {
+        let text = r#"[{"date":"2025-01-02","open":"1","high":"1","low":"1","close":"1"},{"date":"2025-01-03","open":"2","high":"2","low":"2","close":"2"},{"date":"2025-01-06","open":"3","high":"3","low":"3","close":"3"}]"#;
+        let rows: Vec<Row> = serde_json::from_str(text).unwrap();
+        for (today, closes) in [("2025-01-01", vec![]), ("2025-01-04", vec![1.0, 2.0]), ("2025-01-06", vec![1.0, 2.0, 3.0])] {
+            let plan = crate::check::check(parser_core::parse_script("CHART(items=[UP])").unwrap(), parse_day(today).unwrap()).unwrap();
+            let mut market = Market::default();
+            market.add(&plan, "UP", Info::Stock(Stock::default()), &rows);
+            assert_eq!(market.items["UP"].close, closes);
+        }
+    }
 }

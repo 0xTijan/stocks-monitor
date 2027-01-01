@@ -18,7 +18,7 @@ export class ScriptMistake extends Error {
 }
 
 interface Job {
-  request: { script: string; context?: { portfolio?: Position[]; fees?: BrokerFees; saved: string[] } } | { upgrade: string[] }
+  request: { script: string; context?: { portfolio?: Position[]; fees?: BrokerFees; today?: string; saved: string[] } } | { upgrade: string[] }
     | { check: string; saved: string[]; symbols: string[] } | { complete: string; saved: string[] };
   resolve: (result: never) => void;
   reject: (e: Error) => void;
@@ -65,8 +65,8 @@ function send<T>(request: Job["request"]): Promise<T> {
   });
 }
 
-/** Runs a script and returns its charts and matching items. `portfolio` is what the user owns, and `fees` are for strategy tests. */
-export const evaluate = (script: string, portfolio?: Position[], fees?: BrokerFees) => send<Response>({ script, context: { ...(portfolio && { portfolio }), ...(fees && { fees }), saved: ownIn(script).map((x) => x.code) } });
+/** Runs a script and returns its charts and matching items. `portfolio` is what the user owns, `fees` are for strategy tests, and `today` is the day to pretend it is. */
+export const evaluate = (script: string, portfolio?: Position[], fees?: BrokerFees, today?: string) => send<Response>({ script, context: { ...(portfolio && { portfolio }), ...(fees && { fees }), ...(today && { today }), saved: ownIn(script).map((x) => x.code) } });
 
 /** A name with its meaning, as it stands in a script */
 export interface Definition { name: string; code: string; params: { name: string; value?: number }[]; drawable: boolean }

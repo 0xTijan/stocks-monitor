@@ -102,7 +102,10 @@ export async function saveMetalUnit(unit: MetalUnit) {
 export const loadMarket = () => getJson<Stat[]>("/api/market");
 
 export const downloadNewPrices = () =>
-  getJson<{ updated: number; upToDate: number; failed: string[] }>("/daily-update");
+  getJson<{ updated: number; upToDate: number; failed: string[]; downloaded: number }>("/daily-update");
+
+/** The newest days with prices, the last one first, and when the backend last downloaded something (unix ms) */
+export const loadTradingDays = () => getJson<{ days: string[]; downloaded: number }>("/api/market/days");
 
 /** ISINs that have a logo; `loading` while the backend is still downloading some */
 export const loadLogos = () => getJson<{ isins: string[]; loading: boolean }>("/api/logos");

@@ -76,7 +76,8 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `workspace` | Trenutni graf: simbol, sveče, indikatorji, skripta, obdobje. Pri `SHOW_ONLY` je to `workspace:si` ali `workspace:hr` |
 | `panels` | Postavitev strani (`page`, za zaslone pod 768 pikslov pa `phonePage`), velikosti delov, izbrani seznam in vrstni red na črti trga |
 | `indicators` | Lastni indikatorji: `name`, `code` v jeziku za skripte, `params` in `drawable`, če jih lahko pokaže meni |
-| `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` |
+| `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` in `watch` (`in` ali `both`), če uporabnik želi novice iz nje |
+| `news` | `items`: kaj se je v skripti spremenilo na neki dan. `scripts`: kaj je vsaka skripta nazadnje našla |
 | `watchlists`, `layouts` | Seznami in shranjeni grafi |
 | `drawings:KRKG` | Risbe enega simbola. Točke so datum in cena, ne piksli |
 | `metal-unit` | `oz` ali `g` |
@@ -139,6 +140,7 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /stocks/prices`, `/indexes/prices` | Cene vseh, po `isin` |
 | `GET /general/:symbol` | En simbol s cenami, tudi zlato in srebro |
 | `GET /market` | Spremembe v več obdobjih, vrh in majhno črto za vsak simbol |
+| `GET /market/days` | Zadnjih dvanajst trgovalnih dni in čas, ko je zaledje nazadnje preneslo cene |
 | `GET /metals`, `PUT /metals/unit` | Zlato in srebro ter njuno enoto |
 | `GET /portfolios` | Portfelje, vnose in cene, potrebne za izračun |
 | `POST`, `PUT`, `DELETE /portfolios…` | Spremeni portfelje in `/portfolios/entries` |
@@ -171,6 +173,15 @@ Napaka v vnosu portfelja da status 400 z `{ "error": "…" }`. Sporočila so v a
 Besedila so v kodi angleška, slovenska so v `sl.ts`. Tip `Text` nastane iz njegovih ključev, zato je manjkajoči prevod napaka v TypeScriptu.
 
 Teme so objekti v `theme.ts`. Strežnik jih zapiše kot spremenljivke CSS, majhna skripta v `<head>` pa eno izbere še pred prvim izrisom.
+
+### Novice iz skript
+`lib/news.ts` zažene vsako spremljano skripto in primerja rezultate, `useNews.ts` pa odloča, kdaj: ko stran preveri nove cene, po vsakem poznejšem prenosu in ob spremembi skripte. Stran vsakih pet minut in vsakič, ko postane vidna, na `/market/days` preveri, ali je zaledje samo kaj preneslo.
+
+- **Dan proti prejšnjemu dnevu.** Pogon sprejme `today` in potem ne pozna poznejših cen. Zato se zamujeni dnevi lahko nadoknadijo, ponovni zagon istega dne pa da iste novice.
+- **Zadnji dan se vedno zažene znova,** ker morda še ni bil končan. Njegov vnos se zamenja in je neprebran samo, če je drugačen.
+- **Ključ** iz skripte, definicij v njej, `SHOW_ONLY` in enote za zlato se shrani z rezultati. Če se spremeni, skripta začne znova, sicer bi bilo spremenjeno pravilo videti kot sprememba trga.
+- **Skripte s portfeljem** se primerjajo samo z zadnjim zagonom na prejšnji dan.
+- **Trgovalni dnevi** so dnevi, ko ima neko podjetje ceno. Z zlatom se trguje tudi ob praznikih.
 
 ## Pogon za skripte
 
