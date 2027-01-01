@@ -233,65 +233,7 @@ export function parseScript(script: string, paletteSize: number): ChartConfig | 
   return { symbol, timeframe, indicators, compare };
 }
 
-const yearStart = () => `${new Date().getFullYear()}-01-01`;
 export type Country = "si" | "hr";
-
-const yearsAgo = (n: number) => {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - n);
-  return d.toISOString().slice(0, 10);
-};
-
-const mainIndex = (only: Country | null) => (only === "hr" ? "CBX" : "SBITOP");
-
-export interface Preset { title: Text; about: Text; code: (only: Country | null) => string; countries?: Country[] }
-
-export const PRESETS: { group: Text; items: Preset[] }[] = [
-  {
-    group: "Screens",
-    items: [
-      { title: "All stocks", about: "Sorted by market cap", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & SORT(property=market_cap, dir=desc)" },
-      { title: "Uptrend", about: "MA 36 above MA 58, lowest RSI first", code: () => "FILTER(items=[stocks], conditions=[MA(36) > MA(58)])\n  & SORT(property=RSI(14), dir=asc)" },
-      { title: "Oversold", about: "RSI below 30", code: () => "FILTER(items=[stocks], conditions=[RSI(14) < 30])\n  & SORT(property=RSI(14), dir=asc)" },
-      { title: "Quiet Slovenian stocks", about: "Lowest volatility first, often before a move", code: () => "FILTER(items=[stocks], conditions=[country = si])\n  & SORT(property=BBWP(13, 252), dir=asc)", countries: ["si"] },
-      { title: "Quiet stocks", about: "Lowest volatility first, often before a move", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & SORT(property=BBWP(13, 252), dir=asc)", countries: ["hr"] },
-      { title: "Bull and bear", about: "Two groups by trend", code: () => "FILTER(items=[stocks], conditions=[price > 0])\n  & GROUP(conditions=[MA(36) > MA(58)], name=\"Bull trend\")\n  & GROUP(conditions=[MA(36) <= MA(58)], name=\"Bear trend\")" },
-    ],
-  },
-  {
-    group: "Portfolio",
-    items: [
-      { title: "My companies", about: "Lowest RSI first", code: () => "FILTER(items=[portfolio], conditions=[price > 0])\n  & SORT(property=RSI(14), dir=asc)" },
-      { title: "Falling trend", about: "What you own with MA 36 below MA 58", code: () => "FILTER(items=[portfolio], conditions=[MA(36) < MA(58)])\n  & SORT(property=change, dir=asc)" },
-      { title: "My companies this year", about: "All on one chart, start = 100", code: () => `FILTER(items=[portfolio], conditions=[price > 0])\n  & CHART(from=${yearStart()}, rebase=100)` },
-    ],
-  },
-  {
-    group: "Strategy tests",
-    items: [
-      { title: "The strongest five", about: "Chosen again every month, by distance from MA 200", code: (only) => `BACKTEST(items=[stocks], rank=close / MA(200), hold=5, every=1m,\n  from=${yearsAgo(8)}, against=${mainIndex(only)})` },
-      { title: "Trend with a safety net", about: "Buys a rising trend, sells when it ends or after a loss of 15%", code: (only) => `BACKTEST(items=[stocks],\n  buy=[CROSSES_ABOVE(MA(50), MA(200))],\n  sell=[CROSSES_BELOW(MA(50), MA(200)) OR gain < -15],\n  hold=5, from=${yearsAgo(8)}, against=${mainIndex(only)})` },
-      { title: "300 € every month", about: "Into the company with the lowest RSI, without selling", code: (only) => `BACKTEST(items=[stocks], rank=RSI(14), dir=asc,\n  add=300, every=1m, from=${yearsAgo(5)}, against=${mainIndex(only)})` },
-      { title: "Gold or silver", about: "The stronger of the two, every quarter", code: () => `BACKTEST(items=[GOLD, SILVER], rank=CHANGE(close, 120), hold=1, every=3m, from=${yearsAgo(8)})` },
-    ],
-  },
-  {
-    group: "Charts",
-    items: [
-      { title: "Slovenia this year", about: "Largest stocks and SBITOP, start = 100", code: () => `FILTER(items=[stocks, SBITOP], conditions=[country = si])\n  & SORT(property=market_cap, dir=desc, limit=8)\n  & CHART(from=${yearStart()}, rebase=100)`, countries: ["si"] },
-      { title: "Croatia this year", about: "Largest stocks, start = 100", code: () => `FILTER(items=[stocks], conditions=[country = hr])\n  & SORT(property=market_cap, dir=desc, limit=8)\n  & CHART(from=${yearStart()}, rebase=100)`, countries: ["hr"] },
-      { title: "Indexes, 3 years", about: "All indexes, start = 100", code: () => `CHART(items=[indexes], from=${yearsAgo(3)}, rebase=100)` },
-      { title: "Slovenia / Croatia", about: "Ratio of the main indexes", code: () => "CHART(items=[SBITOP / CBX], timeframe=1w)", countries: ["si", "hr"] },
-      { title: "Gold, silver and stocks", about: "With the Slovenian index, start = 100", code: () => `CHART(items=[GOLD, SILVER, SBITOP], from=${yearsAgo(3)}, rebase=100)`, countries: ["si"] },
-      { title: "Gold and silver", about: "Three years, start = 100", code: () => `CHART(items=[GOLD, SILVER], from=${yearsAgo(3)}, rebase=100)` },
-      { title: "Gold / Silver", about: "How much silver one weight of gold buys", code: () => "CHART(items=[GOLD / SILVER], timeframe=1w)" },
-    ],
-  },
-];
-
-/** Presets that make sense with the countries on the website */
-export const presetsFor = (only: Country | null) =>
-  PRESETS.map((g) => ({ ...g, items: g.items.filter((p) => (only ? !p.countries || p.countries.join() === only : p.title !== "Quiet stocks")) }));
 
 /** Changes the candle length of a script's chart */
 export function withTimeframe(script: string, timeframe: string): string {

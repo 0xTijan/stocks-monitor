@@ -95,7 +95,7 @@ export function PrimaryButton({ className = "", ...rest }: ButtonHTMLAttributes<
 export const inputClass =
   "h-9 w-full rounded-lg border border-line bg-panel px-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none";
 
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, size = "max-w-md" }: { title: string; onClose: () => void; children: ReactNode; size?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
@@ -110,7 +110,7 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
       aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onMouseDown={(e) => e.target === ref.current && onClose()}
-      className={`m-auto mt-[8dvh] w-[calc(100%-1.5rem)] rounded-2xl border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-page/75 ${wide ? "max-w-2xl" : "max-w-md"}`}
+      className={`m-auto mt-[8dvh] w-[calc(100%-1.5rem)] rounded-2xl border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-page/75 ${size}`}
     >
       {/* relative: hidden radio buttons scroll with their part, instead of giving the whole window a second scrollbar */}
       <div className="flex max-h-[80dvh] flex-col *:relative">

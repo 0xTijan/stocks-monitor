@@ -10,7 +10,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 2. **Spremenite graf.** S tipkami od `1` do `5` izberete dnevne do letne sveče, nato dodajte še indikator.
 3. **Uredite po svoje.** V **Nastavitvah** (zobnik) izberete postavitev, barve in jezik.
 4. **Vpišite, kaj imate.** Odprite **Portfelj** in dodajte prvi nakup.
-5. **Vprašajte ves trg.** Pod grafom odprite **Skripta** in izberite enega od **Primerov**.
+5. **Vprašajte ves trg.** Pod grafom odprite **Skripta** in izberite kaj iz **Knjižnice skript**.
 
 ## Kaj želite narediti?
 
@@ -19,7 +19,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | videti, kdo se je danes premaknil | [Črta trga](#črta-trga) po dnevni spremembi |
 | vedeti, ali podjetje prehiteva trg | Poiščite `KRKG / SBITOP`. Črta raste, ko gre Krki bolje |
 | primerjati več podjetij | **Primerjaj** na grafu, glejte [Primerjave](#primerjave-in-razmerja) |
-| najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) s pripravljenimi recepti |
+| najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) ali pripravljena skripta iz **Knjižnice skript** |
 | vedeti, ali bi strategija delovala | [Preizkus strategije](script.sl.md#preizkus-strategije) |
 | vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
 | spremljati nekaj podjetij | [Svoj seznam](#seznami-in-shranjeni-grafi) |

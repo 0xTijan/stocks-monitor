@@ -45,7 +45,7 @@ UKAZ(ime=vrednost, ime=vrednost) & UKAZ(ime=vrednost)
 - **Števila** imajo decimalno piko in nobenih ločil tisočic: `0.5`, `1000000000`.
 - **Presledki in nove vrstice** ne pomenijo nič. Uporabite jih za preglednost.
 
-Skripto zaženete s `Shift` + `Enter`. Še več za začetek je v meniju **Primeri** ob skripti.
+Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 60, z iskanjem in razlago.
 
 > [!TIP]
 > Tudi graf piše skripte. V menijih izberite podjetje, sveče in indikatorje, nato odprite **Skripta** in videli boste isti graf kot skripto. Spremenite jo in zaženite, meniji ji bodo sledili.

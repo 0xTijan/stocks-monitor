@@ -45,7 +45,7 @@ COMMAND(name=value, name=value) & COMMAND(name=value)
 - **Numbers** have a decimal point and no separators: `0.5`, `1000000000`.
 - **Spaces and new lines** mean nothing. Use them to keep a script readable.
 
-Press `Shift` + `Enter` to run a script. **Examples** in the script panel has more to start from.
+Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 60 ready ones, with search and an explanation of each.
 
 > [!TIP]
 > The chart writes scripts too. Choose a company, candles and indicators with the menus, then open **Script** to see the same chart as a script. Change it and run it, and the menus follow.

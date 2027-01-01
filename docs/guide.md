@@ -10,7 +10,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 2. **Change the chart.** Press `1` to `5` for daily to yearly candles, and add an indicator.
 3. **Make it yours.** Open **Settings** (the gear) for the layout, the colors and the language.
 4. **Record what you own.** Open **Portfolio** and add your first purchase.
-5. **Ask the whole market a question.** Open **Script** below the chart and pick one of the **Examples**.
+5. **Ask the whole market a question.** Open **Script** below the chart and pick something from the **Script library**.
 
 ## What do you want to do?
 
@@ -19,7 +19,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | see who moved today | [Market line](#the-market-line), by the day's change |
 | know if a company beats the market | Search for `KRKG / SBITOP`. The line rises when Krka does better |
 | compare several companies | **Compare** on the chart, see [Comparing](#comparing-and-ratios) |
-| find companies by my own rules | [Script language](../parser/docs.md), with ready recipes |
+| find companies by my own rules | [Script language](../parser/docs.md), or a ready one from the **Script library** |
 | know if a strategy would have worked | [Strategy test](../parser/docs.md#testing-a-strategy) |
 | know how my investments are doing | [Portfolio](#portfolio) |
 | keep an eye on a few companies | [Your own list](#lists-and-saved-charts) |

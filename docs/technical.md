@@ -369,6 +369,7 @@ git checkout ../../frontend/public/wasm/package.json
 | A text on the page | `sl.ts`, English and Slovenian |
 | A theme | `THEMES` in `theme.ts` |
 | A table or column | `sql/schema.sql`, with `IF NOT EXISTS` |
+| A script in the library | `library.ts`, and its Slovenian texts in `sl.ts` |
 | These pages | `docs` and `parser/docs.md`. The headings become the menu |
 
 ## Known limits

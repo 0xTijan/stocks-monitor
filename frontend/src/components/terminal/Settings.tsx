@@ -119,7 +119,7 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
   const [phone, setPhone] = useState(false);
   return (
     <>
-    <Dialog title={t("Settings")} onClose={onClose} wide>
+    <Dialog title={t("Settings")} onClose={onClose} size="max-w-2xl">
       <div className="flex flex-col gap-6 overflow-y-auto p-4 text-sm">
         <fieldset>
           <legend className="mb-2 font-semibold">{t("Language")}</legend>

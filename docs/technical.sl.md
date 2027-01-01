@@ -369,6 +369,7 @@ git checkout ../../frontend/public/wasm/package.json
 | Besedilo na strani | `sl.ts`, angleško in slovensko |
 | Tema | `THEMES` v `theme.ts` |
 | Tabela ali stolpec | `sql/schema.sql`, z `IF NOT EXISTS` |
+| Skripta v knjižnici | `library.ts`, slovenska besedila v `sl.ts` |
 | Te strani | `docs` in `parser/docs.md`. Iz naslovov nastane meni |
 
 ## Znane omejitve

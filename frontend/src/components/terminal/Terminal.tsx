@@ -820,7 +820,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
             </div>
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
               {bottomTab === "script"
-                ? <ScriptEditor value={editor} only={only} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
+                ? <ScriptEditor value={editor} only={only} symbol={current} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
                 : test ? <BacktestResult key={language} test={test.result} nameOf={nameOf} feesSet={fees !== null} onFees={() => setPopup({ kind: "preferences" })} onPick={pickSymbol} />
                 : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
             </div>

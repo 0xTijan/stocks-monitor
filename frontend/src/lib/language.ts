@@ -45,3 +45,6 @@ export function shareWord(n: number, of = false): string {
 }
 
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** For searching: "č" is found with "c" too */
+export const simple = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");

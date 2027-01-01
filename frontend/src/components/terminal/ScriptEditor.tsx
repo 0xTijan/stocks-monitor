@@ -3,12 +3,13 @@
 import { t } from "@/lib/language";
 import { CSSProperties, useRef, useState } from "react";
 import { ScriptMistake } from "@/lib/evaluator";
-import { Country, INDICATORS, presetsFor } from "@/lib/script";
+import { Country, INDICATORS } from "@/lib/script";
 import { highlight } from "./highlight";
 import Credit from "./Credit";
 import Mistake from "./Mistake";
+import ScriptLibrary from "./ScriptLibrary";
 import Splitter from "./Splitter";
-import { Icon, Menu, MenuItem, PrimaryButton } from "./ui";
+import { Button, Icon, PrimaryButton } from "./ui";
 
 const help = (only: Country | null): [string, string][] => [
   [`FILTER(items=[stocks], conditions=[RSI(14) < 30 AND ${only ? "price > 10" : "country = si"}])`, t("Find items. Use stocks, indexes, all, portfolio (what you own), or symbols. Conditions can use any indicator and {fields}.", { fields: `open, high, low, close, volume, change, market_cap${only ? "" : ", country (si, hr)"}` })],
@@ -26,10 +27,11 @@ const help = (only: Country | null): [string, string][] => [
 /** The text field and the colors under it need exactly the same letters */
 const TEXT = "col-start-1 row-start-1 m-0 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] p-3 font-mono text-base leading-relaxed md:text-sm";
 
-export default function ScriptEditor({ value, only, running, error, notes, helpWidth, onHelpWidth, onChange, onRun }: {
-  value: string; only: Country | null; running: boolean; error: Error | null; notes: ScriptMistake[]; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
+export default function ScriptEditor({ value, only, symbol, running, error, notes, helpWidth, onHelpWidth, onChange, onRun }: {
+  value: string; only: Country | null; /** On the chart, for the scripts of the library */ symbol: string; running: boolean; error: Error | null; notes: ScriptMistake[]; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
 }) {
   const [showHelp, setHelp] = useState(false);
+  const [showLibrary, setLibrary] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   // selects the part that a message is about, unless the script has changed since
   const show = (e: Error) => e instanceof ScriptMistake && e.parts && e.script === value
@@ -37,22 +39,13 @@ export default function ScriptEditor({ value, only, running, error, notes, helpW
   const [helpHeight, setHelpHeight] = useState<number>(); // on a phone it is below the script
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {showLibrary && <ScriptLibrary only={only} symbol={symbol} hasScript={value.trim() !== ""} onClose={() => setLibrary(false)}
+        onPick={(code, run) => { setLibrary(false); onChange(code); if (run) onRun(code); else area.current?.focus(); }} />}
       <div className="flex shrink-0 items-center gap-1 px-2 py-1.5">
         <PrimaryButton onClick={() => onRun(value)} disabled={!value.trim() || running}>
           <Icon name="play" size={14} filled />{running ? t("Running…") : t("Run")}
         </PrimaryButton>
-        <Menu label={t("Examples")} button={<>{t("Examples")}<Icon name="down" size={16} /></>}>
-          {(close) => presetsFor(only).map(({ group, items }) => (
-            <div key={group}>
-              <p className="px-3 pb-1 pt-2 text-xs text-muted">{t(group)}</p>
-              {items.map((p) => (
-                <MenuItem key={p.title} onClick={() => { const code = p.code(only); onChange(code); onRun(code); close(); }}>
-                  <span className="py-1.5"><span className="block">{t(p.title)}</span><span className="block text-xs text-muted">{t(p.about)}</span></span>
-                </MenuItem>
-              ))}
-            </div>
-          ))}
-        </Menu>
+        <Button onClick={() => setLibrary(true)}><Icon name="book" size={16} />{t("Script library")}</Button>
         <button type="button" onClick={() => setHelp(!showHelp)} aria-expanded={showHelp} className={`h-9 rounded-full px-2.5 text-sm hover:bg-ink/8 ${showHelp ? "text-accent" : ""}`}>{t("Help")}</button>
         <span className="ml-auto hidden text-xs text-muted sm:block">{t("Shift + Enter to run")}</span>
       </div>
@@ -73,7 +66,7 @@ export default function ScriptEditor({ value, only, running, error, notes, helpW
           autoCapitalize="off"
           autoCorrect="off"
           aria-label={t("Script")}
-          placeholder={t("Write a script, or pick one from Examples")}
+          placeholder={t("Write a script, or pick one from the library")}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) {

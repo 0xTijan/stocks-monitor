@@ -2,14 +2,11 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Language, t } from "@/lib/language";
+import { Language, simple, t } from "@/lib/language";
 import type { Look } from "@/lib/look";
 import { Icon, inputClass } from "@/components/terminal/ui";
 import type { Heading, Passage } from "./load";
 import { PAGE_IDS, PageId, PAGES } from "./pages";
-
-// "č" is found with "c" too
-const simple = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 function search(passages: Passage[], query: string) {
   const words = simple(query).split(/\s+/).filter(Boolean);
