@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Language, t, Text } from "@/lib/language";
+import { Language, t } from "@/lib/language";
 import type { Look } from "@/lib/look";
 import { Icon, inputClass } from "@/components/terminal/ui";
-import type { Heading, PageId, Passage } from "./load";
+import type { Heading, Passage } from "./load";
+import { PAGE_IDS, PageId, PAGES } from "./pages";
 
-const PATHS: Record<PageId, string> = { guide: "/docs", script: "/docs/script" };
-const NAMES: Record<PageId, Text> = { guide: "Guide", script: "Script language" };
 // "č" is found with "c" too
 const simple = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
@@ -24,19 +23,19 @@ function search(passages: Passage[], query: string) {
   }).sort((a, b) => b.score - a.score).slice(0, 12);
 }
 
-/** The two pages. Flat ones suit the header of the Classic layout. */
+/** The pages. Flat ones suit the header of the Classic layout. */
 export function Tabs({ page, language, flat, className = "" }: { page: PageId; language: Language; flat?: boolean; className?: string }) {
   return (
-    <div className={`flex gap-1 text-sm ${flat ? "" : "tabs rounded-full bg-panel p-1"} ${className}`}>
-      {(["guide", "script"] as const).map((p) => (
-        <Link key={p} href={PATHS[p]} aria-current={p === page ? "page" : undefined}
-          className={`flex-auto whitespace-nowrap px-2 py-1.5 text-center font-medium ${flat ? `rounded px-3 ${p === page ? "bg-selected font-semibold" : "hover:bg-ink/8"}` : `rounded-full ${p === page ? "bg-accent text-[var(--solid-panel)]" : "hover:bg-raised"}`}`}>{t(NAMES[p], undefined, language)}</Link>
+    <div className={`flex gap-0.5 text-sm ${flat ? "" : "tabs rounded-full bg-panel p-1"} ${className}`}>
+      {PAGE_IDS.map((p) => (
+        <Link key={p} href={PAGES[p].path} aria-current={p === page ? "page" : undefined}
+          className={`flex-auto whitespace-nowrap py-1.5 text-center font-medium ${flat ? `rounded px-3 ${p === page ? "bg-selected font-semibold" : "hover:bg-ink/8"}` : `rounded-full px-1.5 ${p === page ? "bg-accent text-[var(--solid-panel)]" : "hover:bg-raised"}`}`}>{t(PAGES[p].name, undefined, language)}</Link>
       ))}
     </div>
   );
 }
 
-/** The menu of the documentation, with a search through both pages */
+/** The menu of the documentation, with a search through all pages */
 export default function Contents({ language, page, headings, passages, look, children }: {
   look: Look; language: Language; page: PageId; headings: Heading[]; passages: Passage[]; children: ReactNode;
 }) {
@@ -92,8 +91,8 @@ export default function Contents({ language, page, headings, passages, look, chi
           <ul aria-label={t("Found", undefined, language)}>
             {found.map((f) => (
               <li key={`${f.page} ${f.id}`}>
-                <a href={`${f.page === page ? "" : PATHS[f.page]}#${f.id}`} className="block rounded-lg px-2 py-2 hover:bg-panel">
-                  <span className="block font-medium">{f.title}{f.page !== page && <span className="font-normal text-muted"> · {t(NAMES[f.page], undefined, language)}</span>}</span>
+                <a href={`${f.page === page ? "" : PAGES[f.page].path}#${f.id}`} className="block rounded-lg px-2 py-2 hover:bg-panel">
+                  <span className="block font-medium">{f.title}{f.page !== page && <span className="font-normal text-muted"> · {t(PAGES[f.page].name, undefined, language)}</span>}</span>
                   <span className="block break-words text-xs text-muted">{f.excerpt}</span>
                 </a>
               </li>

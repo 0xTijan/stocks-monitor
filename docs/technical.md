@@ -1,0 +1,364 @@
+# How the app works
+
+For engineers, and for anyone who wants to change the app: its parts, where the data comes from, and how every number is calculated.
+
+<!-- figure: architecture -->
+
+## Overview
+
+Three programs run on one computer. Nothing is in the cloud.
+
+| Part | What it is | Address |
+| --- | --- | --- |
+| Database | PostgreSQL, started outside the app | `localhost:5432` |
+| Backend | Node.js with Express 5, TypeScript run by `ts-node` | `127.0.0.1:3001`, only for this computer |
+| Website | Next.js 15 with React 19 and Tailwind 4 | port `3000`, also for the home network |
+
+Four decisions explain most of the code:
+
+- **The browser calculates, the backend stores.** The backend downloads, cleans and serves. Indicators, screens and the portfolio are calculated in the browser.
+- **Only inputs are saved.** Prices and typed-in entries are in the database, results are not. A fixed calculation therefore corrects the past as well.
+- **One language for everything that is calculated.** The menus of the chart write a script, and the engine runs it. There is no second way to get an indicator.
+- **The browser knows only one address.** `next.config.ts` forwards `/api/*` and `/daily-update` from port 3000 to the backend.
+
+## Where things are
+
+| Folder | What is in it |
+| --- | --- |
+| `backend/src/services` | The work: database setup, downloads, metals, portfolio, logos |
+| `backend/src/routes` | Addresses of the API |
+| `frontend/src/lib` | Calculations and data, mostly without React |
+| `frontend/src/components` | `terminal` is the page, `chart` the chart, `portfolio` and `docs` the rest |
+| `frontend/public/wasm` | The built script engine. It is in git, so Rust isn't needed to run the app |
+| `parser/parser_core` | Reads scripts |
+| `parser/evaluator_core` | Checks and calculates them |
+| `scripts` | Price history for the first start, as JSON, and the tools that made it |
+| `sql/schema.sql` | All tables |
+| `docs`, `parser/docs.md` | This documentation |
+
+The folders `analysis`, `cli` and `test` are older experiments, which the app doesn't use.
+
+## From start to chart
+
+1. `start.sh` gets the newest version with `git pull --ff-only`. If that changed something, it starts itself again.
+2. `npm start` first runs `scripts/install_packages.js`. It compares a SHA-256 of the package files with the last one, and runs `npm install` only after a change.
+3. `concurrently` starts the backend and the website. When one stops, so does the other.
+4. The backend creates the database and the tables if they are missing, and imports every company from `scripts/data_stocks` that isn't saved yet. Each one is imported in a transaction of its own, so an interrupted import just continues the next time.
+5. Only now does it accept requests. Downloading prices and logos goes on in the background.
+6. The page loads the saved settings and the list of companies, turns the chart settings into a script, and runs it.
+
+## Database
+
+`sql/schema.sql` runs at every start. Each statement has `IF NOT EXISTS`, so it is also the place for changes to the tables.
+
+| Table | One row is | Key |
+| --- | --- | --- |
+| `stocks` | A company, or gold or silver (`mic = 'METAL'`) | `isin` |
+| `indexes` | An index | `isin` |
+| `index_members` | A company in an index, with its weight. Imported, but not used yet | both `isin` |
+| `daily_prices` | One day of a company | `stock_isin`, `date` |
+| `index_values` | One day of an index | `index_isin`, `date` |
+| `sync_state` | How far the prices of an item are downloaded | `isin` |
+| `portfolios` | A portfolio | `id` |
+| `portfolio_entries` | A purchase, sale, dividend, split, deposit, withdrawal, interest or fee | `id` |
+| `user_data` | One setting of the website, as JSON | `key` |
+| `logos` | A logo, as bytes | `isin` |
+
+- `DATE` is read as the text `YYYY-MM-DD`. As a JavaScript `Date`, it would move by a day because of the time zone.
+- `NUMERIC` comes as text, and the website or the engine turns it into a number.
+- Prices are saved with two decimals.
+- `stocks.last_price` is a copy of the newest row in `daily_prices`, renewed with every save.
+
+### What `user_data` holds
+
+| Key | Value |
+| --- | --- |
+| `workspace` | The chart now: symbol, candles, indicators, script, range. With `SHOW_ONLY` it is `workspace:si` or `workspace:hr` |
+| `panels` | Page layout, sizes of the parts, chosen list and the order of the market line |
+| `watchlists`, `layouts` | Lists and saved charts |
+| `drawings:KRKG` | Drawings of one symbol. Points are a date and a price, not pixels |
+| `metal-unit` | `oz` or `g` |
+| `script_version` | Version of the script language in which everything is saved |
+
+The color theme is in `localStorage`. The language and the layout are in cookies, because the server needs them to draw the documentation. So each device has its own.
+
+## Prices
+
+### Where they come from
+
+| What | Source |
+| --- | --- |
+| Companies and indexes | The history service of the Ljubljana and Zagreb exchanges, as JSON |
+| Gold and silver | Yahoo Finance: futures `GC=F` and `SI=F`, and the rate `EURUSD=X` |
+| Logos | The website of the company, otherwise the exchange |
+
+There is also code for Vienna, but no Austrian company is saved.
+
+### When they are downloaded
+`syncPrices` runs when the backend starts, every hour, when the page opens, and with the refresh button. Calls at the same time share one run. An item is checked when one of these is true:
+
+- it has no prices yet,
+- it was last checked before the last close, which is 18:00 on a weekday,
+- it is a weekday between 9:00 and 18:00, and the last check was at least an hour ago.
+
+The times are those of the computer. Holidays are not known, so on a holiday the app asks and gets nothing new.
+
+### What is downloaded
+Four items at a time. Each starts at `synced_through`, **including that day**, because it may have been saved before the market closed. Rows are saved with `INSERT … ON CONFLICT DO UPDATE`, so downloading twice changes nothing.
+
+An item without any prices is downloaded year by year from 2015, because the exchanges refuse long ranges. The status 400 means "nothing for these days", not an error. If a download fails, `sync_state` stays as it was, and the next run asks for the same days again.
+
+### How they are cleaned
+All of this is in `priceStore.ts`, before saving:
+
+- **Several rows in a day:** trades outside the order book (`BLOCK`, `OTC`) are dropped when there is a regular row.
+- **Kuna:** prices before 2023 are divided by 7.5. This is not the official 7.5345, so the portfolio corrects it when it needs the price that was really paid.
+- **Splits:** the list `SPLITS` has a date and a factor. Older prices are divided by it.
+
+Splits that are not in the list are found later, in two places: for the all-time high, and in the portfolio. A fall in one day to a third or less counts as a split if the ratio is within 3% of a whole number. A split 1:2 is not found, because a real fall can look the same.
+
+### Gold and silver
+They are saved like companies, always in euros for one troy ounce. Each price is a future in dollars, divided by the euro rate of the same day:
+
+```math
+P_{\text{EUR}} = \frac{P_{\text{USD}}}{\text{EURUSD}}
+```
+
+The daily silver prices of the source follow a contract that hardly trades any more. So the last 700 days are put together from hourly prices, and a trading day starts at 18:00 New York time the evening before. Grams are calculated on reading, with 31.1034768 g in an ounce.
+
+## Backend API
+
+Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `?from=` and `?until=`.
+
+| Address | What it gives |
+| --- | --- |
+| `GET /stocks`, `/indexes` | All companies or indexes, without prices |
+| `GET /stocks/prices`, `/indexes/prices` | Prices of all of them, by `isin` |
+| `GET /general/:symbol` | One item with its prices, also gold and silver |
+| `GET /market` | Changes over several periods, the high and a small line for every item |
+| `GET /metals`, `PUT /metals/unit` | Gold and silver, and their unit |
+| `GET /portfolios` | Portfolios, entries, and the prices needed to calculate them |
+| `POST`, `PUT`, `DELETE /portfolios…` | Changes portfolios and `/portfolios/entries` |
+| `GET /portfolios/close/:symbol/:date` | The price on a day, for the entry form |
+| `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
+| `GET /logos`, `/logos/:isin` | Which logos there are, and one of them |
+| `GET /branding`, `/phone` | Your own name, and the QR codes |
+| `GET /daily-update` (without `/api`) | Downloads new prices, and answers when it is done |
+
+A mistake in a portfolio entry gives the status 400 with `{ "error": "…" }`. The messages are in English, and `tError` on the website translates them.
+
+`SHOW_ONLY` becomes the SQL condition `VISIBLE` in `config/country.ts`. Only reading uses it. Downloads and the portfolio ignore it.
+
+## Website
+
+`Terminal.tsx` is the whole page and holds its state. There is no state library. Four things are worth knowing:
+
+- **Everything drawn comes from a script.** `buildScript` turns the menus into `CHART(...)`, and `parseScript` reads it back. If a script does more than the menus can show, the chart keeps the script itself.
+- **Only the newest answer counts.** Each run has a number. An answer with an older number is thrown away, so a slow script can't replace a newer one.
+- **Saving waits 400 ms** after the last change. If the saved settings could not be loaded, nothing is saved either, so that an empty page can't overwrite them.
+- **The chart** is `lightweight-charts`. `chartModel.ts` turns the answer of the engine into lines, and `PriceChart.tsx` draws them. Drawings are a layer of their own, `DrawingLayer.ts`, which turns dates and prices into pixels on every frame.
+
+Texts are English in the code, and `sl.ts` has the Slovenian ones. The type `Text` is made from its keys, so a missing translation is a TypeScript error.
+
+Themes are objects in `theme.ts`. The server writes them out as CSS variables, and a small script in `<head>` picks one before the first paint.
+
+## Script engine
+
+About 3,000 lines of Rust, compiled to WebAssembly. It has no parser library. What the language can do is in [Script language](../parser/docs.md). This is how it does it.
+
+<!-- figure: engine -->
+
+### The five steps
+
+1. **Read** (`parser_core`). `lexer.rs` cuts the text into words, `parser.rs` builds a tree by recursive descent. Each node keeps its `Span`, the place in the text.
+2. **Check** (`check.rs`). Finds out for every calculation what it is, where it can be drawn, which symbols it needs and whether it looks back. The result is a `Plan`. Nearly all mistakes are found here, before anything is downloaded.
+3. **Load** (`load.rs`). Gets what the plan needs. If anything looks back, prices start in 2015 and not at `from`, so that a 200-day average is right on the first day of the chart.
+4. **Calculate** (`calc.rs`, `indicators.rs`). Each expression gives one number for every candle.
+5. **Run** (`run.rs`). Runs the commands in order, and makes the results and the charts.
+
+Only step 3 needs a browser, so the tests run everything else with invented prices.
+
+### Values
+An item is a set of lists with the same length: dates, open, high, low, close, volume, turnover and change. An expression gives a list of the same length, or one number.
+
+- **Conditions are 1 and 0,** and a missing value is `NaN`. A filter keeps an item only if its last value is exactly 1, so a missing value never matches.
+- **AND and OR know three states.** False AND missing is false, true OR missing is true. Everything else with a missing part is missing.
+- **Dividing by zero** gives a missing value.
+- **Indicators skip missing values:** they are calculated from the values that exist, and each result goes back to its place.
+
+### Candles
+The source is daily. A longer candle has the first open, the highest high, the lowest low, the last close, and volume added up. Its date is the first day **of the calendar period**, not the first trading day. So weeks of two exchanges match, even if one of them was closed on Monday.
+
+### Several symbols at once
+- **A formula such as `KRKG / SBITOP`** keeps only the days that both have. Open, high, low and close are calculated separately, and the high and low are then widened so that the open and close fit between them. The high of such a ratio is therefore an estimate, because the highs of a day don't happen at the same moment.
+- **A symbol inside a condition,** such as `close > MA(50, SBITOP)`, uses its newest value up to that date. Nothing from the future gets in.
+
+### How indicators are calculated
+*P* is the close, *t* the candle, *n* the length. All of them are in `indicators.rs`.
+
+**MA and AVG** are the plain average, and **WMA** gives the newest candle the weight *n* and the oldest 1:
+
+```math
+\text{MA}_t = \frac{1}{n}\sum_{i=0}^{n-1} P_{t-i} \qquad \text{WMA}_t = \frac{2}{n(n+1)}\sum_{i=0}^{n-1} (n-i)\,P_{t-i}
+```
+
+**EMA** starts with the average of the first *n* prices, and then:
+
+```math
+\text{EMA}_t = \alpha P_t + (1-\alpha)\,\text{EMA}_{t-1}, \qquad \alpha = \frac{2}{n+1}
+```
+
+**Bollinger Bands** lie *k* standard deviations from the average. The deviation is divided by *n*, not by *n* − 1:
+
+```math
+\text{BB}_t = \text{MA}_t \pm k\,\sigma_t, \qquad \sigma_t = \sqrt{\frac{1}{n}\sum_{i=0}^{n-1}\left(P_{t-i}-\text{MA}_t\right)^2}
+```
+
+**BBWP** is the share of the last *L* band widths that were not larger than today's:
+
+```math
+w_t = \frac{2\sigma_t}{\text{MA}_t}, \qquad \text{BBWP}_t = 100 \cdot \frac{\#\{\,i < L : w_{t-i} \le w_t\,\}}{L}
+```
+
+With less history than *L*, it uses what there is.
+
+**RSI** smooths gains *G* and losses *V* as Wilder did, so like an EMA with the weight 1/*n*. Without any loss it is 100:
+
+```math
+\text{RSI}_t = 100 - \frac{100}{1 + G_t / V_t}
+```
+
+**MACD** is the difference of two EMAs. The signal is an EMA of it, and the histogram the difference between them:
+
+```math
+\text{MACD}_t = \text{EMA}^{f}_t - \text{EMA}^{s}_t
+```
+
+**Stochastic.** *H* and *L* are the highest high and the lowest low of *n* candles. K is the average of this value, D the average of K:
+
+```math
+\text{raw}_t = 100 \cdot \frac{P_t - L_t}{H_t - L_t}
+```
+
+**ATR** is the true range with Wilder's smoothing:
+
+```math
+\text{TR}_t = \max(\text{high}_t, P_{t-1}) - \min(\text{low}_t, P_{t-1})
+```
+
+EMA, RSI, MACD and ATR depend on all earlier prices, so they can differ a little from other websites, which start on another day. After a few times *n* candles the difference is gone.
+
+### What the website gets back
+`evaluate_script_wasm` returns `matching_items` with their columns, `charts` and `notes`.
+
+- **Ids have a fixed form:** `KRKG` is the price, `RSI_14_KRKG` a line, `KRKG_volume` the volume. The website finds lines by them.
+- **Panels:** 0 is the price, 1 RSI, 2 BBWP, 3 MACD, 4 Stochastic, 5 ATR, 6 volume, 7 turnover. From 8 on are your own calculations.
+- **A mistake** has `message`, `start`, `end` and `line`. The places count UTF-16 units, as JavaScript does.
+
+### In the browser
+The engine runs in a Web Worker, so a slow script doesn't freeze the page. The worker keeps answers of the API for 5 minutes, so that another indicator doesn't load the prices again. New prices empty it.
+
+If the engine crashes, its memory can't be trusted any more. The worker is then replaced, and the scripts that were waiting run in the new one.
+
+### Versions of the language
+Until version 2, everything was calculated from left to right. `upgrade.ts` changes saved scripts once: the parser reads them by the old rules and adds the brackets that they need today. `script_version` is saved last, so an interrupted change starts over and does no harm.
+
+## Portfolio
+
+`frontend/src/lib/portfolio.ts` has all of it, and depends neither on React nor on the database. `track` goes through the days from the first entry on, and remembers the value, the money that came in, and the shares and cost of every company.
+
+On one day, splits, deposits and interest go first, then purchases, dividends, sales, fees and withdrawals. On a day without a price, the last one counts.
+
+### Cost and gain
+The average price method. Buying adds to the cost *C*, selling *m* of *N* shares takes away the same part of it:
+
+```math
+C' = C \cdot \left(1 - \frac{m}{N}\right), \qquad \text{gain} = m \cdot p - \text{fees} - C \cdot \frac{m}{N}
+```
+
+### Return in percent
+Time-weighted, so that deposits don't count. Each day, the gain without the new money *F* is:
+
+```math
+g_t = V_t - V_{t-1} - F_t
+```
+
+It is split into the gain on what you had in the morning, and the gain on what you bought that day, *b*. Otherwise a large purchase would distort the day:
+
+```math
+R = \prod_t \left(1 + \frac{g_t - b_t}{V_{t-1}}\right)\left(1 + \frac{b_t}{V_{t-1} + (g_t - b_t) + \max(0, F_t)}\right) - 1
+```
+
+If there was almost nothing in the morning, less than 1% of the new money, the gain is simply divided by everything that came in. Shares received for free count as money from outside. They add to the value, but not to the percentage.
+
+### Yearly return on your money
+Money-weighted. It is the rate *r* at which all deposits would have grown to today's value, where *y* is years until today. It is found by halving the interval between −99.99% and 1000%, a hundred times:
+
+```math
+\sum_i F_i\,(1+r)^{y_i} = V_{\text{today}}
+```
+
+### Ups and downs
+The standard deviation of the daily logarithmic returns, for 252 trading days. It needs at least 20 days:
+
+```math
+\sigma_{\text{year}} = \sqrt{252} \cdot \text{sd}\left(\ln\frac{1+R_t}{1+R_{t-1}}\right)
+```
+
+## Security
+
+The app is made for one person on a home network, and **has no login**. Anyone who can reach port 3000 can read and change everything.
+
+- The backend listens only on `127.0.0.1`. Other devices reach it only through the website.
+- It sends no CORS headers, so other websites open in your browser can't read the data.
+- All values in SQL are parameters.
+- Logos come from other websites, so they are sent with a `Content-Security-Policy` that lets nothing in them run.
+- A script can only calculate. It can't read files or send anything.
+- No personal data is sent out. Requests to the exchanges and to Yahoo have only a symbol and dates, and logos are downloaded like any web page.
+
+## Changing the app
+
+The website shows changes by itself. The backend has to be started again. After a change in `globals.css`, delete `frontend/.next` if the page still looks the old way.
+
+### Checking
+
+```text
+cd frontend && npx tsc --noEmit
+cd backend && npx tsc --noEmit
+cd parser/parser_core && cargo test
+cd parser/evaluator_core && cargo test
+```
+
+Only the engine has automatic tests. The website and the backend have only the type check.
+
+### Building the engine
+After a change in `parser`, build it and add the result to git:
+
+```text
+cd parser/evaluator_core
+wasm-pack build --target web --out-dir ../../frontend/public/wasm
+git checkout ../../frontend/public/wasm/package.json
+```
+
+### Common changes
+
+| What | Where |
+| --- | --- |
+| A new company | Its ISIN in `scripts/config.js`, then `node sync.js` in `scripts`. The next start imports it |
+| A split | `SPLITS` in `priceStore.ts`. Prices that are already saved don't change by themselves |
+| An indicator | `indicators.rs`, `FUNCTIONS` in `words.rs`, `indicator()` in `calc.rs`. For the menu also `INDICATORS` in `script.ts` |
+| A word such as `volume` | `FIELDS` in `words.rs`, `field()` in `calc.rs` |
+| A message of the engine | Its translation in `SL_ERRORS` in `sl.ts` |
+| A text on the page | `sl.ts`, English and Slovenian |
+| A theme | `THEMES` in `theme.ts` |
+| A table or column | `sql/schema.sql`, with `IF NOT EXISTS` |
+| These pages | `docs` and `parser/docs.md`. The headings become the menu |
+
+## Known limits
+
+- **Companies that left the exchange are missing.** Screens in the past see only those that are listed today, so the results look better than they really were.
+- **Dividends are not in the prices,** and are not saved for companies. Only the portfolio knows the ones you typed in.
+- **The number of shares is today's,** so `market_cap` in the past is an estimate.
+- **Prices are only daily.** What happened during a day is not known.
+- **Only one person at a time.** Two open pages overwrite each other's settings, and the last one wins.
+- **The sources make no promises.** They can change without notice. What is saved stays.

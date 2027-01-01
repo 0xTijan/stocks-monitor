@@ -1,6 +1,6 @@
 # Vodnik
 
-Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zlatom in srebrom. Vse teče in ostane na vašem računalniku.
+Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zlatom in srebrom. Vse teče in ostane na vašem računalniku. Kako deluje znotraj, piše na [tehnični strani](technical.sl.md).
 
 <!-- figure: layouts -->
 

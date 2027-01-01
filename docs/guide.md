@@ -1,6 +1,6 @@
 # Guide
 
-Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges, with gold and silver. Everything runs and stays on your computer.
+Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges, with gold and silver. Everything runs and stays on your computer. How it works inside is on the [technical page](technical.md).
 
 <!-- figure: layouts -->
 

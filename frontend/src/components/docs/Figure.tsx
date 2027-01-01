@@ -137,11 +137,65 @@ function MarketLine({ say }: { say: (text: Text) => string }) {
   );
 }
 
+const Arrow = ({ label }: { label: string }) => (
+  <div className="flex items-center justify-center gap-2 py-1 text-center text-xs text-muted"><span aria-hidden className="text-base leading-none">↕</span>{label}</div>
+);
+
+/** The programs of the app, and what goes between them */
+function Architecture({ say }: { say: (text: Text) => string }) {
+  const part = (name: string, where: string, about: Text, inside?: ReactNode) => (
+    <div className="rounded-lg border border-line bg-raised p-3">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold">{name}</span><span className="font-mono text-xs text-muted">{where}</span></p>
+      <p className="text-sm text-muted">{say(about)}</p>{inside}
+    </div>
+  );
+  const small = (name: string, about: Text) => <div className="rounded-md border border-line bg-panel px-2.5 py-1.5"><p className="text-sm font-semibold">{name}</p><p className="text-xs text-muted">{say(about)}</p></div>;
+  return (
+    <Box label={say("The browser talks to the website, the website to the backend, and the backend to the database and the sources of prices")}>
+      {part(say("Browser"), say("computer or phone"), "Shows and calculates", (
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          {small("React", "Page, chart and drawings")}{small("Web Worker + WASM", "Script engine")}{small("portfolio.ts", "Returns and gains")}
+        </div>
+      ))}
+      <Arrow label="HTTP, JSON" />
+      {part("Next.js", ":3000", "Sends the page, and passes on /api")}
+      <Arrow label="/api/*" />
+      {part("Express", "127.0.0.1:3001", "Downloads, cleans and saves")}
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <div><Arrow label="SQL" />{part("PostgreSQL", ":5432", "Prices, entries and settings")}</div>
+        <div><Arrow label="HTTPS" />{part(say("Sources"), say("internet"), "Exchanges, Yahoo Finance and logos")}</div>
+      </div>
+    </Box>
+  );
+}
+
+/** What each step of the script engine makes out of the one before */
+function Engine({ say }: { say: (text: Text) => string }) {
+  const steps: [Text, string, Text][] = [
+    ["Read", "Program", "a tree of the script"], ["Check", "Plan", "what every word means, and what to load"], ["Load", "Market", "candles of every item"],
+    ["Calculate", "Value", "one number for every candle"], ["Run the commands", "Response", "results, lines and notes"],
+  ];
+  return (
+    <Box label={say("The five steps of the script engine")}>
+      <ol className="grid gap-2 sm:grid-cols-5">
+        {steps.map(([name, type, about], i) => (
+          <li key={name} className="!mt-0 rounded-lg border border-line bg-raised p-2.5">
+            <p className="text-sm font-semibold"><span className="mr-1.5 text-accent">{i + 1}</span>{say(name)}</p>
+            <p className="mt-1 font-mono text-xs text-accent">→ {type}</p><p className="mt-0.5 text-xs text-muted">{say(about)}</p>
+          </li>
+        ))}
+      </ol>
+    </Box>
+  );
+}
+
 /** A drawing that a Markdown file asks for with <!-- figure: name --> */
 export default function Figure({ name, language }: { name: string; language: Language }) {
   const say = (text: Text) => t(text, undefined, language);
   if (name === "pipeline") return <Pipeline say={say} />;
   if (name === "layouts") return <Layouts say={say} />;
+  if (name === "architecture") return <Architecture say={say} />;
+  if (name === "engine") return <Engine say={say} />;
   if (name === "candles") return <Candles say={say} />;
   if (name === "market-line") return <MarketLine say={say} />;
   const panels = INDICATOR_FIGURES[name];

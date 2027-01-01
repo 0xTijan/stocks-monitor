@@ -3,18 +3,17 @@ import path from "path";
 import katex from "katex";
 import { marked, Token, Tokens, TokensList } from "marked";
 import { Language } from "@/lib/language";
+import { PageId, PAGES } from "./pages";
 
-export type PageId = "guide" | "script";
 export type Block = { kind: "html"; html: string } | { kind: "example"; code: string } | { kind: "figure"; name: string };
 export interface Heading { id: string; title: string; level: number }
 /** A piece of the text under one heading, for the search */
 export interface Passage extends Heading { page: PageId; text: string }
 export interface Page { id: PageId; title: string; blocks: Block[]; headings: Heading[]; passages: Passage[] }
 
-export const PATHS: Record<PageId, string> = { guide: "/docs", script: "/docs/script" };
 const FILES: Record<Language, Record<PageId, string>> = {
-  en: { guide: "docs/guide.md", script: "parser/docs.md" },
-  sl: { guide: "docs/guide.sl.md", script: "docs/script.sl.md" },
+  en: { guide: "docs/guide.md", script: "parser/docs.md", technical: "docs/technical.md" },
+  sl: { guide: "docs/guide.sl.md", script: "docs/script.sl.md", technical: "docs/technical.sl.md" },
 };
 
 /** The same ids as on GitHub, so links in the files work in both places */
@@ -26,8 +25,9 @@ function toHtml(tokens: Token[]): string {
   return html
     .replace(/<h([2-4])>(.*?)<\/h\1>/g, (_, level, inner) => `<h${level} id="${slug(plain(inner))}">${inner}</h${level}>`)
     // on GitHub the links lead to the files
-    .replace(/href="[^"#]*guide(?:\.sl)?\.md/g, `href="${PATHS.guide}`)
-    .replace(/href="[^"#]*(?:docs|script\.sl)\.md/g, `href="${PATHS.script}`)
+    .replace(/href="[^"#]*guide(?:\.sl)?\.md/g, `href="${PAGES.guide.path}`)
+    .replace(/href="[^"#]*technical(?:\.sl)?\.md/g, `href="${PAGES.technical.path}`)
+    .replace(/href="[^"#]*(?:docs|script\.sl)\.md/g, `href="${PAGES.script.path}`)
     .replace(/<table>([\s\S]*?)<\/table>/g, '<div class="table"><table>$1</table></div>');
 }
 

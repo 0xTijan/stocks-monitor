@@ -6,6 +6,7 @@ import { SYSTEM_THEMES, Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } fro
 import { MetalUnit } from "@/lib/metals";
 import PhoneDialog from "./PhoneDialog";
 import { Button, Dialog, Icon } from "./ui";
+import { PAGES } from "@/components/docs/pages";
 
 export type PageLayout = "market" | "classic";
 
@@ -153,10 +154,10 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
         <section>
           <h3 className="mb-2 font-semibold">{t("Documentation")}</h3>
           <ul className="space-y-1">
-            {[["/docs", t("Guide"), t("What everything does, and the keyboard keys")], ["/docs/script", t("Script language"), t("Every command, indicator and example")]].map(([href, name, about]) => (
-              <li key={href}>
-                <a href={href} target="_blank" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-raised">
-                  <Icon name="book" /><span><span className="block font-medium">{name}</span><span className="block text-xs text-muted">{about}</span></span>
+            {Object.values(PAGES).map(({ path, name, about }) => (
+              <li key={path}>
+                <a href={path} target="_blank" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-raised">
+                  <Icon name="book" /><span><span className="block font-medium">{t(name)}</span><span className="block text-xs text-muted">{t(about)}</span></span>
                 </a>
               </li>
             ))}

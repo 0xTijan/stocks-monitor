@@ -1,0 +1,364 @@
+# Kako aplikacija deluje
+
+Za inženirje in za vse, ki bi aplikacijo radi spremenili: iz katerih delov je, od kod pridejo podatki in kako se izračuna vsaka številka.
+
+<!-- figure: architecture -->
+
+## Pregled
+
+Na enem računalniku tečejo trije programi. V oblaku ni ničesar.
+
+| Del | Kaj je | Naslov |
+| --- | --- | --- |
+| Baza | PostgreSQL, zažene se zunaj aplikacije | `localhost:5432` |
+| Zaledje | Node.js z Express 5, TypeScript poganja `ts-node` | `127.0.0.1:3001`, samo za ta računalnik |
+| Spletna stran | Next.js 15 z React 19 in Tailwind 4 | vrata `3000`, tudi za domače omrežje |
+
+Večino kode pojasnijo štiri odločitve:
+
+- **Brskalnik računa, zaledje hrani.** Zaledje podatke prenese, očisti in pošlje. Indikatorji, filtri in portfelj se izračunajo v brskalniku.
+- **Shranijo se samo vhodni podatki.** V bazi so cene in vneseni posli, rezultatov v njej ni. Popravljen izračun zato popravi tudi preteklost.
+- **En jezik za vse izračune.** Meniji grafa napišejo skripto, pogon pa jo izvede. Druge poti do indikatorja ni.
+- **Brskalnik pozna en sam naslov.** `next.config.ts` posreduje `/api/*` in `/daily-update` z vrat 3000 zaledju.
+
+## Kje je kaj
+
+| Mapa | Kaj je v njej |
+| --- | --- |
+| `backend/src/services` | Glavno delo: priprava baze, prenosi, kovine, portfelj, logotipi |
+| `backend/src/routes` | Naslovi API-ja |
+| `frontend/src/lib` | Izračuni in podatki, večinoma brez Reacta |
+| `frontend/src/components` | `terminal` je stran, `chart` graf, `portfolio` in `docs` ostalo |
+| `frontend/public/wasm` | Zgrajen pogon za skripte. Je v gitu, zato za zagon ni treba imeti Rusta |
+| `parser/parser_core` | Bere skripte |
+| `parser/evaluator_core` | Jih preveri in izračuna |
+| `scripts` | Zgodovina cen za prvi zagon v obliki JSON in orodja, ki so jo pripravila |
+| `sql/schema.sql` | Vse tabele |
+| `docs`, `parser/docs.md` | Ta dokumentacija |
+
+Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne uporablja.
+
+## Od zagona do grafa
+
+1. `start.sh` z `git pull --ff-only` prenese najnovejšo različico. Če je ta kaj spremenila, se zažene znova.
+2. `npm start` najprej zažene `scripts/install_packages.js`. Ta primerja SHA-256 datotek s paketi z zadnjim in `npm install` požene samo po spremembi.
+3. `concurrently` zažene zaledje in spletno stran. Ko se ustavi eno, se ustavi tudi drugo.
+4. Zaledje ustvari bazo in tabele, če jih še ni, ter uvozi vsako podjetje iz `scripts/data_stocks`, ki še ni shranjeno. Vsako se uvozi v svoji transakciji, zato se prekinjen uvoz naslednjič samo nadaljuje.
+5. Šele zdaj sprejema zahteve. Prenos cen in logotipov teče v ozadju.
+6. Stran naloži shranjene nastavitve in seznam podjetij, iz nastavitev grafa naredi skripto in jo izvede.
+
+## Baza
+
+`sql/schema.sql` se izvede ob vsakem zagonu. Vsak stavek ima `IF NOT EXISTS`, zato spremembe tabel spadajo prav tja.
+
+| Tabela | Ena vrstica je | Ključ |
+| --- | --- | --- |
+| `stocks` | Podjetje ali zlato in srebro (`mic = 'METAL'`) | `isin` |
+| `indexes` | Indeks | `isin` |
+| `index_members` | Podjetje v indeksu in njegova utež. Uvoženo, a še ni v uporabi | oba `isin` |
+| `daily_prices` | En dan podjetja | `stock_isin`, `date` |
+| `index_values` | En dan indeksa | `index_isin`, `date` |
+| `sync_state` | Do kod so prenesene cene | `isin` |
+| `portfolios` | Portfelj | `id` |
+| `portfolio_entries` | Nakup, prodaja, dividenda, delitev, polog, dvig, obresti ali strošek | `id` |
+| `user_data` | Ena nastavitev strani kot JSON | `key` |
+| `logos` | Logotip v bajtih | `isin` |
+
+- `DATE` se prebere kot besedilo `LLLL-MM-DD`. Kot `Date` v JavaScriptu bi se zaradi časovnega pasu premaknil za en dan.
+- `NUMERIC` pride kot besedilo, v število ga pretvori stran ali pogon.
+- Cene so shranjene na dve decimalki.
+- `stocks.last_price` je kopija najnovejše vrstice iz `daily_prices` in se obnovi ob vsakem shranjevanju.
+
+### Kaj je v `user_data`
+
+| Ključ | Vrednost |
+| --- | --- |
+| `workspace` | Trenutni graf: simbol, sveče, indikatorji, skripta, obdobje. Pri `SHOW_ONLY` je to `workspace:si` ali `workspace:hr` |
+| `panels` | Postavitev strani, velikosti delov, izbrani seznam in vrstni red na črti trga |
+| `watchlists`, `layouts` | Seznami in shranjeni grafi |
+| `drawings:KRKG` | Risbe enega simbola. Točke so datum in cena, ne piksli |
+| `metal-unit` | `oz` ali `g` |
+| `script_version` | Različica jezika, v kateri je vse shranjeno |
+
+Barvna tema je v `localStorage`. Jezik in postavitev sta v piškotkih, ker ju strežnik potrebuje za izris dokumentacije. Vsaka naprava ima torej svoje.
+
+## Cene
+
+### Od kod pridejo
+
+| Kaj | Vir |
+| --- | --- |
+| Podjetja in indeksi | Storitev z zgodovino ljubljanske in zagrebške borze, kot JSON |
+| Zlato in srebro | Yahoo Finance: terminski pogodbi `GC=F` in `SI=F` ter tečaj `EURUSD=X` |
+| Logotipi | Spletna stran podjetja, sicer borza |
+
+V kodi je tudi prenos z Dunaja, a avstrijskih podjetij v bazi ni.
+
+### Kdaj se prenesejo
+`syncPrices` se zažene ob zagonu zaledja, vsako uro, ko se odpre stran in z gumbom za osvežitev. Hkratni klici si delijo en prenos. Simbol se preveri, če velja nekaj od tega:
+
+- še nima nobene cene,
+- nazadnje je bil preverjen pred zadnjim zaprtjem, ki je ob 18. uri na delovni dan,
+- je delovni dan med 9. in 18. uro, od zadnjega preverjanja pa je minila vsaj ena ura.
+
+Velja ura računalnika. Praznikov aplikacija ne pozna, zato takrat vpraša in ne dobi ničesar novega.
+
+### Kaj se prenese
+Po štirje simboli hkrati. Vsak se začne pri `synced_through`, **vključno s tem dnem**, ker je bil morda shranjen še pred zaprtjem trga. Vrstice se shranijo z `INSERT … ON CONFLICT DO UPDATE`, zato dvojni prenos ne spremeni ničesar.
+
+Simbol brez cen se prenaša leto za letom od 2015, ker borzi dolga obdobja zavrneta. Status 400 pomeni »za te dni ni ničesar« in ni napaka. Če prenos ne uspe, `sync_state` ostane, kakršen je bil, in naslednji poskus vpraša za iste dni.
+
+### Kako se očistijo
+Vse to je v `priceStore.ts`, še pred shranjevanjem:
+
+- **Več vrstic v enem dnevu:** posli zunaj knjige naročil (`BLOCK`, `OTC`) se izpustijo, če obstaja redna vrstica.
+- **Kune:** cene pred letom 2023 se delijo s 7,5. To ni uradni tečaj 7,5345, zato ga portfelj popravi, kadar potrebuje ceno, ki je bila res plačana.
+- **Delitve delnic:** seznam `SPLITS` ima datum in faktor. Starejše cene se delijo z njim.
+
+Delitve, ki jih na seznamu ni, se najdejo pozneje na dveh mestih: pri najvišji vrednosti vseh časov in v portfelju. Padec v enem dnevu na tretjino ali manj velja za delitev, če je razmerje največ 3 % od celega števila. Delitev 1 : 2 se ne najde, ker je lahko videti enako kot pravi padec.
+
+### Zlato in srebro
+Shranjena sta kot podjetji, vedno v evrih za eno trojsko unčo. Vsaka cena je terminska pogodba v dolarjih, deljena s tečajem evra istega dne:
+
+```math
+P_{\text{EUR}} = \frac{P_{\text{USD}}}{\text{EURUSD}}
+```
+
+Dnevne cene srebra pri viru sledijo pogodbi, s katero se skoraj ne trguje več. Zadnjih 700 dni je zato sestavljenih iz urnih cen, trgovalni dan pa se začne ob 18. uri po newyorškem času prejšnji večer. Grami se izračunajo ob branju, z 31,1034768 g v unči.
+
+## API zaledja
+
+Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate `?from=` in `?until=`.
+
+| Naslov | Kaj da |
+| --- | --- |
+| `GET /stocks`, `/indexes` | Vsa podjetja ali indekse, brez cen |
+| `GET /stocks/prices`, `/indexes/prices` | Cene vseh, po `isin` |
+| `GET /general/:symbol` | En simbol s cenami, tudi zlato in srebro |
+| `GET /market` | Spremembe v več obdobjih, vrh in majhno črto za vsak simbol |
+| `GET /metals`, `PUT /metals/unit` | Zlato in srebro ter njuno enoto |
+| `GET /portfolios` | Portfelje, vnose in cene, potrebne za izračun |
+| `POST`, `PUT`, `DELETE /portfolios…` | Spremeni portfelje in `/portfolios/entries` |
+| `GET /portfolios/close/:symbol/:date` | Ceno na izbrani dan, za obrazec |
+| `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
+| `GET /logos`, `/logos/:isin` | Kateri logotipi obstajajo in enega od njih |
+| `GET /branding`, `/phone` | Vaše ime in kodi QR |
+| `GET /daily-update` (brez `/api`) | Prenese nove cene in odgovori, ko konča |
+
+Napaka v vnosu portfelja da status 400 z `{ "error": "…" }`. Sporočila so v angleščini, na strani jih prevede `tError`.
+
+`SHOW_ONLY` postane v `config/country.ts` pogoj SQL z imenom `VISIBLE`. Uporablja ga samo branje. Prenosi in portfelj ga ne upoštevajo.
+
+## Spletna stran
+
+`Terminal.tsx` je celotna stran in hrani njeno stanje. Knjižnice za stanje ni. Vredno je vedeti štiri stvari:
+
+- **Vse narisano pride iz skripte.** `buildScript` iz menijev naredi `CHART(...)`, `parseScript` pa jo prebere nazaj. Če skripta naredi več, kot znajo pokazati meniji, graf obdrži kar skripto.
+- **Šteje samo najnovejši odgovor.** Vsaka izvedba ima številko. Odgovor s starejšo številko se zavrže, zato počasna skripta ne more prepisati novejše.
+- **Shranjevanje počaka 400 ms** po zadnji spremembi. Če se shranjene nastavitve niso naložile, se tudi nič ne shrani, da jih prazna stran ne prepiše.
+- **Graf** je `lightweight-charts`. `chartModel.ts` iz odgovora pogona naredi črte, `PriceChart.tsx` pa jih nariše. Risbe so lastna plast, `DrawingLayer.ts`, ki ob vsakem izrisu pretvori datume in cene v piksle.
+
+Besedila so v kodi angleška, slovenska so v `sl.ts`. Tip `Text` nastane iz njegovih ključev, zato je manjkajoči prevod napaka v TypeScriptu.
+
+Teme so objekti v `theme.ts`. Strežnik jih zapiše kot spremenljivke CSS, majhna skripta v `<head>` pa eno izbere še pred prvim izrisom.
+
+## Pogon za skripte
+
+Približno 3.000 vrstic Rusta, prevedenih v WebAssembly. Knjižnice za razčlenjevanje nima. Kaj jezik zna, je opisano v poglavju [Jezik za skripte](script.sl.md). Tukaj je, kako to naredi.
+
+<!-- figure: engine -->
+
+### Pet korakov
+
+1. **Branje** (`parser_core`). `lexer.rs` razreže besedilo na besede, `parser.rs` iz njih z rekurzivnim spustom zgradi drevo. Vsako vozlišče ohrani `Span`, svoje mesto v besedilu.
+2. **Preverjanje** (`check.rs`). Za vsak izračun ugotovi, kaj je, kje se lahko nariše, katere simbole potrebuje in ali gleda nazaj. Rezultat je `Plan`. Skoraj vse napake se najdejo tukaj, še preden se karkoli prenese.
+3. **Nalaganje** (`load.rs`). Dobi, kar načrt potrebuje. Če kaj gleda nazaj, se cene začnejo leta 2015 in ne pri `from`, da je 200-dnevno povprečje pravilno že prvi dan grafa.
+4. **Računanje** (`calc.rs`, `indicators.rs`). Vsak izraz da eno število za vsako svečo.
+5. **Izvedba** (`run.rs`). Po vrsti izvede ukaze ter pripravi rezultate in grafe.
+
+Brskalnik potrebuje samo tretji korak, zato testi vse drugo poženejo z izmišljenimi cenami.
+
+### Vrednosti
+Simbol je skupina enako dolgih seznamov: datumi, open, high, low, close, volume, turnover in change. Izraz da enako dolg seznam ali eno samo število.
+
+- **Pogoji so 1 in 0,** manjkajoča vrednost je `NaN`. Filter obdrži simbol samo, če je zadnja vrednost natanko 1, zato manjkajoča nikoli ne ustreza.
+- **AND in OR poznata tri stanja.** Ne AND manjkajoče je ne, da OR manjkajoče je da. Vse drugo z manjkajočim delom manjka.
+- **Deljenje z nič** da manjkajočo vrednost.
+- **Indikatorji preskočijo manjkajoče vrednosti:** izračunajo se iz tistih, ki obstajajo, vsak rezultat pa se vrne na svoje mesto.
+
+### Sveče
+Vir je dnevni. Daljša sveča ima prvi open, najvišji high, najnižji low, zadnji close in sešteti volume. Njen datum je prvi dan **koledarskega obdobja**, ne prvi trgovalni dan. Tedni dveh borz se zato ujemajo, tudi če je bila ena v ponedeljek zaprta.
+
+### Več simbolov hkrati
+- **Formula, kot je `KRKG / SBITOP`,** obdrži samo dneve, ki jih imata oba. Open, high, low in close se izračunajo vsak zase, high in low pa se nato razširita, da sta open in close med njima. Vrh takega razmerja je zato ocena, ker vrhova dneva ne nastaneta v istem trenutku.
+- **Simbol v pogoju,** kot je `close > MA(50, SBITOP)`, uporabi svojo najnovejšo vrednost do tistega datuma. Iz prihodnosti ne pride nič.
+
+### Kako se izračunajo indikatorji
+*P* je zaključna cena, *t* sveča, *n* dolžina. Vsi so v `indicators.rs`.
+
+**MA in AVG** sta navadno povprečje, **WMA** pa da najnovejši sveči utež *n* in najstarejši 1:
+
+```math
+\text{MA}_t = \frac{1}{n}\sum_{i=0}^{n-1} P_{t-i} \qquad \text{WMA}_t = \frac{2}{n(n+1)}\sum_{i=0}^{n-1} (n-i)\,P_{t-i}
+```
+
+**EMA** se začne s povprečjem prvih *n* cen, nato pa:
+
+```math
+\text{EMA}_t = \alpha P_t + (1-\alpha)\,\text{EMA}_{t-1}, \qquad \alpha = \frac{2}{n+1}
+```
+
+**Bollingerjeva pasova** ležita *k* standardnih odklonov od povprečja. Odklon se deli z *n*, ne z *n* − 1:
+
+```math
+\text{BB}_t = \text{MA}_t \pm k\,\sigma_t, \qquad \sigma_t = \sqrt{\frac{1}{n}\sum_{i=0}^{n-1}\left(P_{t-i}-\text{MA}_t\right)^2}
+```
+
+**BBWP** je delež zadnjih *L* širin pasov, ki niso bile večje od današnje:
+
+```math
+w_t = \frac{2\sigma_t}{\text{MA}_t}, \qquad \text{BBWP}_t = 100 \cdot \frac{\#\{\,i < L : w_{t-i} \le w_t\,\}}{L}
+```
+
+Če je zgodovina krajša od *L*, uporabi, kar je na voljo.
+
+**RSI** zgladi dobičke *G* in izgube *V* po Wilderju, torej kot EMA z utežjo 1/*n*. Brez izgub je 100:
+
+```math
+\text{RSI}_t = 100 - \frac{100}{1 + G_t / V_t}
+```
+
+**MACD** je razlika dveh EMA. Signal je njegova EMA, histogram pa razlika med njima:
+
+```math
+\text{MACD}_t = \text{EMA}^{f}_t - \text{EMA}^{s}_t
+```
+
+**Stohastik.** *H* in *L* sta najvišji high in najnižji low zadnjih *n* sveč. K je povprečje te vrednosti, D povprečje K:
+
+```math
+\text{raw}_t = 100 \cdot \frac{P_t - L_t}{H_t - L_t}
+```
+
+**ATR** je pravi razpon z Wilderjevim glajenjem:
+
+```math
+\text{TR}_t = \max(\text{high}_t, P_{t-1}) - \min(\text{low}_t, P_{t-1})
+```
+
+EMA, RSI, MACD in ATR so odvisni od vseh prejšnjih cen, zato se lahko malo razlikujejo od drugih spletnih strani, ki začnejo na drug dan. Po nekajkrat *n* svečah razlika izgine.
+
+### Kaj dobi stran
+`evaluate_script_wasm` vrne `matching_items` s stolpci, `charts` in `notes`.
+
+- **Oznake imajo stalno obliko:** `KRKG` je cena, `RSI_14_KRKG` črta, `KRKG_volume` promet. Po njih stran najde črte.
+- **Okna:** 0 je cena, 1 RSI, 2 BBWP, 3 MACD, 4 stohastik, 5 ATR, 6 volume, 7 turnover. Od 8 naprej so vaši izračuni.
+- **Napaka** ima `message`, `start`, `end` in `line`. Mesta štejejo enote UTF-16, tako kot JavaScript.
+
+### V brskalniku
+Pogon teče v delavcu (Web Worker), zato počasna skripta ne zamrzne strani. Delavec odgovore API-ja hrani 5 minut, da nov indikator ne naloži cen še enkrat. Nove cene ga izpraznijo.
+
+Če se pogon sesuje, njegovemu pomnilniku ni več mogoče zaupati. Delavca zato zamenja nov, ki izvede skripte, ki so čakale.
+
+### Različice jezika
+Do različice 2 se je vse računalo od leve proti desni. `upgrade.ts` shranjene skripte spremeni enkrat: razčlenjevalnik jih prebere po starih pravilih in doda oklepaje, ki jih potrebujejo danes. `script_version` se shrani zadnja, zato se prekinjena sprememba začne znova in ne naredi škode.
+
+## Portfelj
+
+Vse je v `frontend/src/lib/portfolio.ts`, ki ni odvisen ne od Reacta ne od baze. `track` gre po dnevih od prvega vnosa naprej in si zapomni vrednost, denar, ki je prišel, ter število delnic in strošek vsakega podjetja.
+
+V enem dnevu so najprej na vrsti delitve, pologi in obresti, nato nakupi, dividende, prodaje, stroški in dvigi. Na dan brez cene velja zadnja.
+
+### Strošek in dobiček
+Metoda povprečne cene. Nakup poveča strošek *C*, prodaja *m* od *N* delnic pa odvzame enak delež:
+
+```math
+C' = C \cdot \left(1 - \frac{m}{N}\right), \qquad \text{dobiček} = m \cdot p - \text{stroški} - C \cdot \frac{m}{N}
+```
+
+### Donos v odstotkih
+Časovno tehtan, da pologi ne štejejo. Dobiček dneva brez novega denarja *F* je:
+
+```math
+g_t = V_t - V_{t-1} - F_t
+```
+
+Razdeli se na dobiček tega, kar ste imeli zjutraj, in dobiček tega, kar ste kupili ta dan, *b*. Sicer bi velik nakup popačil dan:
+
+```math
+R = \prod_t \left(1 + \frac{g_t - b_t}{V_{t-1}}\right)\left(1 + \frac{b_t}{V_{t-1} + (g_t - b_t) + \max(0, F_t)}\right) - 1
+```
+
+Če zjutraj ni bilo skoraj ničesar, manj kot 1 % novega denarja, se dobiček deli kar z vsem, kar je prišlo. Brezplačno prejete delnice veljajo za denar od zunaj. Povečajo vrednost, odstotka pa ne.
+
+### Letni donos vašega denarja
+Denarno tehtan. To je stopnja *r*, pri kateri bi vsi pologi zrasli na današnjo vrednost, *y* pa so leta do danes. Poišče se s stokratnim razpolavljanjem intervala od −99,99 % do 1000 %:
+
+```math
+\sum_i F_i\,(1+r)^{y_i} = V_{\text{danes}}
+```
+
+### Nihanje
+Standardni odklon dnevnih logaritemskih donosov za 252 trgovalnih dni. Potrebuje vsaj 20 dni:
+
+```math
+\sigma_{\text{leto}} = \sqrt{252} \cdot \text{sd}\left(\ln\frac{1+R_t}{1+R_{t-1}}\right)
+```
+
+## Varnost
+
+Aplikacija je narejena za eno osebo v domačem omrežju in **nima prijave**. Kdor doseže vrata 3000, lahko vse prebere in spremeni.
+
+- Zaledje posluša samo na `127.0.0.1`. Druge naprave ga dosežejo le prek spletne strani.
+- Glav CORS ne pošilja, zato druge spletne strani v vašem brskalniku podatkov ne morejo brati.
+- Vse vrednosti v SQL so parametri.
+- Logotipi pridejo z drugih strani, zato se pošljejo s `Content-Security-Policy`, ki v njih ne dovoli izvajanja.
+- Skripta lahko samo računa. Datotek ne more brati in ničesar ne more poslati.
+- Osebni podatki ne gredo nikamor. Zahteve borzama in Yahooju vsebujejo samo simbol in datume, logotipi pa se prenesejo kot vsaka spletna stran.
+
+## Spreminjanje aplikacije
+
+Spletna stran spremembe pokaže sama. Zaledje je treba zagnati znova. Če je po spremembi v `globals.css` stran še vedno stara, izbrišite `frontend/.next`.
+
+### Preverjanje
+
+```text
+cd frontend && npx tsc --noEmit
+cd backend && npx tsc --noEmit
+cd parser/parser_core && cargo test
+cd parser/evaluator_core && cargo test
+```
+
+Samodejne teste ima samo pogon. Spletna stran in zaledje imata le preverjanje tipov.
+
+### Gradnja pogona
+Po spremembi v mapi `parser` ga zgradite in rezultat dodajte v git:
+
+```text
+cd parser/evaluator_core
+wasm-pack build --target web --out-dir ../../frontend/public/wasm
+git checkout ../../frontend/public/wasm/package.json
+```
+
+### Pogoste spremembe
+
+| Kaj | Kje |
+| --- | --- |
+| Novo podjetje | ISIN v `scripts/config.js`, nato `node sync.js` v mapi `scripts`. Uvozi ga naslednji zagon |
+| Delitev delnic | `SPLITS` v `priceStore.ts`. Že shranjene cene se same ne spremenijo |
+| Indikator | `indicators.rs`, `FUNCTIONS` v `words.rs`, `indicator()` v `calc.rs`. Za meni še `INDICATORS` v `script.ts` |
+| Beseda, kot je `volume` | `FIELDS` v `words.rs`, `field()` v `calc.rs` |
+| Sporočilo pogona | Prevod v `SL_ERRORS` v `sl.ts` |
+| Besedilo na strani | `sl.ts`, angleško in slovensko |
+| Tema | `THEMES` v `theme.ts` |
+| Tabela ali stolpec | `sql/schema.sql`, z `IF NOT EXISTS` |
+| Te strani | `docs` in `parser/docs.md`. Iz naslovov nastane meni |
+
+## Znane omejitve
+
+- **Manjkajo podjetja, ki so zapustila borzo.** Filtri v preteklosti vidijo samo tista, ki kotirajo danes, zato so rezultati videti boljši, kot so bili v resnici.
+- **Dividend v cenah ni** in za podjetja niso shranjene. Pozna jih samo portfelj, če ste jih vnesli.
+- **Število delnic je današnje,** zato je `market_cap` v preteklosti ocena.
+- **Cene so samo dnevne.** Kaj se je dogajalo med dnevom, ni znano.
+- **Samo ena oseba hkrati.** Dve odprti strani si prepisujeta nastavitve, obvelja zadnja.
+- **Viri ničesar ne jamčijo.** Spremenijo se lahko brez opozorila. Kar je shranjeno, ostane.

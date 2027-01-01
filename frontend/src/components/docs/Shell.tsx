@@ -7,7 +7,8 @@ import { Language, t } from "@/lib/language";
 import { Look, LOOK_CLASS, readCookie, savedTheme, toLook } from "@/lib/look";
 import Brand from "@/components/terminal/Brand";
 import Contents, { Tabs } from "./Contents";
-import type { Heading, PageId, Passage } from "./load";
+import type { Heading, Passage } from "./load";
+import type { PageId } from "./pages";
 
 /** The frame of the documentation, in the same layout and colors as the charts */
 export default function Shell({ look: first, language, page, headings, passages, children }: {
