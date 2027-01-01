@@ -1,0 +1,646 @@
+{
+  "ADPL": {
+    "isin": "HRADPLRA0006", "yieldFrom": "2021-03-22",
+    "dividends": [
+      {"ex": "2021-03-22", "pay": "2021-03-26", "amount": 8.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/36217"},
+      {"ex": "2021-07-21", "pay": "2021-07-27", "amount": 8.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/38655"},
+      {"ex": "2026-07-22", "pay": "2026-07-28", "amount": 0.8, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67738"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 7.9, "currency": "HRK", "published": "2022-04-22", "source": "https://eho.zse.hr/en/financial-reports/view/22816"},
+      {"year": 2022, "eps": -17.66, "currency": "HRK", "published": "2023-04-21", "source": "https://eho.zse.hr/en/financial-reports/view/25185"},
+      {"year": 2023, "eps": -0.31, "currency": "EUR", "published": "2024-04-24", "source": "https://eho.zse.hr/en/financial-reports/view/27472"},
+      {"year": 2024, "eps": 0.51, "currency": "EUR", "published": "2025-04-24", "source": "https://eho.zse.hr/en/financial-reports/view/29555"},
+      {"year": 2025, "eps": 3.42, "currency": "EUR", "published": "2026-04-24", "source": "https://eho.zse.hr/en/financial-reports/view/31586"}
+    ]
+  },
+  "ARNT": {
+    "isin": "HRARNTRA0004", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2023-05-04", "pay": "2023-05-16", "amount": 0.7, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/49057"},
+      {"ex": "2024-05-03", "pay": "2024-05-15", "amount": 0.75, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/54727"},
+      {"ex": "2025-06-05", "pay": "2025-06-12", "amount": 1.1, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61633"},
+      {"ex": "2026-06-09", "pay": "2026-06-16", "amount": 1.25, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67214"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 6.2, "currency": "HRK", "published": "2022-02-28", "source": "https://eho.zse.hr/en/financial-reports/view/22518"},
+      {"year": 2022, "eps": 7.14, "currency": "HRK", "published": "2023-02-28", "source": "https://eho.zse.hr/en/financial-reports/view/24868"},
+      {"year": 2023, "eps": 0.72, "currency": "EUR", "published": "2024-02-29", "source": "https://eho.zse.hr/en/financial-reports/view/27105"},
+      {"year": 2024, "eps": 1.18, "currency": "EUR", "published": "2025-02-27", "source": "https://eho.zse.hr/en/financial-reports/view/29100"},
+      {"year": 2025, "eps": 3.11, "currency": "EUR", "published": "2026-02-26", "source": "https://eho.zse.hr/en/financial-reports/view/31010"}
+    ]
+  },
+  "ATGR": {
+    "isin": "HRATGRRA0003", "yieldFrom": "2021-06-23",
+    "dividends": [
+      {"ex": "2021-06-23", "pay": "2021-07-07", "amount": 40.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/38235"},
+      {"ex": "2022-06-23", "pay": "2022-07-05", "amount": 50.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/44228"},
+      {"ex": "2023-07-06", "pay": "2023-07-14", "amount": 1.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/50335"},
+      {"ex": "2024-07-04", "pay": "2024-07-12", "amount": 1.2, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/56114"},
+      {"ex": "2025-07-01", "pay": "2025-07-03", "amount": 1.5, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61884"},
+      {"ex": "2026-06-25", "pay": "2026-07-02", "amount": 1.75, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67444"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 103.71, "currency": "HRK", "published": "2022-03-29", "source": "https://eho.zse.hr/en/financial-reports/view/22668"},
+      {"year": 2022, "eps": 14.72, "currency": "HRK", "published": "2023-03-30", "source": "https://eho.zse.hr/en/financial-reports/view/25011"},
+      {"year": 2023, "eps": 2.35, "currency": "EUR", "published": "2024-03-29", "source": "https://eho.zse.hr/en/financial-reports/view/27345"},
+      {"year": 2024, "eps": 1.99, "currency": "EUR", "published": "2025-03-31", "source": "https://eho.zse.hr/en/financial-reports/view/29371"},
+      {"year": 2025, "eps": 2.41, "currency": "EUR", "published": "2026-03-31", "source": "https://eho.zse.hr/en/financial-reports/view/31402"}
+    ]
+  },
+  "BSQR": {
+    "isin": "HRMRULRA0009", "yieldFrom": "2021-06-14",
+    "dividends": [
+      {"ex": "2021-06-14", "pay": "2021-06-18", "amount": 7.76, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/38131"},
+      {"ex": "2022-06-20", "pay": "2022-06-24", "amount": 10.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/44132"},
+      {"ex": "2023-07-17", "pay": "2023-07-21", "amount": 1.4, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/50296"},
+      {"ex": "2024-07-15", "pay": "2024-07-19", "amount": 2.3, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/55984"},
+      {"ex": "2025-07-14", "pay": "2025-07-18", "amount": 2.3, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61797"},
+      {"ex": "2026-08-27", "pay": "2026-09-03", "amount": 0.17, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/68438"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 71.33, "currency": "HRK", "published": "2022-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/23235"},
+      {"year": 2022, "eps": 48.53, "currency": "HRK", "published": "2023-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/25602"},
+      {"year": 2023, "eps": 3.83, "currency": "EUR", "published": "2024-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/28026"},
+      {"year": 2024, "eps": 4.46, "currency": "EUR", "published": "2025-04-25", "source": "https://eho.zse.hr/en/financial-reports/view/29581"},
+      {"year": 2025, "eps": 0.42, "currency": "EUR", "published": "2026-04-27", "source": "https://eho.zse.hr/en/financial-reports/view/31616"}
+    ]
+  },
+  "CICG": {
+    "isin": "SI0031103805", "yieldFrom": "2018-06-11",
+    "dividends": [
+      {"ex": "2018-06-11", "pay": "2018-06-13", "amount": 26.52, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=66178"},
+      {"ex": "2019-06-10", "pay": "2019-06-12", "amount": 28.27, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67958"},
+      {"ex": "2020-07-03", "pay": "2020-07-07", "amount": 17, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=70745"},
+      {"ex": "2021-06-22", "pay": null, "amount": 21, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85607"},
+      {"ex": "2022-06-22", "pay": "2022-06-24", "amount": 31.89, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=86008"},
+      {"ex": "2024-02-21", "pay": "2024-02-23", "amount": 3.2, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89561"},
+      {"ex": "2024-06-26", "pay": "2024-06-28", "amount": 0.9, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90227"},
+      {"ex": "2025-06-24", "pay": "2025-06-27", "amount": 1.8, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91453"},
+      {"ex": "2026-06-26", "pay": "2026-06-30", "amount": 1.8, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92795"}
+    ],
+    "results": [
+      {"year": 2013, "eps": 8.79, "currency": "EUR", "published": "2014-04-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=54209"},
+      {"year": 2014, "eps": 17.1, "currency": "EUR", "published": "2015-04-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=56956"},
+      {"year": 2015, "eps": 8.36, "currency": "EUR", "published": "2016-04-06", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59389"},
+      {"year": 2016, "eps": 11.98, "currency": "EUR", "published": "2017-04-12", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62697"},
+      {"year": 2017, "eps": 35.31, "currency": "EUR", "published": "2018-04-11", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65738"},
+      {"year": 2018, "eps": 37.51, "currency": "EUR", "published": "2019-04-10", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67552"},
+      {"year": 2019, "eps": 26.53, "currency": "EUR", "published": "2020-04-08", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69294"},
+      {"year": 2020, "eps": 23.45, "currency": "EUR", "published": "2021-04-08", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=73997"},
+      {"year": 2021, "eps": 41.12, "currency": "EUR", "published": "2022-04-13", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85607"},
+      {"year": 2022, "eps": 5.37, "currency": "EUR", "published": "2023-04-19", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88321"},
+      {"year": 2023, "eps": 1.57, "currency": "EUR", "published": "2024-04-18", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89869"},
+      {"year": 2024, "eps": 2.86, "currency": "EUR", "published": "2025-04-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91266"},
+      {"year": 2025, "eps": 2.41, "currency": "EUR", "published": "2026-04-15", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92601"}
+    ]
+  },
+  "DDJH": {
+    "isin": "HRDDJHRA0007", "yieldFrom": "2022-01-10",
+    "dividends": [],
+    "results": []
+  },
+  "DLKV": {
+    "isin": "HRDLKVRA0006", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2026-07-09", "pay": "2026-08-10", "amount": 0.11, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67304"}
+    ],
+    "results": [
+      {"year": 2022, "eps": 0.18, "currency": "HRK", "published": "2023-04-19", "source": "https://eho.zse.hr/en/financial-reports/view/25143"},
+      {"year": 2023, "eps": -0.08, "currency": "EUR", "published": "2024-04-12", "source": "https://eho.zse.hr/en/financial-reports/view/27407"},
+      {"year": 2024, "eps": 0.15, "currency": "EUR", "published": "2025-04-15", "source": "https://eho.zse.hr/en/financial-reports/view/29475"},
+      {"year": 2025, "eps": 0.28, "currency": "EUR", "published": "2026-04-15", "source": "https://eho.zse.hr/en/financial-reports/view/31473"}
+    ]
+  },
+  "EQNX": {
+    "isin": "SI0031117813", "yieldFrom": "2023-01-18",
+    "dividends": [
+      {"ex": "2023-01-18", "pay": "2023-01-20", "amount": 1.43, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=87906"},
+      {"ex": "2024-06-14", "pay": "2024-06-18", "amount": 1.69, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90194"},
+      {"ex": "2025-06-16", "pay": "2025-06-18", "amount": 1.83, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91571"},
+      {"ex": "2026-06-18", "pay": "2026-06-22", "amount": 2.0, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92720"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 0.2, "currency": "EUR", "published": "2022-04-15", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85627"},
+      {"year": 2022, "eps": 0.4, "currency": "EUR", "published": "2023-02-15", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=87985"},
+      {"year": 2023, "eps": 0.48, "currency": "EUR", "published": "2024-02-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89575"},
+      {"year": 2024, "eps": 0.6, "currency": "EUR", "published": "2025-02-14", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90984"},
+      {"year": 2025, "eps": 1.34, "currency": "EUR", "published": "2026-02-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92256"}
+    ]
+  },
+  "ERNT": {
+    "isin": "HRERNTRA0000", "yieldFrom": "2020-12-11",
+    "dividends": [
+      {"ex": "2020-12-11", "pay": "2020-12-21", "amount": 49.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/1210"},
+      {"ex": "2021-07-01", "pay": "2021-07-28", "amount": 82.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/38368"},
+      {"ex": "2022-06-30", "pay": "2022-07-22", "amount": 64.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/44326"},
+      {"ex": "2023-06-19", "pay": "2023-07-11", "amount": 6.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/50182"},
+      {"ex": "2024-07-02", "pay": "2024-07-17", "amount": 15.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/56107"},
+      {"ex": "2025-07-01", "pay": "2025-07-23", "amount": 10.54, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61916"},
+      {"ex": "2026-06-15", "pay": "2026-07-07", "amount": 13.52, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67306"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 133.0, "currency": "HRK", "published": "2022-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/23083"},
+      {"year": 2022, "eps": 90.0, "currency": "HRK", "published": "2023-04-27", "source": "https://eho.zse.hr/en/financial-reports/view/25353"},
+      {"year": 2023, "eps": 16.78, "currency": "EUR", "published": "2024-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/27645"},
+      {"year": 2024, "eps": 11.76, "currency": "EUR", "published": "2025-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/29946"},
+      {"year": 2025, "eps": 13.37, "currency": "EUR", "published": "2026-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/31783"}
+    ]
+  },
+  "GRNL": {
+    "isin": "HRGRNLRA0006", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2025-07-17", "pay": "2025-08-18", "amount": 0.17, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/62200"},
+      {"ex": "2026-06-11", "pay": "2026-07-13", "amount": 0.11, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67338"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 22.92, "currency": "HRK", "published": "2022-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/23036"},
+      {"year": 2022, "eps": 17.04, "currency": "HRK", "published": "2023-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/25551"},
+      {"year": 2023, "eps": 0.99, "currency": "EUR", "published": "2024-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/28062"},
+      {"year": 2024, "eps": 2.19, "currency": "EUR", "published": "2025-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/30114"},
+      {"year": 2025, "eps": 0.4, "currency": "EUR", "published": "2026-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/32105"}
+    ]
+  },
+  "HPB": {
+    "isin": "HRHPB0RA0002", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2023-12-27", "pay": "2024-06-24", "amount": 2.61, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/53019"},
+      {"ex": "2024-12-23", "pay": "2025-01-07", "amount": 11.95, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/58618"},
+      {"ex": "2024-12-23", "pay": "2025-06-26", "amount": 11.95, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/58618"},
+      {"ex": "2026-01-05", "pay": "2026-01-08", "amount": 21.83, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/64567"},
+      {"ex": "2026-07-29", "pay": "2027-01-28", "amount": 17.54, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67879"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 100.12, "currency": "HRK", "published": "2022-03-30", "source": "https://eho.zse.hr/en/financial-reports/view/22708"},
+      {"year": 2022, "eps": 471.38, "currency": "HRK", "published": "2023-03-31", "source": "https://eho.zse.hr/en/financial-reports/view/25036"},
+      {"year": 2023, "eps": 41.04, "currency": "EUR", "published": "2024-03-28", "source": "https://eho.zse.hr/en/financial-reports/view/27327"},
+      {"year": 2024, "eps": 36.32, "currency": "EUR", "published": "2025-03-28", "source": "https://eho.zse.hr/en/financial-reports/view/29346"},
+      {"year": 2025, "eps": 29.03, "currency": "EUR", "published": "2026-03-26", "source": "https://eho.zse.hr/en/financial-reports/view/31382"}
+    ]
+  },
+  "HT": {
+    "isin": "HRHT00RA0005", "yieldFrom": "2021-05-05",
+    "dividends": [
+      {"ex": "2021-05-05", "pay": "2021-05-17", "amount": 8.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/36742"},
+      {"ex": "2022-05-04", "pay": "2022-05-16", "amount": 8.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/42800"},
+      {"ex": "2023-05-12", "pay": "2023-05-22", "amount": 1.1, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/49845"},
+      {"ex": "2024-05-10", "pay": "2024-05-20", "amount": 1.53, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/55617"},
+      {"ex": "2025-06-06", "pay": "2025-06-16", "amount": 1.64, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61656"},
+      {"ex": "2026-06-03", "pay": "2026-07-03", "amount": 1.69, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/66894"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 7.66, "currency": "HRK", "published": "2022-03-10", "source": "https://eho.zse.hr/en/financial-reports/view/22638"},
+      {"year": 2022, "eps": 8.28, "currency": "HRK", "published": "2023-03-23", "source": "https://eho.zse.hr/en/financial-reports/view/24984"},
+      {"year": 2023, "eps": 1.69, "currency": "EUR", "published": "2024-03-20", "source": "https://eho.zse.hr/en/financial-reports/view/27293"},
+      {"year": 2024, "eps": 1.82, "currency": "EUR", "published": "2025-04-02", "source": "https://eho.zse.hr/en/financial-reports/view/29386"},
+      {"year": 2025, "eps": 1.85, "currency": "EUR", "published": "2026-03-24", "source": "https://eho.zse.hr/en/financial-reports/view/31353"}
+    ]
+  },
+  "IG": {
+    "isin": "HRIG00RA0009", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2025-07-03", "pay": "2025-07-10", "amount": 2.6, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/62034"},
+      {"ex": "2026-07-22", "pay": "2026-07-29", "amount": 3.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67594"}
+    ],
+    "results": [
+      {"year": 2024, "eps": 6.39, "currency": "EUR", "published": "2025-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/29616"}
+    ]
+  },
+  "IGH": {
+    "isin": "HRIGH0RA0006", "yieldFrom": "2022-01-10",
+    "dividends": [],
+    "results": [
+      {"year": 2023, "eps": 8.87, "currency": "EUR", "published": "2024-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/28113"},
+      {"year": 2024, "eps": 0.84, "currency": "EUR", "published": "2025-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/30066"}
+    ]
+  },
+  "INGR": {
+    "isin": "HRINGRRA0001", "yieldFrom": "2022-01-10",
+    "dividends": [],
+    "results": []
+  },
+  "KOEI": {
+    "isin": "HRKOEIRA0009", "yieldFrom": "2021-06-15",
+    "dividends": [
+      {"ex": "2021-06-15", "pay": "2021-07-01", "amount": 5.8, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/38092"},
+      {"ex": "2022-06-24", "pay": "2022-07-10", "amount": 13.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/44175"},
+      {"ex": "2023-06-27", "pay": "2023-07-13", "amount": 2.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/50139"},
+      {"ex": "2024-06-26", "pay": "2024-07-12", "amount": 2.5, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/55941"},
+      {"ex": "2025-06-26", "pay": "2025-07-12", "amount": 3.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61757"},
+      {"ex": "2026-06-25", "pay": "2026-07-10", "amount": 4.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67346"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 64.41, "currency": "HRK", "published": "2022-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/22979"},
+      {"year": 2022, "eps": 102.27, "currency": "HRK", "published": "2023-04-20", "source": "https://eho.zse.hr/en/financial-reports/view/25158"},
+      {"year": 2023, "eps": 18.19, "currency": "EUR", "published": "2024-04-18", "source": "https://eho.zse.hr/en/financial-reports/view/27430"},
+      {"year": 2024, "eps": 40.29, "currency": "EUR", "published": "2025-04-16", "source": "https://eho.zse.hr/en/financial-reports/view/29495"},
+      {"year": 2025, "eps": 57.65, "currency": "EUR", "published": "2026-04-16", "source": "https://eho.zse.hr/en/financial-reports/view/31485"}
+    ]
+  },
+  "KRKG": {
+    "isin": "SI0031102120", "yieldFrom": "2014-07-04",
+    "dividends": [
+      {"ex": "2014-07-04", "pay": null, "amount": 2.1, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=55054"},
+      {"ex": "2015-08-24", "pay": null, "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=58053"},
+      {"ex": "2016-07-11", "pay": null, "amount": 2.65, "currency": "EUR", "source": null},
+      {"ex": "2017-07-18", "pay": null, "amount": 2.75, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=63193"},
+      {"ex": "2018-07-17", "pay": null, "amount": 2.9, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=66346"},
+      {"ex": "2019-07-16", "pay": null, "amount": 3.2, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=68116"},
+      {"ex": "2020-07-21", "pay": "2020-07-23", "amount": 4.25, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=68903"},
+      {"ex": "2021-07-20", "pay": null, "amount": 5.0, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=77547"},
+      {"ex": "2022-07-19", "pay": null, "amount": 5.63, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=87111"},
+      {"ex": "2023-07-18", "pay": null, "amount": 6.6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88782"},
+      {"ex": "2024-07-23", "pay": null, "amount": 7.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90321"},
+      {"ex": "2025-07-22", "pay": null, "amount": 8.25, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91671"},
+      {"ex": "2026-07-21", "pay": "2026-07-23", "amount": 9.1, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92978"}
+    ],
+    "results": [
+      {"year": 2013, "eps": 5.24, "currency": "EUR", "published": "2014-04-03", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=54199"},
+      {"year": 2014, "eps": 5.07, "currency": "EUR", "published": "2015-04-02", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=56907"},
+      {"year": 2015, "eps": 4.86, "currency": "EUR", "published": "2016-04-07", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59417"},
+      {"year": 2016, "eps": 3.35, "currency": "EUR", "published": "2017-04-06", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62643"},
+      {"year": 2017, "eps": 4.74, "currency": "EUR", "published": "2018-04-19", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65787"},
+      {"year": 2018, "eps": 5.46, "currency": "EUR", "published": "2019-04-18", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67615"},
+      {"year": 2019, "eps": 7.73, "currency": "EUR", "published": "2020-04-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69337"},
+      {"year": 2020, "eps": 9.27, "currency": "EUR", "published": "2021-04-15", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=75037"},
+      {"year": 2021, "eps": 9.92, "currency": "EUR", "published": "2022-04-14", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85613"},
+      {"year": 2022, "eps": 11.69, "currency": "EUR", "published": "2023-04-13", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88261"},
+      {"year": 2023, "eps": 10.14, "currency": "EUR", "published": "2024-04-11", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89816"},
+      {"year": 2024, "eps": 11.6, "currency": "EUR", "published": "2025-04-10", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91243"},
+      {"year": 2025, "eps": 13.21, "currency": "EUR", "published": "2026-04-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92565"}
+    ]
+  },
+  "LKPC": {
+    "isin": "HRLKPCRA0005", "yieldFrom": "2022-01-10",
+    "dividends": [],
+    "results": [
+      {"year": 2021, "eps": 72.59, "currency": "HRK", "published": "2022-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/23437"},
+      {"year": 2022, "eps": 124.91, "currency": "HRK", "published": "2023-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/25571"},
+      {"year": 2023, "eps": 25.49, "currency": "EUR", "published": "2024-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/27913"},
+      {"year": 2024, "eps": 16.18, "currency": "EUR", "published": "2025-04-22", "source": "https://eho.zse.hr/en/financial-reports/view/29512"},
+      {"year": 2025, "eps": 12.33, "currency": "EUR", "published": "2026-04-24", "source": "https://eho.zse.hr/en/financial-reports/view/31548"}
+    ]
+  },
+  "LKPG": {
+    "isin": "SI0031101346", "yieldFrom": "2017-08-29",
+    "dividends": [
+      {"ex": "2017-08-29", "pay": "2017-08-31", "amount": 1.4, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=63341"},
+      {"ex": "2018-08-29", "pay": "2018-08-31", "amount": 1.23, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=66319"},
+      {"ex": "2019-08-28", "pay": "2019-08-30", "amount": 1.33, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=68088"},
+      {"ex": "2020-09-23", "pay": "2020-09-25", "amount": 1.07, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=71062"},
+      {"ex": "2021-08-25", "pay": "2021-08-27", "amount": 1.14, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=77497"},
+      {"ex": "2022-08-29", "pay": "2022-08-31", "amount": 1.14, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85973"},
+      {"ex": "2023-08-29", "pay": "2023-08-31", "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88755"},
+      {"ex": "2024-08-28", "pay": "2024-08-30", "amount": 2.0, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90249"},
+      {"ex": "2025-08-27", "pay": "2025-08-29", "amount": 2.1, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91619"},
+      {"ex": "2026-08-27", "pay": "2026-08-31", "amount": 2.3, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92822"}
+    ],
+    "results": [
+      {"year": 2016, "eps": 3.17, "currency": "EUR", "published": "2017-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62604"},
+      {"year": 2017, "eps": 2.5, "currency": "EUR", "published": "2018-04-26", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65910"},
+      {"year": 2018, "eps": 4.27, "currency": "EUR", "published": "2019-04-26", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67716"},
+      {"year": 2019, "eps": 2.89, "currency": "EUR", "published": "2020-04-24", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69386"},
+      {"year": 2020, "eps": 2.29, "currency": "EUR", "published": "2021-04-23", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=75109"},
+      {"year": 2021, "eps": 2.27, "currency": "EUR", "published": "2022-04-22", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85676"},
+      {"year": 2022, "eps": 5.29, "currency": "EUR", "published": "2023-04-14", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88282"},
+      {"year": 2023, "eps": 4.03, "currency": "EUR", "published": "2024-04-18", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89873"},
+      {"year": 2024, "eps": 4.31, "currency": "EUR", "published": "2025-04-28", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91355"},
+      {"year": 2025, "eps": 5.82, "currency": "EUR", "published": "2026-04-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92627"}
+    ]
+  },
+  "LKRI": {
+    "isin": "HRLKRIRA0007", "yieldFrom": "2022-01-10",
+    "dividends": [],
+    "results": [
+      {"year": 2021, "eps": 0.04, "currency": "HRK", "published": "2022-05-17", "source": "https://eho.zse.hr/en/financial-reports/view/23579"},
+      {"year": 2022, "eps": 4.3, "currency": "HRK", "published": "2023-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/25645"},
+      {"year": 2023, "eps": 0.61, "currency": "EUR", "published": "2024-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/28001"},
+      {"year": 2024, "eps": 0.67, "currency": "EUR", "published": "2025-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/29826"},
+      {"year": 2025, "eps": 0.72, "currency": "EUR", "published": "2026-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/31679"}
+    ]
+  },
+  "MDKA": {
+    "isin": "HRMDKARA0000", "yieldFrom": "2021-05-07",
+    "dividends": [
+      {"ex": "2021-05-07", "pay": "2021-06-09", "amount": 1400.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/37798"},
+      {"ex": "2022-04-29", "pay": "2022-05-04", "amount": 1400.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/43755"},
+      {"ex": "2023-04-28", "pay": "2023-05-04", "amount": 215.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/49744"},
+      {"ex": "2024-04-30", "pay": "2024-05-07", "amount": 200.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/55553"},
+      {"ex": "2025-05-02", "pay": null, "amount": 200.0, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61390"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 3524.69, "currency": "HRK", "published": "2022-03-22", "source": "https://eho.zse.hr/en/financial-reports/view/22654"},
+      {"year": 2022, "eps": 4032.05, "currency": "HRK", "published": "2023-03-23", "source": "https://eho.zse.hr/en/financial-reports/view/24998"},
+      {"year": 2023, "eps": 693.51, "currency": "EUR", "published": "2024-03-20", "source": "https://eho.zse.hr/en/financial-reports/view/27304"},
+      {"year": 2024, "eps": 701.49, "currency": "EUR", "published": "2025-03-20", "source": "https://eho.zse.hr/en/financial-reports/view/29329"},
+      {"year": 2025, "eps": 959.63, "currency": "EUR", "published": "2026-03-24", "source": "https://eho.zse.hr/en/financial-reports/view/31365"}
+    ]
+  },
+  "MONP": {
+    "isin": "HRMONPRA0007", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2022-06-30", "pay": "2022-07-22", "amount": 1.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/44246"},
+      {"ex": "2023-06-21", "pay": "2023-07-14", "amount": 0.18, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/50211"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 1.57, "currency": "HRK", "published": "2022-04-14", "source": "https://eho.zse.hr/en/financial-reports/view/22781"},
+      {"year": 2022, "eps": 2.27, "currency": "HRK", "published": "2023-04-11", "source": "https://eho.zse.hr/en/financial-reports/view/25100"}
+    ]
+  },
+  "NLBR": {
+    "isin": "SI0021117344", "yieldFrom": "2019-06-14",
+    "dividends": [
+      {"ex": "2019-06-14", "pay": "2019-06-18", "amount": 7.13, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67980"},
+      {"ex": "2021-06-18", "pay": "2021-06-22", "amount": 0.6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=76422"},
+      {"ex": "2021-10-14", "pay": "2021-10-18", "amount": 0.64, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=76422"},
+      {"ex": "2021-12-22", "pay": "2021-12-24", "amount": 3.37, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=78957"},
+      {"ex": "2022-06-24", "pay": "2022-06-28", "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=86041"},
+      {"ex": "2022-12-16", "pay": "2022-12-20", "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=87767"},
+      {"ex": "2023-06-23", "pay": "2023-06-27", "amount": 2.75, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88709"},
+      {"ex": "2023-12-15", "pay": "2023-12-19", "amount": 2.75, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89310"},
+      {"ex": "2024-06-21", "pay": "2024-06-25", "amount": 5.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89956"},
+      {"ex": "2024-12-13", "pay": "2024-12-17", "amount": 5.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89956"},
+      {"ex": "2025-06-20", "pay": "2025-06-24", "amount": 6.43, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91579"},
+      {"ex": "2025-12-19", "pay": "2025-12-23", "amount": 6.43, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92105"},
+      {"ex": "2026-06-19", "pay": "2026-06-23", "amount": 6.92, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92700"},
+      {"ex": "2026-12-18", "pay": "2026-12-22", "amount": 6.92, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92700"}
+    ],
+    "results": [
+      {"year": 2018, "eps": 10.2, "currency": "EUR", "published": "2019-04-12", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67572"},
+      {"year": 2019, "eps": 9.7, "currency": "EUR", "published": "2020-05-04", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=70419"},
+      {"year": 2020, "eps": 13.5, "currency": "EUR", "published": "2021-04-08", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=74015"},
+      {"year": 2021, "eps": 11.8, "currency": "EUR", "published": "2022-04-14", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85621"},
+      {"year": 2022, "eps": 22.3, "currency": "EUR", "published": "2023-04-13", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88270"},
+      {"year": 2023, "eps": 27.5, "currency": "EUR", "published": "2024-04-11", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89833"},
+      {"year": 2024, "eps": 25.7, "currency": "EUR", "published": "2025-04-10", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91251"},
+      {"year": 2025, "eps": 25.2, "currency": "EUR", "published": "2026-04-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92569"}
+    ]
+  },
+  "PETG": {
+    "isin": "SI0031102153", "yieldFrom": "2015-04-28",
+    "dividends": [
+      {"ex": "2015-04-28", "pay": "2015-08-12", "amount": 11.7, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=57122"},
+      {"ex": "2016-04-25", "pay": "2016-08-12", "amount": 12.6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59552"},
+      {"ex": "2017-08-09", "pay": null, "amount": 14, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62991"},
+      {"ex": "2018-08-08", "pay": null, "amount": 16, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=66038"},
+      {"ex": "2019-08-07", "pay": null, "amount": 18, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67835"},
+      {"ex": "2020-08-05", "pay": null, "amount": 22, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=70917"},
+      {"ex": "2021-08-04", "pay": null, "amount": 22, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=76313"},
+      {"ex": "2022-08-03", "pay": null, "amount": 30, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85886"},
+      {"ex": "2023-08-02", "pay": null, "amount": 1.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88134"},
+      {"ex": "2024-07-31", "pay": null, "amount": 1.8, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89679"},
+      {"ex": "2025-07-30", "pay": null, "amount": 2.1, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91486"},
+      {"ex": "2026-07-29", "pay": null, "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92807"}
+    ],
+    "results": [
+      {"year": 2013, "eps": 25.6, "currency": "EUR", "published": "2014-03-14", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=53990"},
+      {"year": 2014, "eps": 29.46, "currency": "EUR", "published": "2015-03-13", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=56746"},
+      {"year": 2015, "eps": 31.68, "currency": "EUR", "published": "2016-03-11", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59246"},
+      {"year": 2016, "eps": 35.24, "currency": "EUR", "published": "2017-02-17", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62316"},
+      {"year": 2017, "eps": 39.47, "currency": "EUR", "published": "2018-03-07", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65539"},
+      {"year": 2018, "eps": 44.68, "currency": "EUR", "published": "2019-03-08", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67383"},
+      {"year": 2019, "eps": 51.19, "currency": "EUR", "published": "2020-03-13", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69092"},
+      {"year": 2020, "eps": 35.19, "currency": "EUR", "published": "2021-03-19", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=73870"},
+      {"year": 2021, "eps": 60.56, "currency": "EUR", "published": "2022-03-18", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85489"},
+      {"year": 2022, "eps": 0.11, "currency": "EUR", "published": "2023-04-14", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88275"},
+      {"year": 2023, "eps": 3.29, "currency": "EUR", "published": "2024-04-19", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89880"},
+      {"year": 2024, "eps": 3.37, "currency": "EUR", "published": "2025-04-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91235"},
+      {"year": 2025, "eps": 4.23, "currency": "EUR", "published": "2026-04-10", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92576"}
+    ]
+  },
+  "PODR": {
+    "isin": "HRPODRRA0004", "yieldFrom": "2021-07-28",
+    "dividends": [
+      {"ex": "2021-07-28", "pay": "2021-08-27", "amount": 9.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/38362"},
+      {"ex": "2022-07-13", "pay": "2022-08-12", "amount": 13.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/44210"},
+      {"ex": "2023-06-15", "pay": "2023-07-14", "amount": 2.65, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/49919"},
+      {"ex": "2024-06-13", "pay": "2024-07-12", "amount": 3.2, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/55702"},
+      {"ex": "2025-07-16", "pay": "2025-07-30", "amount": 3.2, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/62098"},
+      {"ex": "2026-06-29", "pay": "2026-07-10", "amount": 3.2, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67293"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 44.1, "currency": "HRK", "published": "2022-04-04", "source": "https://eho.zse.hr/en/financial-reports/view/22737"},
+      {"year": 2022, "eps": 52.6, "currency": "HRK", "published": "2023-04-04", "source": "https://eho.zse.hr/en/financial-reports/view/25046"},
+      {"year": 2023, "eps": 9.4, "currency": "EUR", "published": "2024-04-04", "source": "https://eho.zse.hr/en/financial-reports/view/27362"},
+      {"year": 2024, "eps": 10.5, "currency": "EUR", "published": "2025-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/29801"},
+      {"year": 2025, "eps": 19.1, "currency": "EUR", "published": "2026-03-31", "source": "https://eho.zse.hr/en/financial-reports/view/31408"}
+    ]
+  },
+  "POSR": {
+    "isin": "SI0021110513", "yieldFrom": "2016-08-31",
+    "dividends": [
+      {"ex": "2016-08-31", "pay": null, "amount": 0.8, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=61377"},
+      {"ex": "2017-06-16", "pay": "2017-06-20", "amount": 0.8, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62711"},
+      {"ex": "2018-06-12", "pay": "2018-06-14", "amount": 0.8, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65747"},
+      {"ex": "2019-06-12", "pay": "2019-06-14", "amount": 0.95, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67547"},
+      {"ex": "2021-06-08", "pay": "2021-06-10", "amount": 0.85, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=76341"},
+      {"ex": "2022-07-08", "pay": "2022-07-12", "amount": 1.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=86057"},
+      {"ex": "2023-06-19", "pay": "2023-06-21", "amount": 1.6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88648"},
+      {"ex": "2024-06-10", "pay": "2024-06-12", "amount": 1.75, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90112"},
+      {"ex": "2025-06-09", "pay": "2025-06-11", "amount": 2.25, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91477"},
+      {"ex": "2026-06-09", "pay": "2026-06-11", "amount": 2.75, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92728"}
+    ],
+    "results": [
+      {"year": 2013, "eps": 1.23, "currency": "EUR", "published": "2014-04-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=54251"},
+      {"year": 2014, "eps": 1.82, "currency": "EUR", "published": "2015-04-08", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=56951"},
+      {"year": 2015, "eps": 2.02, "currency": "EUR", "published": "2016-04-06", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59402"},
+      {"year": 2016, "eps": 2.08, "currency": "EUR", "published": "2017-04-06", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62649"},
+      {"year": 2017, "eps": 2.0, "currency": "EUR", "published": "2018-04-05", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65708"},
+      {"year": 2018, "eps": 2.76, "currency": "EUR", "published": "2019-04-04", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67531"},
+      {"year": 2019, "eps": 3.22, "currency": "EUR", "published": "2020-03-26", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69202"},
+      {"year": 2020, "eps": 3.63, "currency": "EUR", "published": "2021-04-12", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=74019"},
+      {"year": 2021, "eps": 4.91, "currency": "EUR", "published": "2022-04-26", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85704"},
+      {"year": 2022, "eps": 4.39, "currency": "EUR", "published": "2023-03-23", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88163"},
+      {"year": 2023, "eps": 4.16, "currency": "EUR", "published": "2024-04-05", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89789"},
+      {"year": 2024, "eps": 5.66, "currency": "EUR", "published": "2025-04-04", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91186"},
+      {"year": 2025, "eps": 7.35, "currency": "EUR", "published": "2026-04-03", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92501"}
+    ]
+  },
+  "RIVP": {
+    "isin": "HRRIVPRA0000", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2022-09-26", "pay": "2022-09-28", "amount": 1.2, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/45751"},
+      {"ex": "2023-04-27", "pay": "2023-05-10", "amount": 0.2, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/48756"},
+      {"ex": "2024-04-29", "pay": "2024-05-24", "amount": 0.22, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/54596"},
+      {"ex": "2025-06-17", "pay": "2025-06-25", "amount": 0.24, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61749"},
+      {"ex": "2026-04-28", "pay": "2026-05-07", "amount": 0.27, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/66054"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 0.86, "currency": "HRK", "published": "2022-02-25", "source": "https://eho.zse.hr/en/financial-reports/view/22297"},
+      {"year": 2022, "eps": 1.21, "currency": "HRK", "published": "2023-02-28", "source": "https://eho.zse.hr/en/financial-reports/view/24931"},
+      {"year": 2023, "eps": 0.22, "currency": "EUR", "published": "2024-02-28", "source": "https://eho.zse.hr/en/financial-reports/view/27093"},
+      {"year": 2024, "eps": 0.21, "currency": "EUR", "published": "2025-04-15", "source": "https://eho.zse.hr/en/financial-reports/view/29455"},
+      {"year": 2025, "eps": 0.36, "currency": "EUR", "published": "2026-02-26", "source": "https://eho.zse.hr/en/financial-reports/view/31116"}
+    ]
+  },
+  "SALR": {
+    "isin": "SI0031110453", "yieldFrom": "2018-01-12",
+    "dividends": [
+      {"ex": "2018-01-12", "pay": "2018-01-16", "amount": 15, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=64218"},
+      {"ex": "2018-05-04", "pay": "2018-05-08", "amount": 20, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65816"},
+      {"ex": "2019-02-18", "pay": "2019-02-20", "amount": 15, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67111"},
+      {"ex": "2019-06-10", "pay": "2019-06-12", "amount": 22, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67663"},
+      {"ex": "2020-01-14", "pay": "2020-01-16", "amount": 20, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=68842"},
+      {"ex": "2020-05-04", "pay": "2020-05-06", "amount": 25, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69109"},
+      {"ex": "2021-01-12", "pay": "2021-01-14", "amount": 25, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=73590"},
+      {"ex": "2021-04-28", "pay": "2021-04-30", "amount": 30, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=75061"},
+      {"ex": "2022-01-12", "pay": "2022-01-14", "amount": 30, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=83150"},
+      {"ex": "2022-05-04", "pay": "2022-05-06", "amount": 35, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85497"},
+      {"ex": "2023-01-11", "pay": "2023-01-13", "amount": 35, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=87836"},
+      {"ex": "2023-04-25", "pay": "2023-04-28", "amount": 35, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88298"},
+      {"ex": "2024-01-09", "pay": "2024-01-11", "amount": 35, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89370"},
+      {"ex": "2024-04-23", "pay": "2024-04-26", "amount": 35, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89649"},
+      {"ex": "2025-01-09", "pay": "2025-01-13", "amount": 40, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90883"},
+      {"ex": "2025-04-25", "pay": "2025-04-29", "amount": 40, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91065"},
+      {"ex": "2026-01-15", "pay": "2026-01-19", "amount": 0.6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92132"},
+      {"ex": "2026-04-28", "pay": "2026-04-30", "amount": 0.6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92383"},
+      {"ex": "2027-01-14", "pay": "2027-01-18", "amount": 0.65, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=93439"}
+    ],
+    "results": [
+      {"year": 2013, "eps": 21.35, "currency": "EUR", "published": "2014-03-24", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=54091"},
+      {"year": 2014, "eps": 38.47, "currency": "EUR", "published": "2015-04-03", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=56935"},
+      {"year": 2015, "eps": 32.64, "currency": "EUR", "published": "2016-04-14", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59475"},
+      {"year": 2016, "eps": 33.38, "currency": "EUR", "published": "2017-04-13", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62718"},
+      {"year": 2017, "eps": 38.17, "currency": "EUR", "published": "2018-03-20", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65626"},
+      {"year": 2018, "eps": 42.54, "currency": "EUR", "published": "2019-04-25", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67664"},
+      {"year": 2019, "eps": 56.55, "currency": "EUR", "published": "2020-03-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69108"},
+      {"year": 2020, "eps": 97.06, "currency": "EUR", "published": "2021-03-15", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=73847"},
+      {"year": 2021, "eps": 124.61, "currency": "EUR", "published": "2022-03-21", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85483"},
+      {"year": 2022, "eps": 125.46, "currency": "EUR", "published": "2023-03-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88080"},
+      {"year": 2023, "eps": 97.86, "currency": "EUR", "published": "2024-03-11", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89651"},
+      {"year": 2024, "eps": 121.98, "currency": "EUR", "published": "2025-03-11", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91053"},
+      {"year": 2025, "eps": 2.03, "currency": "EUR", "published": "2026-03-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92384"}
+    ]
+  },
+  "SPAN": {
+    "isin": "HRSPANRA0007", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2022-06-15", "pay": "2022-07-01", "amount": 5.0, "currency": "HRK", "source": "https://eho.zse.hr/en/issuer-announcements/view/44186"},
+      {"ex": "2023-06-19", "pay": "2023-07-03", "amount": 1.33, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/50175"},
+      {"ex": "2024-06-21", "pay": "2024-07-05", "amount": 0.3, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/56003"},
+      {"ex": "2025-06-16", "pay": "2025-07-01", "amount": 0.8, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61729"},
+      {"ex": "2026-06-24", "pay": "2026-07-03", "amount": 1.35, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67410"}
+    ],
+    "results": [
+      {"year": 2021, "eps": 15.54, "currency": "HRK", "published": "2022-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/23167"},
+      {"year": 2022, "eps": 25.85, "currency": "HRK", "published": "2023-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/25463"},
+      {"year": 2023, "eps": 0.59, "currency": "EUR", "published": "2024-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/27836"},
+      {"year": 2024, "eps": 1.74, "currency": "EUR", "published": "2025-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/29924"},
+      {"year": 2025, "eps": 2.95, "currency": "EUR", "published": "2026-04-30", "source": "https://eho.zse.hr/en/financial-reports/view/31949"}
+    ]
+  },
+  "TLSG": {
+    "isin": "SI0031104290", "yieldFrom": "2017-07-18",
+    "dividends": [
+      {"ex": "2017-07-18", "pay": "2017-07-20", "amount": 5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62811"},
+      {"ex": "2018-07-06", "pay": "2018-07-10", "amount": 14.3, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=66006"},
+      {"ex": "2019-10-25", "pay": "2019-10-29", "amount": 4.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=68322"},
+      {"ex": "2020-06-17", "pay": "2020-06-19", "amount": 3.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=70697"},
+      {"ex": "2021-07-30", "pay": "2021-08-03", "amount": 4.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=76458"},
+      {"ex": "2022-07-29", "pay": "2022-08-02", "amount": 4.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=86029"},
+      {"ex": "2023-12-29", "pay": "2024-01-04", "amount": 6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88711"},
+      {"ex": "2024-03-20", "pay": "2024-03-22", "amount": 3.1, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89552"},
+      {"ex": "2024-08-21", "pay": "2024-08-23", "amount": 3.1, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89552"},
+      {"ex": "2025-08-20", "pay": "2025-08-22", "amount": 4, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91597"},
+      {"ex": "2026-08-24", "pay": "2026-08-26", "amount": 4.6, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=93094"}
+    ],
+    "results": [
+      {"year": 2014, "eps": 0.25, "currency": "EUR", "published": "2015-04-09", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=56961"},
+      {"year": 2015, "eps": 10.47, "currency": "EUR", "published": "2016-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59350"},
+      {"year": 2016, "eps": 6.14, "currency": "EUR", "published": "2017-03-21", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62533"},
+      {"year": 2017, "eps": 1.39, "currency": "EUR", "published": "2018-04-05", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65719"},
+      {"year": 2018, "eps": 5.12, "currency": "EUR", "published": "2019-03-28", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67492"},
+      {"year": 2019, "eps": 0.19, "currency": "EUR", "published": "2020-04-02", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69272"},
+      {"year": 2020, "eps": 3.82, "currency": "EUR", "published": "2021-04-26", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=76141"},
+      {"year": 2021, "eps": 5.82, "currency": "EUR", "published": "2022-04-21", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85639"},
+      {"year": 2022, "eps": 5.77, "currency": "EUR", "published": "2023-04-28", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88390"},
+      {"year": 2023, "eps": 7.24, "currency": "EUR", "published": "2024-04-17", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89858"},
+      {"year": 2024, "eps": 8.49, "currency": "EUR", "published": "2025-04-17", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91275"},
+      {"year": 2025, "eps": 9.32, "currency": "EUR", "published": "2026-04-16", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92610"}
+    ]
+  },
+  "UKIG": {
+    "isin": "SI0031108994", "yieldFrom": "2018-01-01",
+    "dividends": [
+      {"ex": "2022-08-08", "pay": null, "amount": 0.34, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=87104"},
+      {"ex": "2024-01-03", "pay": "2024-01-05", "amount": 0.34, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88779"}
+    ],
+    "results": [
+      {"year": 2013, "eps": -1.4, "currency": "EUR", "published": "2014-04-30", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=54421"},
+      {"year": 2014, "eps": 1.13, "currency": "EUR", "published": "2015-04-30", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=57232"},
+      {"year": 2015, "eps": 1.61, "currency": "EUR", "published": "2016-04-29", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59622"},
+      {"year": 2016, "eps": 2.64, "currency": "EUR", "published": "2017-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62598"},
+      {"year": 2017, "eps": 1.14, "currency": "EUR", "published": "2018-03-30", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65687"},
+      {"year": 2018, "eps": 3.62, "currency": "EUR", "published": "2019-03-29", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67509"},
+      {"year": 2019, "eps": 2.88, "currency": "EUR", "published": "2020-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69245"},
+      {"year": 2020, "eps": -1.58, "currency": "EUR", "published": "2021-04-23", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=75092"},
+      {"year": 2021, "eps": 3.16, "currency": "EUR", "published": "2022-04-22", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85672"},
+      {"year": 2022, "eps": 3.05, "currency": "EUR", "published": "2023-04-26", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88387"},
+      {"year": 2023, "eps": 1.01, "currency": "EUR", "published": "2024-04-26", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89935"},
+      {"year": 2024, "eps": -20.16, "currency": "EUR", "published": "2025-04-25", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91339"},
+      {"year": 2025, "eps": -2.72, "currency": "EUR", "published": "2026-04-29", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92691"}
+    ]
+  },
+  "ULPL": {
+    "isin": "HRULPLRA0002", "yieldFrom": "2022-01-10",
+    "dividends": [],
+    "results": []
+  },
+  "VLEN": {
+    "isin": "HRVLENRB0001", "yieldFrom": "2022-01-10",
+    "dividends": [],
+    "results": []
+  },
+  "VZZR": {
+    "isin": "SI0031118167", "yieldFrom": "2026-03-04",
+    "dividends": [],
+    "results": [
+      {"year": 2025, "eps": -0.06, "currency": "EUR", "published": "2026-04-23", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92672"}
+    ]
+  },
+  "ZB": {
+    "isin": "HRZB00RA0003", "yieldFrom": "2022-01-10",
+    "dividends": [
+      {"ex": "2024-06-13", "pay": "2024-06-21", "amount": 0.05, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/55919"},
+      {"ex": "2025-06-17", "pay": "2025-06-26", "amount": 0.055, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/61801"},
+      {"ex": "2026-06-10", "pay": "2026-06-18", "amount": 0.061, "currency": "EUR", "source": "https://eho.zse.hr/en/issuer-announcements/view/67278"}
+    ],
+    "results": [
+      {"year": 2022, "eps": 0.28, "currency": "HRK", "published": "2023-04-26", "source": "https://eho.zse.hr/en/financial-reports/view/25281"},
+      {"year": 2023, "eps": 0.03, "currency": "EUR", "published": "2024-04-29", "source": "https://eho.zse.hr/en/financial-reports/view/27711"},
+      {"year": 2024, "eps": 0.09, "currency": "EUR", "published": "2025-04-28", "source": "https://eho.zse.hr/en/financial-reports/view/29668"},
+      {"year": 2025, "eps": 0.24, "currency": "EUR", "published": "2026-04-24", "source": "https://eho.zse.hr/en/financial-reports/view/31606"}
+    ]
+  },
+  "ZVTG": {
+    "isin": "SI0021111651", "yieldFrom": "2015-06-10",
+    "dividends": [
+      {"ex": "2015-06-10", "pay": null, "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=57647"},
+      {"ex": "2016-06-01", "pay": null, "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=60915"},
+      {"ex": "2017-06-14", "pay": "2017-06-16", "amount": 2.5, "currency": "EUR", "source": null},
+      {"ex": "2018-06-12", "pay": "2018-06-14", "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65856"},
+      {"ex": "2019-06-11", "pay": "2019-06-13", "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67495"},
+      {"ex": "2021-06-08", "pay": "2021-06-10", "amount": 1.7, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=75078"},
+      {"ex": "2022-06-06", "pay": "2022-06-08", "amount": 3.7, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85907"},
+      {"ex": "2023-06-19", "pay": "2023-06-21", "amount": 2.5, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88657"},
+      {"ex": "2024-06-17", "pay": "2024-06-19", "amount": 1.75, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=90162"},
+      {"ex": "2025-06-16", "pay": "2025-06-18", "amount": 2.8, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91318"},
+      {"ex": "2026-06-15", "pay": "2026-06-17", "amount": 3.0, "currency": "EUR", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92842"}
+    ],
+    "results": [
+      {"year": 2013, "eps": 3.06, "currency": "EUR", "published": "2014-04-08", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=54231"},
+      {"year": 2014, "eps": 3.77, "currency": "EUR", "published": "2015-04-03", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=56925"},
+      {"year": 2015, "eps": 3.91, "currency": "EUR", "published": "2016-04-06", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=59399"},
+      {"year": 2016, "eps": 3.62, "currency": "EUR", "published": "2017-04-05", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=62636"},
+      {"year": 2017, "eps": 3.07, "currency": "EUR", "published": "2018-03-30", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=65690"},
+      {"year": 2018, "eps": 3.56, "currency": "EUR", "published": "2019-03-29", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=67497"},
+      {"year": 2019, "eps": 3.69, "currency": "EUR", "published": "2020-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=69234"},
+      {"year": 2020, "eps": 3.24, "currency": "EUR", "published": "2021-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=73929"},
+      {"year": 2021, "eps": 4.97, "currency": "EUR", "published": "2022-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=85564"},
+      {"year": 2022, "eps": 4.85, "currency": "EUR", "published": "2023-04-07", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=88243"},
+      {"year": 2023, "eps": 0.71, "currency": "EUR", "published": "2024-03-29", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=89772"},
+      {"year": 2024, "eps": 5.76, "currency": "EUR", "published": "2025-03-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=91136"},
+      {"year": 2025, "eps": 6.0, "currency": "EUR", "published": "2026-03-30", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92442"}
+    ]
+  }
+}

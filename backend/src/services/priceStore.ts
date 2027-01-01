@@ -41,9 +41,20 @@ export const SPLITS: Record<string, { firstDay: string; factor: number; shares?:
     SI0031102153: { firstDay: '2022-11-01', factor: 19.6, shares: 20 },
     HRATGRRA0003: { firstDay: '2022-07-19', factor: 4 },
     HRPLAGRA0003: { firstDay: '2018-01-09', factor: 4 },
+    HRMRULRA0009: { firstDay: '2025-09-10', factor: 10 },
+    HRKOEIRA0009: { firstDay: '2026-12-30', factor: 10 },
     // old shares were merged: 100 into 1, and 50 into 1
     HRDLKVRA0006: { firstDay: '2021-07-27', factor: 1 / 100 },
     HRDDJHRA0007: { firstDay: '2022-07-14', factor: 1 / 50 },
+};
+
+/**
+ * Shares can get a new ISIN with a split, and the exchange then has no new prices under the old one. It has all prices
+ * under the new one. The app keeps the old one in its database, so that portfolios and watchlists stay as they are.
+ */
+export const NEW_ISINS: Record<string, string> = {
+    HRMRULRA0009: 'HRMRULRB0008',
+    HRKOEIRA0009: 'HRKOEIRB0008',
 };
 
 const STOCK_COLUMNS = [

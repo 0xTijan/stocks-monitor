@@ -3,6 +3,7 @@
 use crate::check::Plan;
 use crate::market::{Index, Info, Item, Market, Position, Row, Stock};
 use crate::timeframe::{Day, Timeframe, date_of, parse_day};
+use crate::words;
 use gloo_net::http::Request;
 use parser_core::ast::{ScriptError, Span};
 use serde::Deserialize;
@@ -66,6 +67,10 @@ pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>, u
         _ => first,
     };
     let period = format!("from={}&until={}", date_of(from), date_of(until));
+
+    if words::REPORTED.iter().any(|word| script.contains(word)) {
+        market.reported = serde_json::from_str(&found("/api/reported").await?).map_err(failed)?;
+    }
 
     if plan.stocks {
         let stocks: Vec<Stock> = serde_json::from_str(&found("/api/stocks").await?).map_err(failed)?;

@@ -33,6 +33,7 @@ Four decisions explain most of the code:
 | `parser/parser_core` | Reads scripts |
 | `parser/evaluator_core` | Checks and calculates them |
 | `scripts` | Price history for the first start, as JSON, and the tools that made it |
+| `scripts/reported.json` | Past dividends and earnings per share, with their sources |
 | `sql/schema.sql` | All tables |
 | `docs`, `parser/docs.md` | This documentation |
 
@@ -59,6 +60,8 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `daily_prices` | One day of a company | `stock_isin`, `date` |
 | `index_values` | One day of an index | `index_isin`, `date` |
 | `sync_state` | How far the prices of an item are downloaded | `isin` |
+| `dividends` | A dividend for one share | `id` |
+| `results` | Earnings per share of one year | `stock_isin`, `year` |
 | `portfolios` | A portfolio | `id` |
 | `portfolio_entries` | A purchase, sale, dividend, split, deposit, withdrawal, interest or fee | `id` |
 | `user_data` | One setting of the website, as JSON | `key` |
@@ -119,6 +122,8 @@ All of this is in `priceStore.ts`, before saving:
 - **Kuna:** prices before 2023 are divided by 7.5. This is not the official 7.5345, so the portfolio corrects it when it needs the price that was really paid.
 - **Splits:** the list `SPLITS` has a date and a factor. Older prices are divided by it, and older volumes multiplied. A factor below 1 is the opposite, many shares merged into one. Prices that were saved before a split was on the list are corrected once, at the next start (`correctSplits` in `initDatabase.ts`). `stocks.corrected_split` remembers it.
 
+Some splits also give a company a **new ISIN**, and the exchange then stops giving prices under the old one. `NEW_ISINS` in `priceStore.ts` says which one to ask for. In the database, the company keeps its old ISIN, so trades, lists and drawings stay connected.
+
 Splits that are not in the list are found later, in two places: for the all-time high, and in the portfolio. A fall in one day to a third or less counts as a split if the ratio is within 3% of a whole number. A split 1:2 is not found, because a real fall can look the same.
 
 ### Gold and silver
@@ -129,6 +134,41 @@ P_{\text{EUR}} = \frac{P_{\text{USD}}}{\text{EURUSD}}
 ```
 
 The daily silver prices of the source follow a contract that hardly trades any more. So the last 700 days are put together from hourly prices, and a trading day starts at 18:00 New York time the evening before. Grams are calculated on reading, with 31.1034768 g in an ounce.
+
+## Dividends and results
+
+### Their sources
+
+| What | Ljubljana | Zagreb |
+| --- | --- | --- |
+| Past numbers | `scripts/reported.json`, put together from announcements on SEOnet | the same file, from announcements on EHO |
+| New dividends | The page of the share, every 20 hours. It shows only the latest one | Decisions of shareholders' meetings on EHO, every 72 hours |
+| New results | Yearly reports on SEOnet, from February, every 72 hours | Audited yearly reports on EHO, the same |
+
+`syncReported.ts` runs at the start and every hour, one company after another.
+
+Yearly reports are ESEF files: a zip with a web page, in which the numbers have tags. `esef.ts` looks for `ifrs-full:BasicEarningsLossPerShare` of the whole year without other dimensions. To be safe, the number is compared with the profit of the owners divided by the number of shares, and it is saved only when the two are close. A report without the tag, or with a strange number, is skipped. Its `id` stays in `sync_state.results_tried`, so that a large file isn't downloaded twice.
+
+### What is saved
+Amounts are saved as they were published. On reading, `reported.ts` turns kuna into euros with the official rate 7.5345, and divides everything from before a split on the `SPLITS` list by its factor.
+
+- **`origin`** is `list` (the file), `web` or `user`. At every start the rows from the file are written again, so corrections in a new version arrive by themselves.
+- **`hidden`** marks what the user deleted or replaced. The row stays, so that the same number isn't added again.
+- **The same dividend** is recognized by its amount and a date up to 10 days away.
+- **`stocks.yield_from`** is the day from which all dividends of the year before are known. Before it, the yield is missing, and not 0.
+
+### In scripts
+The engine loads `/api/reported` only when a script has `pe`, `eps` or `dividend_yield`. For day *t*, with closing price *P*:
+
+- *E* is the result with the newest day of publishing that is not after *t*. It counts for 550 days.
+- *s* is the newest ex-date that is not after *t*. If it is more than 400 days old, the yield is 0.
+- Dividends are added up over the 330 days before *s*, and not over a year before *t*. Otherwise two yearly dividends would count at once when one comes a few days earlier than last year.
+
+```math
+\text{pe}_t = \frac{P_t}{E_t} \;\text{ for } E_t > 0
+\qquad
+\text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 330 < d \le s} D_d
+```
 
 ## Backend API
 
@@ -145,12 +185,14 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /portfolios` | Portfolios, entries, and the prices needed to calculate them |
 | `POST`, `PUT`, `DELETE /portfolios…` | Changes portfolios and `/portfolios/entries` |
 | `GET /portfolios/close/:symbol/:date` | The price on a day, for the entry form |
+| `GET /reported`, `/reported/:isin` | Dividends and earnings per share: of all companies for the engine, or of one with its sources |
+| `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Changes them, also with `/results` |
 | `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
 | `GET /logos`, `/logos/:isin` | Which logos there are, and one of them |
 | `GET /branding`, `/phone` | Your own name, and the QR codes |
 | `GET /daily-update` (without `/api`) | Downloads new prices, and answers when it is done |
 
-A mistake in a portfolio entry gives the status 400 with `{ "error": "…" }`. The messages are in English, and `tError` on the website translates them.
+A mistake in what was typed in gives the status 400 with `{ "error": "…" }`. The messages are in English, and `tError` on the website translates them.
 
 `SHOW_ONLY` becomes the SQL condition `VISIBLE` in `config/country.ts`. Only reading uses it. Downloads and the portfolio ignore it.
 
@@ -387,6 +429,8 @@ git checkout ../../frontend/public/wasm/package.json
 | --- | --- |
 | A new company | Its ISIN in `scripts/config.js`, then `node sync.js` in `scripts`. The next start imports it |
 | A split | `SPLITS` in `priceStore.ts`. The next start corrects the prices that are already saved |
+| A new ISIN after a split | `NEW_ISINS` in `priceStore.ts`, and the new number of shares in `scripts/metadata_stocks` |
+| A past dividend or result | `scripts/reported.json`. The next start takes it over |
 | An indicator | `indicators.rs`, `FUNCTIONS` in `words.rs`, `indicator()` in `calc.rs`. For the menu also `INDICATORS` in `script.ts` |
 | A word such as `volume` | `FIELDS` in `words.rs`, `field()` in `calc.rs` |
 | What the editor suggests for a word | `words.ts`, and its Slovenian text in `sl.ts` |
@@ -401,7 +445,9 @@ git checkout ../../frontend/public/wasm/package.json
 
 - **Companies that left the exchange are missing.** Screens in the past see only those that are listed today, so the results look better than they really were.
 - **Strategy tests trade at the opening price,** as if an order never moved it. They only warn when it is large for that day.
-- **Dividends are not in the prices,** and are not saved for companies. Only the portfolio knows the ones you typed in.
+- **Dividends are not in the prices,** so charts fall on the ex-date, and strategy tests don't count them as gain.
+- **Not every company has dividends and results.** Some publish no readable report, and on the page of Ljubljana a dividend can be missed if two come between two checks.
+- **Corrected reports are not noticed.** The first published number stays.
 - **The number of shares is today's,** so `market_cap` in the past is an estimate.
 - **Prices are only daily.** What happened during a day is not known.
 - **Only one person at a time.** Two open pages overwrite each other's settings, and the last one wins.

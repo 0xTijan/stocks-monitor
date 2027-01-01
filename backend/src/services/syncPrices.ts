@@ -3,7 +3,7 @@ import { parse } from 'csv-parse/sync';
 import { pool } from '../config/db';
 import { needsCheck, toIsoDate } from '../helpers/dates';
 import { fetchMetal, isMetal } from './metals';
-import { IndexRecord, saveIndexValues, saveStockPrices, StockRecord } from './priceStore';
+import { IndexRecord, NEW_ISINS, saveIndexValues, saveStockPrices, StockRecord } from './priceStore';
 
 const FIRST_DATE = '2015-01-01';
 const PARALLEL = 4;
@@ -32,7 +32,7 @@ export interface SyncResult {
 const fetchExchange = async (item: Instrument, from: string, till: string) => {
     const [host, mic] = item.isin.startsWith('HR') ? ['rest.zse.hr', 'XZAG'] : ['rest.ljse.si', 'XLJU'];
     const type = item.kind === 'stock' ? 'security-history' : 'index-history';
-    const url = `https://${host}/web/Bvt9fe2peQ7pwpyYqODM/${type}/${mic}/${item.isin}/${from}/${till}/json`;
+    const url = `https://${host}/web/Bvt9fe2peQ7pwpyYqODM/${type}/${mic}/${NEW_ISINS[item.isin] ?? item.isin}/${from}/${till}/json`;
     const { data } = await axios.get(url, { timeout: TIMEOUT_MS });
     if (!Array.isArray(data?.history)) throw new Error('unexpected response');
     return data.history;

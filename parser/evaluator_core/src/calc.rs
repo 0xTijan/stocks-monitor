@@ -1,7 +1,8 @@
 //! Calculates an expression for one item: one value for every candle
 use crate::check::{Plan, calculate};
 use crate::indicators::*;
-use crate::market::{Formula, Info as Facts, Item, Market, Position};
+use crate::market::{Formula, Info as Facts, Item, Market, Position, Reported};
+use crate::timeframe::Day;
 use crate::words::{self, Function, Plain, Source};
 use parser_core::ast::*;
 use std::cell::RefCell;
@@ -176,6 +177,9 @@ impl<'a> Calculator<'a> {
             "turnover" => Value::series(item.turnover.clone()),
             "quantity" => quantity,
             "market_cap" => both(&quantity, &or_latest(&item.close, price), item.dates.len(), Op::Mul),
+            "pe" => Value::series(combine(&item.close, &self.reported(item, Reported::earnings_on), |price, eps| if eps > 0.0 { price / eps } else { f64::NAN })),
+            "eps" => Value::series(self.reported(item, Reported::earnings_on)),
+            "dividend_yield" => Value::series(combine(&item.close, &self.reported(item, Reported::dividends_on), |price, paid| paid / price * 100.0)),
             "country" => text(|t| t.country.clone()),
             "symbol" => text(|t| t.symbol.clone()),
             "name" => text(|t| t.name.clone()),
@@ -197,6 +201,12 @@ impl<'a> Calculator<'a> {
                 }
             },
         }
+    }
+
+    /// A number of the company for every candle, as it was known on the last day of the candle
+    fn reported(&self, item: &Item, number: fn(&Reported, Day) -> f64) -> Vec<f64> {
+        let company = if let Facts::Stock(stock) = &item.info { self.market.reported.get(&stock.isin) } else { None };
+        item.ends.iter().map(|day| company.map_or(f64::NAN, |c| number(c, *day))).collect()
     }
 
     fn position(&self, word: &str, item: &Item) -> f64 {

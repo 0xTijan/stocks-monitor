@@ -3,8 +3,10 @@ import path from 'path';
 import { Client, escapeIdentifier } from 'pg';
 import type { PoolClient } from 'pg';
 import { DB_NAME, DB_SERVER, pool } from '../config/db';
+import { inTransaction } from '../helpers/transaction';
 import { seedMetals } from './metals';
-import { saveIndexValues, saveStockPrices, SPLITS } from './priceStore';
+import { importReported } from './reported';
+import { NEW_ISINS, saveIndexValues, saveStockPrices, SPLITS } from './priceStore';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const SCRIPTS = path.join(ROOT, 'scripts');
@@ -36,21 +38,6 @@ const createTables = async () => {
 const existingIsins = async (table: 'stocks' | 'indexes') => {
     const { rows } = await pool.query(`SELECT isin FROM ${table}`);
     return new Set(rows.map(r => r.isin as string));
-};
-
-/** Runs `work` in a transaction, so an interrupted import is simply redone on the next start. */
-const inTransaction = async (work: (client: PoolClient) => Promise<void>) => {
-    const client = await pool.connect();
-    try {
-        await client.query('BEGIN');
-        await work(client);
-        await client.query('COMMIT');
-    } catch (err) {
-        await client.query('ROLLBACK');
-        throw err;
-    } finally {
-        client.release();
-    }
 };
 
 const insert = (client: PoolClient, table: string, row: Record<string, unknown>) => {
@@ -121,6 +108,11 @@ const correctSplits = async () => {
             const { history } = JSON.parse(await fs.readFile(file, 'utf-8').catch(() => '{"history":[]}'));
             await saveStockPrices(client, isin, history.filter((r: { date: string }) => r.date < firstDay));
             await client.query('UPDATE stocks SET corrected_split = $2 WHERE isin = $1', [isin, firstDay]);
+            if (NEW_ISINS[isin]) {
+                await client.query('UPDATE stocks SET quantity = quantity * $2 WHERE isin = $1', [isin, shares]);
+                // days that were asked for under the old ISIN brought nothing, so they are downloaded again
+                await client.query('UPDATE sync_state SET synced_through = NULL, checked_at = 0 WHERE isin = $1', [isin]);
+            }
         });
     }
 };
@@ -156,4 +148,6 @@ export const initDatabase = async () => {
     await correctSplits();
     await seedIndexes();
     await seedMetals();
+    const reported = await readJson('reported.json');
+    await inTransaction(client => importReported(client, reported));
 };

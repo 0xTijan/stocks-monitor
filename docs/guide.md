@@ -20,6 +20,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | know if a company beats the market | Search for `KRKG / SBITOP`. The line rises when Krka does better |
 | compare several companies | **Compare** on the chart, see [Comparing](#comparing-and-ratios) |
 | find companies by my own rules | [Script language](../parser/docs.md), or a ready one from the **Script library** |
+| know if a company is cheap, and what it pays | [Dividends and company results](#dividends-and-company-results) |
 | know if a strategy would have worked | [Strategy test](../parser/docs.md#testing-a-strategy) |
 | know how my investments are doing | [Portfolio](#portfolio) |
 | hear when a company starts to match my rules | [News from your scripts](#news-from-your-scripts) |
@@ -155,6 +156,28 @@ Your return includes dividends. SBITOP and CBX don't, so they look a little wors
 
 Taxes are not calculated. The portfolio counts everything you own, also when `SHOW_ONLY` hides one country from the rest of the app.
 
+## Dividends and company results
+
+The card of a company shows two numbers next to its market cap:
+
+- **P/E** is the price divided by the yearly earnings for one share. At 10, the price is ten years of earnings. It is missing after a loss.
+- **Dividend yield** is what the company paid in a year, in percent of the price, before tax.
+
+The button **Dividends and results** shows the numbers behind them, each with a link to its source. Use the same numbers in [scripts](../parser/docs.md#dividends-and-results), to find companies or to test a strategy.
+
+**The app comes with the past numbers** of 36 companies: for Slovenian ones mostly since 2014 to 2018, for Croatian ones since 2021. It looks for new dividends and yearly results by itself, on the websites of the exchanges.
+
+**Add or correct a number** in the same window. Three things matter:
+
+1. Type the earnings **per share**, of the whole group. Yearly reports call it "basic earnings per share".
+2. The day of publishing decides from when scripts may know the number.
+3. Type it as it was written at the time. The app converts it after a share split.
+
+What you typed in, changed or deleted stays as you left it.
+
+> [!NOTE]
+> These dividends are not added to your portfolio, because the app doesn't know what you really got after tax. Type those in as an entry.
+
 ## Gold and silver
 
 Daily prices in euros since 2015. Search for them, open the list "Gold and silver", or use `GOLD` and `SILVER` in scripts. They have no volume, and a screen of all `stocks` leaves them out.
@@ -232,6 +255,8 @@ These go in `backend/.env`. Start the app again after a change.
 **A price is from yesterday or older.** On weekends and holidays nothing is traded, and some companies trade only on some days. Otherwise press the refresh button. What failed to download is tried again within an hour.
 
 **A company has a short history.** The app can only show what the exchange publishes. Companies that were listed recently have few prices, and the long indicators have nothing to draw yet.
+
+**A company has no P/E or dividend yield.** It had a loss, or the app has no source for it. Open **Dividends and results** on its card and add the numbers from its yearly report.
 
 **The portfolio says that a purchase is missing.** You sold more shares than you had on that day. Look for a missing purchase, a wrong date or a share split.
 

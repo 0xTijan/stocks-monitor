@@ -125,3 +125,37 @@ ALTER TABLE portfolio_entries ADD COLUMN IF NOT EXISTS unit TEXT;
 -- first day of the share split that the saved prices are corrected for (see SPLITS in priceStore.ts)
 ALTER TABLE stocks ADD COLUMN IF NOT EXISTS corrected_split DATE;
 CREATE INDEX IF NOT EXISTS portfolio_entries_portfolio ON portfolio_entries (portfolio_id);
+
+
+-- Table: dividends. Amounts are as paid at the time; they are corrected for share splits when they are read.
+CREATE TABLE IF NOT EXISTS dividends (
+    id SERIAL PRIMARY KEY,
+    stock_isin CHAR(12) NOT NULL REFERENCES stocks(isin) ON DELETE CASCADE,
+    ex_date DATE NOT NULL,       -- the first day on which a buyer no longer gets the dividend
+    pay_date DATE,
+    amount NUMERIC(16, 6) NOT NULL CHECK (amount > 0),  -- for one share, before tax
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    source TEXT,                 -- web address of the announcement
+    origin TEXT NOT NULL CHECK (origin IN ('list', 'web', 'user')),  -- scripts/reported.json, downloaded, or typed in
+    hidden BOOLEAN NOT NULL DEFAULT FALSE  -- deleted by the user, and kept so that it is not added again
+);
+CREATE INDEX IF NOT EXISTS dividends_stock ON dividends (stock_isin);
+
+-- Table: results (earnings per share of each year, also as published at the time)
+CREATE TABLE IF NOT EXISTS results (
+    id SERIAL PRIMARY KEY,
+    stock_isin CHAR(12) NOT NULL REFERENCES stocks(isin) ON DELETE CASCADE,
+    year SMALLINT NOT NULL,
+    eps NUMERIC(16, 6) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    published DATE NOT NULL,     -- scripts see the number from this day on
+    source TEXT,
+    origin TEXT NOT NULL CHECK (origin IN ('list', 'web', 'user')),
+    hidden BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT one_result_a_year UNIQUE (stock_isin, year)
+);
+-- all dividends from a year before this day are known, so the dividend yield is too
+ALTER TABLE stocks ADD COLUMN IF NOT EXISTS yield_from DATE;
+ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS dividends_checked_at BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_checked_at BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_tried TEXT;  -- newest report that was read, so that a large file is not downloaded twice

@@ -97,6 +97,13 @@ FILTER(items=[stocks], conditions=[country = si AND market_cap > 500000000])
   & SORT(property=market_cap, dir=desc)
 ```
 
+**Poceni in z dobro dividendo.** Cena je manj kot dvanajstkratnik dobička, dividenda pa več kot 3 % cene. Glejte [Dividende in rezultati](#dividende-in-rezultati).
+
+```dsl
+FILTER(items=[stocks], conditions=[pe < 12 AND dividend_yield > 3])
+  & SORT(property=dividend_yield, dir=desc)
+```
+
 **Današnji največji premiki.** Več kot 1 % v katerokoli smer.
 
 ```dsl
@@ -279,6 +286,9 @@ Pogoj primerja dve stvari. Vsaka je lahko število, indikator, [izračun](#raču
 | `change` | Sprememba zadnjega dne v %. `-2` je padec za 2 % |
 | `market_cap` | Vrednost celotnega podjetja v evrih |
 | `quantity` | Število njegovih delnic |
+| `pe` | Cena, deljena z dobičkom na delnico |
+| `eps` | Dobiček na delnico zadnjega objavljenega leta, v evrih |
+| `dividend_yield` | Dividende enega leta, v % cene |
 | `country` | `country = si` za Slovenijo, `country = hr` za Hrvaško |
 | `symbol`, `name`, `sector` | Besedila, ki jih primerjate z besedilom v narekovajih: `symbol = "KRKG"` |
 
@@ -364,6 +374,35 @@ FILTER(items=[stocks], conditions=[close > HIGHEST(high, 252)[1] AND volume > 2 
 ```dsl
 FILTER(items=[stocks], conditions=[SINCE(CROSSES_ABOVE(MA(50), MA(200))) <= 21 AND MA(50) > MA(200)])
 ```
+
+### Dividende in rezultati
+
+```math
+\text{pe} = \frac{\text{close}}{\text{eps}}
+\qquad
+\text{dividend\_yield} = \frac{\text{dividende enega leta}}{\text{close}} \cdot 100
+```
+
+`pe` 10 pomeni, da je cena enaka desetim letom današnjega dobička. `dividend_yield` 4 pomeni 4 evre na leto za vsakih 100 evrov v delnicah, pred davkom.
+
+**Vsako število šteje šele od dne, ko je bilo javno.** Skripta 1. marca 2024 vidi rezultate Krke za leto 2022, ker so tisti za 2023 izšli aprila. Prezgodaj jih zato ne pozna niti preizkus strategije. Dividenda šteje od prvega dne, ko je kupec ne dobi več (ex-date).
+
+Podjetje primerjajte z njegovo preteklostjo:
+
+```dsl
+CHART(items=[KRKG, pe, dividend_yield], from=2020-01-01, timeframe=1w)
+```
+
+Včasih števila ni in takrat ne ustreza nobenemu pogoju:
+
+- **`pe` po izgubi.** `eps` je takrat negativen, zato podjetja z izgubo najde `eps < 0`.
+- **Pred prvim znanim številom** in pri podjetjih brez vira. Lahko jih [vpišete sami](guide.sl.md#dividende-in-rezultati-podjetij).
+- **`eps` in `pe`, če so zadnji rezultati starejši od 18 mesecev.**
+
+`dividend_yield` 0 je pravo število: podjetje v zadnjih 13 mesecih ni izplačalo ničesar.
+
+> [!WARNING]
+> Zelo nizek `pe` ali zelo visok donos je pogosto enkraten dogodek, na primer prodaja nepremičnine ali izredna dividenda. Poglejte še leta pred tem.
 
 ## Imena
 
@@ -698,7 +737,8 @@ V prvi različici se je vse računalo od leve proti desni. `KRKG + PETG / 2` je 
 
 ## Česa ne zna
 
-- **Uporabiti dividend ali poslovnih rezultatov.** Ti podatki še niso shranjeni.
+- **Všteti dividend v dobiček preizkusa strategije.** Lahko so pravilo za nakup, denarja iz njih pa v rezultatu ni.
+- **Uporabiti drugih podatkov o podjetju,** na primer dolga ali prihodkov. Shranjeni so samo dobiček na delnico in dividende.
 - **Pogledati portfelja v preteklosti.** `owned`, `gain` in drugi poznajo samo današnji dan.
 
 ## Na eni strani
@@ -719,7 +759,7 @@ BACKTEST(items=[...], rank=..., hold=5, every=1m, against=SBITOP)
 | --- | --- |
 | Kaj izbrati | `stocks` `indexes` `all` `portfolio` `prev` `KRKG` `GOLD` `SILVER` `"Skupina"` `A / B` |
 | Sveča | `open` `high` `low` `close` `volume` `turnover` `change` |
-| Podjetje | `market_cap` `quantity` `country` `sector` `symbol` `name` |
+| Podjetje | `market_cap` `pe` `eps` `dividend_yield` `quantity` `country` `sector` `symbol` `name` |
 | Portfelj | `owned` `average_price` `gain` `share` `days_held` |
 | Primerjava | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `NOT` `( )` |
 | Računanje | `+` `-` `*` `/` `( )` `ABS` `MIN` `MAX` |

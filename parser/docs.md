@@ -97,6 +97,13 @@ FILTER(items=[stocks], conditions=[country = si AND market_cap > 500000000])
   & SORT(property=market_cap, dir=desc)
 ```
 
+**Cheap, and pays a good dividend.** The price is less than twelve times the earnings, and the dividend more than 3% of the price. See [Dividends and results](#dividends-and-results).
+
+```dsl
+FILTER(items=[stocks], conditions=[pe < 12 AND dividend_yield > 3])
+  & SORT(property=dividend_yield, dir=desc)
+```
+
 **Today's biggest movers.** More than 1% in either direction.
 
 ```dsl
@@ -279,6 +286,9 @@ A condition compares two things. Each can be a number, an indicator, a [calculat
 | `change` | Change on the last day, in %. `-2` is a fall of 2% |
 | `market_cap` | Value of the whole company in euros |
 | `quantity` | Number of its shares |
+| `pe` | Price divided by the earnings per share |
+| `eps` | Earnings per share of the last published year, in euros |
+| `dividend_yield` | Dividends of a year, in % of the price |
 | `country` | `country = si` for Slovenia, `country = hr` for Croatia |
 | `symbol`, `name`, `sector` | Texts, compared with a text in quotes: `symbol = "KRKG"` |
 
@@ -364,6 +374,35 @@ FILTER(items=[stocks], conditions=[close > HIGHEST(high, 252)[1] AND volume > 2 
 ```dsl
 FILTER(items=[stocks], conditions=[SINCE(CROSSES_ABOVE(MA(50), MA(200))) <= 21 AND MA(50) > MA(200)])
 ```
+
+### Dividends and results
+
+```math
+\text{pe} = \frac{\text{close}}{\text{eps}}
+\qquad
+\text{dividend\_yield} = \frac{\text{dividends of a year}}{\text{close}} \cdot 100
+```
+
+A `pe` of 10 means that the price is ten years of today's earnings. A `dividend_yield` of 4 means 4 euros a year for every 100 euros in shares, before tax.
+
+**Each number counts only from the day it was public.** On 1 March 2024 a script sees the results of Krka for 2022, because those for 2023 came out in April. So a strategy test can't know them too early either. A dividend counts from its ex-date, the first day when a buyer no longer gets it.
+
+Compare a company with its own past:
+
+```dsl
+CHART(items=[KRKG, pe, dividend_yield], from=2020-01-01, timeframe=1w)
+```
+
+Sometimes there is no number, and then no condition is met:
+
+- **`pe` after a loss.** `eps` is then negative, so `eps < 0` finds companies with a loss.
+- **Before the first known number,** and for companies without a source. You can [type them in](../docs/guide.md#dividends-and-company-results).
+- **`eps` and `pe` when the last results are older than 18 months.**
+
+A `dividend_yield` of 0 is a real number: the company paid nothing in the last 13 months.
+
+> [!WARNING]
+> A very low `pe` or a very high yield is often a one-time event, such as a sale of property or a special dividend. Look at the years before it.
 
 ## Names
 
@@ -698,7 +737,8 @@ In the first version everything was calculated from left to right. `KRKG + PETG 
 
 ## What it can't do
 
-- **Use dividends or company results.** They are not saved yet.
+- **Count dividends in the gain of a strategy test.** They can be a rule for buying, but the money from them is not in the result.
+- **Use other company numbers,** such as debt or revenue. Only earnings per share and dividends are saved.
 - **Look at your portfolio in the past.** `owned`, `gain` and the others know only today.
 
 ## On one page
@@ -719,7 +759,7 @@ BACKTEST(items=[...], rank=..., hold=5, every=1m, against=SBITOP)
 | --- | --- |
 | Items | `stocks` `indexes` `all` `portfolio` `prev` `KRKG` `GOLD` `SILVER` `"Group"` `A / B` |
 | Candle | `open` `high` `low` `close` `volume` `turnover` `change` |
-| Company | `market_cap` `quantity` `country` `sector` `symbol` `name` |
+| Company | `market_cap` `pe` `eps` `dividend_yield` `quantity` `country` `sector` `symbol` `name` |
 | Portfolio | `owned` `average_price` `gain` `share` `days_held` |
 | Compare | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `NOT` `( )` |
 | Calculate | `+` `-` `*` `/` `( )` `ABS` `MIN` `MAX` |

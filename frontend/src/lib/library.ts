@@ -2,12 +2,12 @@ import type { Country } from "./script";
 import type { Text } from "./language";
 
 export type Kind = "find" | "test" | "chart" | "portfolio";
-export type Topic = "trend" | "reversal" | "breakout" | "volatility" | "volume" | "size" | "index" | "metal" | "longterm";
+export type Topic = "trend" | "reversal" | "breakout" | "volatility" | "volume" | "size" | "index" | "metal" | "value" | "longterm";
 
 export const KINDS: [Kind, Text][] = [["find", "Find companies"], ["test", "Strategy tests"], ["chart", "Charts"], ["portfolio", "Portfolio"]];
 export const TOPICS: [Topic, Text][] = [
   ["trend", "Trend"], ["reversal", "Dips and turns"], ["breakout", "Breakouts"], ["volatility", "Volatility"], ["volume", "Volume"],
-  ["size", "Size"], ["index", "Against the index"], ["metal", "Gold and silver"], ["longterm", "Long term"],
+  ["size", "Size"], ["index", "Against the index"], ["metal", "Gold and silver"], ["value", "Dividends and results"], ["longterm", "Long term"],
 ];
 
 /**
@@ -18,6 +18,41 @@ interface Entry { kind: Kind; title: Text; about: Text; topics: Topic[]; code: s
 export type LibraryScript = Omit<Entry, "countries">;
 
 const SCRIPTS: Entry[] = [
+  {
+    kind: "find", title: "High dividends", topics: ["value"],
+    about: "Companies that paid more than 4% of their price in a year, the highest first. A very high yield can also mean a special dividend that won’t repeat.",
+    code: `FILTER(items=[stocks], conditions=[dividend_yield > 4])
+  & SORT(property=dividend_yield, dir=desc)`,
+  },
+  {
+    kind: "find", title: "Cheap for what they earn", topics: ["value"],
+    about: "The price is less than ten times the earnings of a year. The cheapest first.",
+    code: `FILTER(items=[stocks], conditions=[pe < 10])
+  & SORT(property=pe, dir=asc)`,
+  },
+  {
+    kind: "find", title: "Cheap, with a dividend and rising", topics: ["value", "trend"],
+    about: "A fair price, a dividend of more than 3%, and the price above its 200-day average. So the market has started to notice too.",
+    code: `FILTER(items=[stocks], conditions=[pe < 15 AND dividend_yield > 3 AND close > MA(200)])
+  & SORT(property=dividend_yield, dir=desc)`,
+  },
+  {
+    kind: "test", title: "The cheapest five", topics: ["value", "longterm"],
+    about: "Once a year the five companies with the lowest P/E. Dividends are not part of the result, so the real one was better.",
+    code: `BACKTEST(items=[stocks], rank=pe, dir=asc, hold=5, every=1y,
+  from={y5}, against={index})`,
+  },
+  {
+    kind: "test", title: "The highest dividends", topics: ["value", "longterm"],
+    about: "Once a year the five companies with the highest dividend yield. The dividends themselves are not part of the result.",
+    code: `BACKTEST(items=[stocks], rank=dividend_yield, hold=5, every=1y,
+  from={y5}, against={index})`,
+  },
+  {
+    kind: "chart", title: "The price with its P/E", topics: ["value", "longterm"],
+    about: "Shows if a company is cheap or expensive compared with its own past.",
+    code: "CHART(items=[{company}, pe, dividend_yield], from={y5}, timeframe=1w)",
+  },
   {
     kind: "find", title: "All stocks", topics: ["size"],
     about: "The whole market, the largest company first.",

@@ -8,6 +8,7 @@ import marketRouter from './market';
 import metalsRouter from './metals';
 import phoneRouter from './phone';
 import portfoliosRouter from './portfolios';
+import reportedRouter from './reported';
 import userDataRouter from './userData';
 
 const router = Router();
@@ -21,6 +22,7 @@ router.use("/market", marketRouter);
 router.use("/metals", metalsRouter);
 router.use("/phone", phoneRouter);
 router.use("/portfolios", portfoliosRouter);
+router.use("/reported", reportedRouter);
 router.use("/user-data", userDataRouter);
 
 export default router;

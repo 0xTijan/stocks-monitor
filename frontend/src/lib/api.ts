@@ -133,7 +133,7 @@ export const loadPortfolios = () => getJson<PortfolioData>("/api/portfolios");
 export const loadClose = (symbol: string, date: string) => getJson<{ date: string; close: number } | null>(`/api/portfolios/close/${encodeURIComponent(symbol)}/${date}`);
 
 async function send(method: string, path: string, body?: unknown) {
-  const res = await fetch(`/api/portfolios${path}`, {
+  const res = await fetch(`/api${path}`, {
     method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => { throw new Error(t("Could not reach the backend. Is the app still running?")); });
   if (!res.ok) {
@@ -142,9 +142,22 @@ async function send(method: string, path: string, body?: unknown) {
   }
   return res.status === 204 ? null : res.json();
 }
-export const createPortfolio = (p: Omit<Portfolio, "id">): Promise<{ id: number }> => send("POST", "", p);
-export const updatePortfolio = ({ id, ...p }: Portfolio) => send("PUT", `/${id}`, p);
-export const deletePortfolio = (id: number) => send("DELETE", `/${id}`);
-export const createEntry = (e: NewEntry): Promise<{ id: number }> => send("POST", "/entries", e);
-export const updateEntry = (id: number, e: NewEntry) => send("PUT", `/entries/${id}`, e);
-export const deleteEntry = (id: number) => send("DELETE", `/entries/${id}`);
+export const createPortfolio = (p: Omit<Portfolio, "id">): Promise<{ id: number }> => send("POST", "/portfolios", p);
+export const updatePortfolio = ({ id, ...p }: Portfolio) => send("PUT", `/portfolios/${id}`, p);
+export const deletePortfolio = (id: number) => send("DELETE", `/portfolios/${id}`);
+export const createEntry = (e: NewEntry): Promise<{ id: number }> => send("POST", "/portfolios/entries", e);
+export const updateEntry = (id: number, e: NewEntry) => send("PUT", `/portfolios/entries/${id}`, e);
+export const deleteEntry = (id: number) => send("DELETE", `/portfolios/entries/${id}`);
+
+/** `now` is in euros for one share of today, `amount` and `eps` are as they were written at the time */
+interface ReportedRow { id: number; currency: string; now: number; source: string | null; /** By the user */ typed: boolean }
+export interface Dividend extends ReportedRow { /** The first day without the right to it */ ex: string; pay: string | null; amount: number }
+export interface Result extends ReportedRow { year: number; eps: number; published: string }
+/** The newest first */
+export interface Reported { dividends: Dividend[]; results: Result[] }
+
+export const loadReported = (isin: string) => getJson<Reported>(`/api/reported/${isin}`);
+/** Adds one, or replaces the one with the id. In euros. */
+export const saveDividend = (isin: string, d: Pick<Dividend, "ex" | "pay" | "amount">, id?: number) => send(id ? "PUT" : "POST", `/reported/${isin}/dividends${id ? `/${id}` : ""}`, d);
+export const saveResult = (isin: string, r: Pick<Result, "year" | "eps" | "published">, id?: number) => send(id ? "PUT" : "POST", `/reported/${isin}/results${id ? `/${id}` : ""}`, r);
+export const deleteReported = (isin: string, kind: "dividends" | "results", id: number) => send("DELETE", `/reported/${isin}/${kind}/${id}`);

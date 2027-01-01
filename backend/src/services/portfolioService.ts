@@ -1,10 +1,8 @@
 import { VISIBLE } from '../config/country';
 import { pool } from '../config/db';
+import { InvalidInput, isDate } from '../helpers/input';
 import { isMetal, metalUnit, Unit, UNITS, unitsIn } from './metals';
 import { HRK_PER_EUR, SPLITS } from './priceStore';
-
-/** A mistake in what the user typed; the message is shown on the website */
-export class InvalidInput extends Error {}
 
 const INDEXES = ['SBITOP', 'SBITR', 'CBX', 'CBXTR'];
 const TRADES = ['buy', 'sell'];
@@ -95,9 +93,6 @@ export const portfolioData = async () => {
         splits: findSplits(prices).map(({ isin, ...rest }) => ({ ...rest, symbol: symbolOf.get(isin) })),
     };
 };
-
-const isDate = (value: unknown): value is string =>
-    typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
 
 /** The price a share had at the end of a day, or of the last trading day before it */
 export const closeOn = async (symbol: string, date: string) => {

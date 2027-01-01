@@ -26,6 +26,9 @@ pub const FIELDS: &[(&str, Field)] = &[
     ("turnover", Field::History),
     ("change", Field::History),
     ("market_cap", Field::History),
+    ("pe", Field::History),
+    ("eps", Field::History),
+    ("dividend_yield", Field::History),
     ("quantity", Field::Now),
     ("country", Field::Text),
     ("symbol", Field::Text),
@@ -41,6 +44,9 @@ pub const FIELDS: &[(&str, Field)] = &[
     ("share", Field::Now),
     ("days_held", Field::Now),
 ];
+
+/// Words that need the dividends and results of the companies
+pub const REPORTED: &[&str] = &["pe", "eps", "dividend_yield"];
 
 /// Countries, to compare with `country`
 pub const COUNTRIES: &[(&str, &str)] = &[("si", "Slovenia"), ("hr", "Croatia"), ("at", "Austria")];

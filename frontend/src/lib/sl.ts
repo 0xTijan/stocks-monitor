@@ -11,6 +11,31 @@ export const SL = {
   "All": "Vse", "Delete {name}": "Izbriši {name}", "on {date}": "{date}",
   "Double-click for the normal size.": "Dvojni klik vrne običajno velikost.",
 
+  // ---- dividends and results
+  "P/E": "P/E", "Dividend yield": "Dividendni donos", "Dividend yield in %": "Dividendni donos v %", "Dividends and results": "Dividende in rezultati", "dividends and results": "dividende in rezultati",
+  "Price divided by the earnings per share of the last published year": "Cena, deljena z dobičkom na delnico zadnjega objavljenega leta",
+  "Dividends of a year as a part of the price": "Dividende enega leta kot delež cene", "Dividends of a year as a part of the price, in %": "Dividende enega leta kot delež cene, v %",
+  "Earnings per share of the last published year, in euros": "Dobiček na delnico zadnjega objavljenega leta, v evrih",
+  "Dividend for one share, in €": "Dividenda na delnico, v €", "First day without it": "Prvi dan brez nje",
+  "The ex-date. Whoever buys on this day or later does not get the dividend.": "Dan brez upravičenja (ex-date). Kdor kupi na ta dan ali pozneje, dividende ne dobi.",
+  "Paid on (optional)": "Izplačana (ni nujno)", "Year of the results": "Leto rezultatov", "Earnings per share, in €": "Dobiček na delnico, v €", "Earnings per share": "Dobiček na delnico",
+  "Of the whole group. A loss has a minus.": "Celotne skupine. Izguba ima minus.", "Published on": "Objavljeno",
+  "Scripts know the number only from this day on.": "Skripte poznajo številko šele od tega dne.",
+  "In euros, for one share of that time. The app converts it to shares of today.": "V evrih, za eno takratno delnico. Aplikacija preračuna na današnje delnice.",
+  "Typed in": "Vpisano ročno", "Source": "Vir", "As written at the time": "Kot je bilo zapisano takrat",
+  "For one share, before tax. A dividend counts from the first day without it.": "Na delnico, pred davkom. Dividenda šteje od prvega dne brez nje.",
+  "The app knows of no dividends. Add those that you know.": "Aplikacija ne pozna nobene dividende. Dodajte tiste, ki jih poznate.",
+  "Paid on {date}": "Izplačana {date}", "Published on {date}": "Objavljeno {date}",
+  "The profit of a year for one share. It counts from the day it was published.": "Letni dobiček na eno delnico. Šteje od dne, ko je bil objavljen.",
+  "The app knows of no results. Add those that you know.": "Aplikacija ne pozna rezultatov. Dodajte tiste, ki jih poznate.",
+  "The app looks for new ones by itself. What you change or delete here stays that way.": "Nove aplikacija poišče sama. Kar tu spremenite ali izbrišete, tako tudi ostane.",
+  "High dividends": "Visoke dividende", "Companies that paid more than 4% of their price in a year, the highest first. A very high yield can also mean a special dividend that won’t repeat.": "Podjetja, ki so v enem letu izplačala več kot 4 % svoje cene, najvišja najprej. Zelo visok donos je lahko tudi izredna dividenda, ki se ne bo ponovila.",
+  "Cheap for what they earn": "Poceni glede na dobiček", "The price is less than ten times the earnings of a year. The cheapest first.": "Cena je manj kot desetkratnik letnega dobička. Najcenejša najprej.",
+  "Cheap, with a dividend and rising": "Poceni, z dividendo in v rasti", "A fair price, a dividend of more than 3%, and the price above its 200-day average. So the market has started to notice too.": "Zmerna cena, dividenda nad 3 % in cena nad 200-dnevnim povprečjem. Opažati je torej začel tudi trg.",
+  "The cheapest five": "Pet najcenejših", "Once a year the five companies with the lowest P/E. Dividends are not part of the result, so the real one was better.": "Enkrat na leto pet podjetij z najnižjim P/E. Dividende v rezultatu niso zajete, zato je bil resnični boljši.",
+  "The highest dividends": "Najvišje dividende", "Once a year the five companies with the highest dividend yield. The dividends themselves are not part of the result.": "Enkrat na leto pet podjetij z najvišjim dividendnim donosom. Same dividende v rezultatu niso zajete.",
+  "The price with its P/E": "Cena in njen P/E", "Shows if a company is cheap or expensive compared with its own past.": "Pokaže, ali je podjetje poceni ali drago glede na svojo preteklost.",
+
   // ---- settings
   "Language": "Jezik", "Page layout": "Postavitev strani", "Classic": "Klasična", "Theme": "Tema", "Light": "Svetle", "Dark": "Temne",
   "All companies on one line, and the chart as a sentence": "Vsa podjetja na eni črti in graf, opisan s stavkom",
@@ -525,6 +550,15 @@ export const SL_DATA: Record<string, string> = {
 
 /** Messages of the script engine and the backend with a changing part, written here as $1 */
 export const SL_ERRORS: [RegExp, string][] = [
+  [/^Choose the day from which buyers no longer get the dividend\.$/, "Izberite dan, od katerega kupci dividende ne dobijo več."],
+  [/^Enter the dividend for one share, more than 0\.$/, "Vpišite dividendo na delnico, več kot 0."],
+  [/^Enter the year of the results\.$/, "Vpišite leto rezultatov."],
+  [/^Enter the earnings for one share\. A loss has a minus\.$/, "Vpišite dobiček na delnico. Izguba ima minus."],
+  [/^Choose the day when the results were published\.$/, "Izberite dan, ko so bili rezultati objavljeni."],
+  [/^Results are published after the end of the year\.$/, "Rezultati so objavljeni po koncu leta."],
+  [/^This day has not come yet\.$/, "Ta dan še ni prišel."],
+  [/^The results of this year are already here\. Change them instead\.$/, "Rezultati tega leta so že tu. Raje jih spremenite."],
+  [/^This company does not exist\.$/, "To podjetje ne obstaja."],
   [/^In your indicator (\S+): ([^]*)$/, "V vašem indikatorju $1: $2"],
   [/^Another saved indicator in this script uses your saved (\S+)\. Choose another name here$/, "Drug shranjen indikator v tej skripti uporablja vaš shranjeni $1. Tu izberite drugo ime"],
   [/^Names get their meaning before the first command$/, "Imena dobijo pomen pred prvim ukazom"],

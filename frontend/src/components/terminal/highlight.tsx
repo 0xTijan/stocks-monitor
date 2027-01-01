@@ -7,7 +7,7 @@ const PARTS: [string, RegExp][] = [
   ["joint", /&|\b(?:AND|OR|NOT)\b/y],
   ["function", /(?<![\p{L}\p{N}_])[\p{L}_][\p{L}\p{N}_]*(?=\()/uy],
   ["argument", /\b[a-z]+(?==[["\w(-])/y],
-  ["word", /\b(?:stocks|indexes|all|asc|desc|prev|portfolio|today|price|open|high|low|close|volume|turnover|change|market_cap|quantity|country|sector|symbol|name|owned|average_price|gain|share|days_held)\b/y],
+  ["word", /\b(?:stocks|indexes|all|asc|desc|prev|portfolio|today|price|open|high|low|close|volume|turnover|change|market_cap|pe|eps|dividend_yield|quantity|country|sector|symbol|name|owned|average_price|gain|share|days_held)\b/y],
   // a name gets its meaning: trend = ...
   ["name", /(?<![\p{L}\p{N}_])[\p{L}_][\p{L}\p{N}_]*(?=\s+=\s)/uy],
   ["number", /\b\d{4}-\d\d-\d\d\b|-?\b\d+(?:\.\d+)?[dwmy]?\b/y],

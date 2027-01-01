@@ -290,7 +290,7 @@ impl Run<'_> {
 mod tests {
     use super::*;
     use crate::check::check;
-    use crate::market::{Formula, Index, Position, Row, Stock};
+    use crate::market::{Formula, Index, Position, Reported, Row, Stock};
     use crate::timeframe::parse_day;
 
     /// Prices for the days from 1 January 2025, one a day
@@ -303,9 +303,12 @@ mod tests {
     }
 
     fn market(plan: &Plan) -> Market {
-        let stock = |symbol: &str, mic: &str, quantity| Facts::Stock(Stock { symbol: symbol.into(), mic: mic.into(), quantity, ..Stock::default() });
+        let day = |date: &str| parse_day(date).unwrap();
+        let reported = Reported { yield_from: Some(day("2025-01-02")), dividends: vec![(day("2025-01-04"), 0.3)], results: vec![(day("2025-01-03"), 2.0), (day("2025-01-06"), 3.0)] };
+        let stock = |symbol: &str, mic: &str, quantity| Facts::Stock(Stock { isin: symbol.into(), symbol: symbol.into(), mic: mic.into(), quantity, ..Stock::default() });
         Market {
             daily: HashMap::new(),
+            reported: HashMap::from([("UP".to_string(), reported)]),
             items: HashMap::from([
                 item(stock("UP", "XLJU", Some(10)), "UP", &[10.0, 11.0, 12.0, 13.0, 14.0, 15.0], plan),
                 item(stock("DOWN", "XZAG", Some(20)), "DOWN", &[20.0, 19.0, 18.0, 17.0, 16.0, 15.0], plan),
@@ -363,7 +366,8 @@ mod tests {
             ("AVG(volume, 3)", 500.0), ("SUM(volume, 2)", 1100.0), ("HIGHEST(high, 3)", 16.0), ("HIGHEST(high, 3)[1]", 15.0), ("LOWEST(4)", 11.0),
             ("MA(3)", 14.0), ("MA(close, 3)", 14.0), ("MA(high - low, 3)", 2.0), ("MA(3, DOWN)", 16.0), ("DOWN / 5", 3.0), ("close / DOWN[1]", 15.0 / 16.0),
             ("CHANGE(5)", 50.0), ("CHANGE(volume, 1)", 20.0), ("change", 100.0 / 14.0), ("ABS(DOWN - 20)", 5.0), ("MAX(open, close, 3)", 15.0), ("MIN(open, close)", 14.5),
-            ("COUNT(close > 12, 4)", 3.0), ("SINCE(close = 12)", 3.0), ("market_cap", 150.0), ("-close", -15.0), ("10 / (5 - 5)", f64::NAN),
+            ("COUNT(close > 12, 4)", 3.0), ("SINCE(close = 12)", 3.0), ("market_cap", 150.0), ("-close", -15.0), ("pe", 5.0), ("pe[1]", 7.0), ("pe[4]", f64::NAN), ("eps", 3.0),
+            ("dividend_yield", 2.0), ("dividend_yield[3]", 0.0), ("dividend_yield[5]", f64::NAN), ("10 / (5 - 5)", f64::NAN),
             ("owned * close", 45.0), ("average_price", 12.0), ("MA(20)", f64::NAN), ("MA(20 / 10)", 14.5),
         ] {
             let found = up(expression);

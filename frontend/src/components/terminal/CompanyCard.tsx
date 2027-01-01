@@ -1,9 +1,10 @@
 "use client";
 
 import { t, tData, Text } from "@/lib/language";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Instrument } from "@/lib/api";
-import { changeColor, formatCompact, formatMoney, formatOwned, formatPercent, formatPrice, perUnit, sentenceCase, withEuro } from "@/lib/format";
+import { changeColor, formatCompact, formatMoney, formatOwned, formatPercent, formatPrice, perUnit, sentenceCase, withEuro, withPercent } from "@/lib/format";
+import { evaluate } from "@/lib/evaluator";
 import { Period, Stat } from "@/lib/market";
 import { Holding, holdingValue } from "@/lib/portfolio";
 import Logo from "./Logo";
@@ -14,19 +15,41 @@ const PERIODS: { id: Period; label: Text }[] = [
   { id: "half", label: "6M" }, { id: "ytd", label: "YTD" }, { id: "year", label: "1Y" },
 ];
 
-export default function CompanyCard({ instrument, stat, holding, hideMoney, onPortfolio, onAddTrade }: {
+/** P/E and dividend yield of today, calculated by the same engine as in scripts. Missing when they are not known. */
+function useValuation({ symbol, kind }: Instrument, refresh: number) {
+  const [values, setValues] = useState<{ pe?: number; dividend_yield?: number }>({});
+  useEffect(() => {
+    if (kind !== "stock") return;
+    let active = true;
+    Promise.all((["pe", "dividend_yield"] as const).map(async (word) => {
+      const { matching_items } = await evaluate(`SORT(items=[${symbol}], property=${word})`);
+      const value = matching_items?.[0]?.extra_data.get(word);
+      return [word, value && "Number" in value ? value.Number : undefined];
+    })).then((all) => active && setValues(Object.fromEntries(all))).catch(() => {});
+    return () => { active = false; };
+  }, [symbol, kind, refresh]);
+  return values;
+}
+
+export default function CompanyCard({ instrument, stat, holding, hideMoney, refresh, onPortfolio, onAddTrade, onReported }: {
   instrument: Instrument;
   stat: Stat | undefined;
   /** When it is in the portfolio */
   holding: Holding | undefined;
   hideMoney: boolean;
+  /** Changes when there are new prices or results */
+  refresh: number;
   onPortfolio: () => void;
   onAddTrade: () => void;
+  onReported: () => void;
 }) {
   const [more, setMore] = useState(false);
+  const { pe, dividend_yield } = useValuation(instrument, refresh);
   const isMetal = instrument.kind === "metal";
   const facts = isMetal ? [] : [
     [t("Market cap"), instrument.marketCap && withEuro(formatCompact(instrument.marketCap))],
+    [t("P/E"), pe !== undefined && formatPrice(pe), t("Price divided by the earnings per share of the last published year")],
+    [t("Dividend yield"), dividend_yield !== undefined && withPercent(formatPrice(dividend_yield)), t("Dividends of a year as a part of the price")],
     [t("Sector"), instrument.sector && sentenceCase(tData(instrument.sector))],
     [t("Country"), instrument.country && tData(instrument.country)],
     ["ISIN", instrument.isin],
@@ -66,10 +89,11 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, onPo
       ) : instrument.kind !== "index" && <Button className="mt-2 border border-line" onClick={onAddTrade}>{t("Add to portfolio")}</Button>}
 
       <dl className="mt-3 space-y-1">
-        {facts.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4"><dt className="shrink-0 text-muted">{label}</dt><dd className="text-right">{value}</dd></div>
+        {facts.map(([label, value, about]) => (
+          <div key={String(label)} title={about || undefined} className="flex justify-between gap-4"><dt className="shrink-0 text-muted">{label}</dt><dd className="text-right">{value}</dd></div>
         ))}
       </dl>
+      {instrument.kind === "stock" && <Button className="mt-2 border border-line" onClick={onReported}>{t("Dividends and results")}</Button>}
       {isMetal && <p className="mt-3 text-muted">{t("World market price: the dollar price of futures in New York, turned into euros at the rate of the same day. Coins and small bars cost more in a shop.")}</p>}
       {instrument.description && (
         <p className="mt-3 text-muted">

@@ -20,6 +20,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | vedeti, ali podjetje prehiteva trg | Poiščite `KRKG / SBITOP`. Črta raste, ko gre Krki bolje |
 | primerjati več podjetij | **Primerjaj** na grafu, glejte [Primerjave](#primerjave-in-razmerja) |
 | najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) ali pripravljena skripta iz **Knjižnice skript** |
+| vedeti, ali je podjetje poceni in koliko izplača | [Dividende in rezultati podjetij](#dividende-in-rezultati-podjetij) |
 | vedeti, ali bi strategija delovala | [Preizkus strategije](script.sl.md#preizkus-strategije) |
 | vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
 | izvedeti, ko podjetje začne ustrezati mojim pravilom | [Novice iz vaših skript](#novice-iz-vaših-skript) |
@@ -155,6 +156,28 @@ Vaš donos vključuje dividende. SBITOP in CBX jih ne, zato sta videti malo slab
 
 Davki se ne računajo. Portfelj vedno upošteva vse, kar imate, tudi kadar `SHOW_ONLY` v preostali aplikaciji skrije eno državo.
 
+## Dividende in rezultati podjetij
+
+Kartica podjetja poleg tržne vrednosti pokaže dve števili:
+
+- **P/E** je cena, deljena z letnim dobičkom na delnico. Pri 10 je cena enaka desetim letom dobička. Po izgubi ga ni.
+- **Dividendni donos** je, koliko je podjetje izplačalo v enem letu, v odstotkih cene in pred davkom.
+
+Gumb **Dividende in rezultati** pokaže števila za njima, vsako s povezavo do vira. Ista števila lahko uporabite v [skriptah](script.sl.md#dividende-in-rezultati), za iskanje podjetij ali preizkus strategije.
+
+**Aplikacija ima že vpisana pretekla števila** za 36 podjetij: za slovenska večinoma od let 2014 do 2018, za hrvaška od leta 2021. Nove dividende in letne rezultate poišče sama na straneh borz.
+
+**Število dodate ali popravite** v istem oknu. Pomembne so tri stvari:
+
+1. Vpišite dobiček **na delnico** za celotno skupino. V letnih poročilih je to »osnovni dobiček na delnico«.
+2. Dan objave določa, od kdaj smejo skripte poznati število.
+3. Vpišite ga tako, kot je bilo zapisano takrat. Po delitvi delnic ga aplikacija preračuna.
+
+Kar ste vpisali, spremenili ali izbrisali, tako tudi ostane.
+
+> [!NOTE]
+> Te dividende se ne dodajo v vaš portfelj, ker aplikacija ne ve, koliko ste po davku res prejeli. Tam jih vpišite kot vnos.
+
 ## Zlato in srebro
 
 Dnevne cene v evrih od leta 2015. Poiščite ju, odprite seznam »Zlato in srebro« ali v skriptah uporabite `GOLD` in `SILVER`. Prometa nimata, iskanje med vsemi `stocks` pa ju izpusti.
@@ -232,6 +255,8 @@ Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
 **Cena je včerajšnja ali starejša.** Ob koncih tedna in praznikih se ne trguje, z nekaterimi podjetji pa se trguje samo nekatere dni. Sicer pritisnite gumb za osvežitev. Kar se ni preneslo, aplikacija v eni uri poskusi znova.
 
 **Podjetje ima kratko zgodovino.** Aplikacija lahko pokaže samo to, kar objavi borza. Podjetja, ki so na borzi kratek čas, imajo malo cen, zato dolgi indikatorji še nimajo česa narisati.
+
+**Podjetje nima P/E ali dividendnega donosa.** Imelo je izgubo ali pa aplikacija zanj nima vira. Na kartici odprite **Dividende in rezultati** in dodajte števila iz letnega poročila.
 
 **Portfelj pravi, da manjka nakup.** Prodali ste več delnic, kot ste jih tisti dan imeli. Poiščite manjkajoči nakup, napačen datum ali delitev delnic.
 

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import {
-    closeOn, createEntry, createPortfolio, deleteEntry, deletePortfolio, InvalidInput, portfolioData, updateEntry, updatePortfolio,
+    closeOn, createEntry, createPortfolio, deleteEntry, deletePortfolio, portfolioData, updateEntry, updatePortfolio,
 } from '../../services/portfolioService';
-import type { NextFunction, Request, Response } from 'express';
+import { explainMistakes } from '../../helpers/input';
 
 const router = Router();
 
@@ -15,9 +15,6 @@ router.delete('/entries/:id', async (req, res) => { await deleteEntry(Number(req
 router.put('/:id', async (req, res) => { await updatePortfolio(Number(req.params.id), req.body); res.sendStatus(204); });
 router.delete('/:id', async (req, res) => { await deletePortfolio(Number(req.params.id)); res.sendStatus(204); });
 
-router.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
-    if (err instanceof InvalidInput) res.status(400).json({ error: err.message });
-    else next(err);
-});
+router.use(explainMistakes);
 
 export default router;

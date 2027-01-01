@@ -2,13 +2,14 @@ import app from './app';
 import { DB_NAME, DB_SERVER } from './config/db';
 import { initDatabase } from './services/initDatabase';
 import { syncLogos } from './services/logoService';
+import { syncReported } from './services/syncReported';
 import { syncPrices } from './services/syncPrices';
 
 const PORT = Number(process.env.PORT) || 3001;
 const HOST = '127.0.0.1'; // only reachable from this PC
 const SYNC_INTERVAL_MS = 60 * 60 * 1000;
 
-const sync = () => syncPrices().catch(err => console.error('Price download failed:', err));
+const sync = () => syncPrices().catch(err => console.error('Price download failed:', err)).then(syncReported);
 
 const main = async () => {
     try {

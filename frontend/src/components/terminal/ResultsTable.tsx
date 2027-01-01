@@ -13,7 +13,7 @@ interface Row { id: string; group: string | null; cells: Record<string, Cell> }
 
 const LABELS: Record<string, Text> = {
   symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
-  sector_id: "Sector", sector: "Sector", volume: "Volume", owned: "Shares owned", average_price: "Average price", gain: "Gain in %", share: "Part of the portfolio in %", days_held: "Days held", quantity: "Shares", mic: "Exchange", isin: "ISIN",
+  sector_id: "Sector", sector: "Sector", volume: "Volume", pe: "P/E", eps: "Earnings per share", dividend_yield: "Dividend yield in %", owned: "Shares owned", average_price: "Average price", gain: "Gain in %", share: "Part of the portfolio in %", days_held: "Days held", quantity: "Shares", mic: "Exchange", isin: "ISIN",
 };
 const label = (key: string) => LABELS[key] ? t(LABELS[key]) : readable(key);
 

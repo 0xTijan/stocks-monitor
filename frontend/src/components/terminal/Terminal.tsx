@@ -31,6 +31,7 @@ import Legend from "./Legend";
 import { Logos } from "./Logo";
 import Market from "./Market";
 import NewsDialog from "./NewsDialog";
+import ReportedDialog from "./ReportedDialog";
 import { useDownloads, useNews } from "./useNews";
 import Mistake from "./Mistake";
 import BacktestResult from "./BacktestResult";
@@ -94,7 +95,7 @@ const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
 ];
 
 type Popup =
-  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" }
+  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" } | { kind: "reported" }
   | { kind: "settings"; indicator: string } | { kind: "own"; indicator?: OwnIndicator; code?: string };
 
 /** Are all companies of a chart on the website? Not so when it was saved before SHOW_ONLY was set. */
@@ -630,7 +631,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const instrument = instruments.find((i) => i.symbol === config.symbol && !script);
   const current = script ? "" : config.symbol;
   const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stat={stats.get(instrument.symbol)}
-    holding={holdings.find((h) => h.symbol === instrument.symbol)} hideMoney={panels.portfolio.hideMoney}
+    holding={holdings.find((h) => h.symbol === instrument.symbol)} hideMoney={panels.portfolio.hideMoney} refresh={refresh}
+    onReported={() => setPopup({ kind: "reported" })}
     onPortfolio={() => { setPopup(null); showPortfolio(); }}
     onAddTrade={() => { setPopup(null); showPortfolio(); setEntry({ type: "buy", symbol: instrument.symbol }); }} />;
   const single = panels.marks && model?.item && !model.percent ? model.item : null;
@@ -898,6 +900,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />
       )}
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
+      {popup?.kind === "reported" && instrument && <ReportedDialog instrument={instrument} onChanged={() => { clearPriceCache(); setRefresh((n) => n + 1); }} onClose={() => setPopup(null)} />}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}

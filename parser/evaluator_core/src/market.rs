@@ -63,6 +63,57 @@ pub enum Info {
     Derived(Formula),
 }
 
+/// Dividends and yearly results of a company, corrected for share splits like the prices.
+/// What a script sees on a day is only what was public on that day.
+#[derive(Debug, Default, Deserialize)]
+pub struct Reported {
+    /// First day with a known dividend yield. None when nothing is known about the dividends.
+    #[serde(default, deserialize_with = "day")]
+    pub yield_from: Option<Day>,
+    /// The first day without the right to the dividend, and euros per share. Oldest first.
+    #[serde(deserialize_with = "days")]
+    pub dividends: Vec<(Day, f64)>,
+    /// The day of publication, and earnings per share in euros. Oldest first, one for each year.
+    #[serde(deserialize_with = "days")]
+    pub results: Vec<(Day, f64)>,
+}
+
+fn day<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Day>, D::Error> {
+    Ok(Option::<String>::deserialize(deserializer)?.and_then(|text| parse_day(&text)))
+}
+
+fn days<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<(Day, f64)>, D::Error> {
+    let rows = Vec::<(String, f64)>::deserialize(deserializer)?;
+    Ok(rows.into_iter().filter_map(|(date, value)| Some((parse_day(&date)?, value))).collect())
+}
+
+/// A dividend does not fall on the same day every year, so the one of a year ago counts a bit longer than a year...
+const DIVIDEND_LASTS: Day = 400;
+/// ...but not together with the new one
+const DIVIDENDS_OF_A_YEAR: Day = 330;
+/// Results are this old when the next ones are long overdue
+const RESULT_LASTS: Day = 550;
+
+impl Reported {
+    /// Dividends of a year for one share, as known on a day
+    pub fn dividends_on(&self, day: Day) -> f64 {
+        if self.yield_from.is_none_or(|from| day < from) {
+            return f64::NAN;
+        }
+        let past = &self.dividends[..self.dividends.partition_point(|(ex, _)| *ex <= day)];
+        match past.last() {
+            Some((last, _)) if day - last <= DIVIDEND_LASTS => past.iter().filter(|(ex, _)| last - ex < DIVIDENDS_OF_A_YEAR).map(|(_, amount)| amount).sum(),
+            _ => 0.0,
+        }
+    }
+
+    /// Earnings per share of the last year with published results
+    pub fn earnings_on(&self, day: Day) -> f64 {
+        let past = &self.results[..self.results.partition_point(|(published, _)| *published <= day)];
+        past.last().filter(|(published, _)| day - published <= RESULT_LASTS).map_or(f64::NAN, |(_, eps)| *eps)
+    }
+}
+
 /// One day of a stock or an index
 #[derive(Debug, Deserialize)]
 pub struct Row<'a> {
@@ -180,6 +231,8 @@ pub struct Market {
     /// Symbols of all stocks and all indexes, if the script uses them
     pub stocks: Vec<String>,
     pub indexes: Vec<String>,
+    /// By ISIN, if the script uses them
+    pub reported: HashMap<String, Reported>,
     /// None when nothing is known about the portfolio
     pub portfolio: Option<Vec<Position>>,
 }
@@ -213,6 +266,23 @@ mod tests {
         let daily = item("1d");
         assert_eq!(daily.dates.len(), 4);
         assert!((daily.change[1] - 200.0 / 11.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn reported_numbers_count_from_their_day() {
+        let text = r#"{"yield_from":"2020-01-01","dividends":[["2020-07-22",4.25],["2021-07-21",5.0],["2021-12-15",1.0]],"results":[["2020-04-16",7.73],["2021-04-15",-1.0]]}"#;
+        let company: Reported = serde_json::from_str(text).unwrap();
+        let on = |date: &str| (company.dividends_on(parse_day(date).unwrap()), company.earnings_on(parse_day(date).unwrap()));
+        assert!(on("2019-12-31").0.is_nan() && on("2020-04-15").1.is_nan());
+        assert_eq!(on("2020-04-16"), (0.0, 7.73));
+        assert_eq!(on("2020-07-22"), (4.25, 7.73));
+        // never twice the same yearly dividend, although it came a day earlier
+        assert_eq!([on("2021-07-20").0, on("2021-07-21").0, on("2021-12-15").0], [4.25, 5.0, 6.0]);
+        assert_eq!(on("2021-04-15").1, -1.0);
+        // no new dividend, and no new results
+        assert_eq!(on("2023-01-25").0, 0.0);
+        assert!(on("2022-11-01").1.is_nan());
+        assert!(Reported::default().dividends_on(20000).is_nan());
     }
 
     #[test]

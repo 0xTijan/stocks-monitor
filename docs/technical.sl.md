@@ -33,6 +33,7 @@ Večino kode pojasnijo štiri odločitve:
 | `parser/parser_core` | Bere skripte |
 | `parser/evaluator_core` | Jih preveri in izračuna |
 | `scripts` | Zgodovina cen za prvi zagon v obliki JSON in orodja, ki so jo pripravila |
+| `scripts/reported.json` | Pretekle dividende in dobički na delnico z viri |
 | `sql/schema.sql` | Vse tabele |
 | `docs`, `parser/docs.md` | Ta dokumentacija |
 
@@ -59,6 +60,8 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `daily_prices` | En dan podjetja | `stock_isin`, `date` |
 | `index_values` | En dan indeksa | `index_isin`, `date` |
 | `sync_state` | Do kod so prenesene cene | `isin` |
+| `dividends` | Dividenda na eno delnico | `id` |
+| `results` | Dobiček na delnico enega leta | `stock_isin`, `year` |
 | `portfolios` | Portfelj | `id` |
 | `portfolio_entries` | Nakup, prodaja, dividenda, delitev, polog, dvig, obresti ali strošek | `id` |
 | `user_data` | Ena nastavitev strani kot JSON | `key` |
@@ -119,6 +122,8 @@ Vse to je v `priceStore.ts`, še pred shranjevanjem:
 - **Kune:** cene pred letom 2023 se delijo s 7,5. To ni uradni tečaj 7,5345, zato ga portfelj popravi, kadar potrebuje ceno, ki je bila res plačana.
 - **Delitve delnic:** seznam `SPLITS` ima datum in faktor. Starejše cene se delijo z njim, starejši promet se množi. Faktor pod 1 je obratno, združitev več delnic v eno. Cene, shranjene, preden je bila delitev na seznamu, se popravijo enkrat ob naslednjem zagonu (`correctSplits` v `initDatabase.ts`). To si zapomni `stocks.corrected_split`.
 
+Nekatera podjetja ob delitvi dobijo tudi **nov ISIN**, borza pa pod starim cen ne daje več. `NEW_ISINS` v `priceStore.ts` pove, za katerega je treba vprašati. V bazi podjetje obdrži stari ISIN, zato posli, seznami in risbe ostanejo povezani.
+
 Delitve, ki jih na seznamu ni, se najdejo pozneje na dveh mestih: pri najvišji vrednosti vseh časov in v portfelju. Padec v enem dnevu na tretjino ali manj velja za delitev, če je razmerje največ 3 % od celega števila. Delitev 1 : 2 se ne najde, ker je lahko videti enako kot pravi padec.
 
 ### Zlato in srebro
@@ -129,6 +134,41 @@ P_{\text{EUR}} = \frac{P_{\text{USD}}}{\text{EURUSD}}
 ```
 
 Dnevne cene srebra pri viru sledijo pogodbi, s katero se skoraj ne trguje več. Zadnjih 700 dni je zato sestavljenih iz urnih cen, trgovalni dan pa se začne ob 18. uri po newyorškem času prejšnji večer. Grami se izračunajo ob branju, z 31,1034768 g v unči.
+
+## Dividende in rezultati
+
+### Viri dividend in rezultatov
+
+| Kaj | Ljubljana | Zagreb |
+| --- | --- | --- |
+| Pretekla števila | `scripts/reported.json`, sestavljen iz objav na SEOnetu | ista datoteka, iz objav na EHO |
+| Nove dividende | Stran delnice, vsakih 20 ur. Pokaže samo zadnjo | Sklepi skupščin na EHO, vsakih 72 ur |
+| Novi rezultati | Letna poročila na SEOnetu, od februarja, vsakih 72 ur | Revidirana letna poročila na EHO, enako |
+
+`syncReported.ts` se zažene ob zagonu in vsako uro, podjetje za podjetjem.
+
+Letna poročila so datoteke ESEF: zip s spletno stranjo, v kateri so števila označena. `esef.ts` poišče `ifrs-full:BasicEarningsLossPerShare` za celo leto brez drugih razsežnosti. Za varnost število primerja z dobičkom lastnikov, deljenim s številom delnic, in ga shrani samo, če sta si blizu. Poročilo brez oznake ali z nenavadnim številom preskoči. Njegov `id` ostane v `sync_state.results_tried`, da se velika datoteka ne prenese dvakrat.
+
+### Kaj se shrani
+Zneski so shranjeni tako, kot so bili objavljeni. Ob branju `reported.ts` kune pretvori v evre po uradnem tečaju 7,5345, vse izpred delitve s seznama `SPLITS` pa deli z njenim faktorjem.
+
+- **`origin`** je `list` (datoteka), `web` ali `user`. Ob vsakem zagonu se vrstice iz datoteke zapišejo znova, zato popravki v novi različici pridejo sami.
+- **`hidden`** označuje, kar je uporabnik izbrisal ali zamenjal. Vrstica ostane, da se isto število ne doda znova.
+- **Isto dividendo** aplikacija prepozna po znesku in datumu, ki je oddaljen največ 10 dni.
+- **`stocks.yield_from`** je dan, od katerega so znane vse dividende predhodnega leta. Pred njim donos manjka in ni 0.
+
+### V skriptah
+Pogon naloži `/api/reported` samo, kadar skripta vsebuje `pe`, `eps` ali `dividend_yield`. Za dan *t* z zaključno ceno *P*:
+
+- *E* je rezultat z najnovejšim dnem objave, ki ni po *t*. Šteje 550 dni.
+- *s* je najnovejši ex-date, ki ni po *t*. Če je starejši od 400 dni, je donos 0.
+- Dividende se seštejejo za 330 dni pred *s* in ne za leto pred *t*. Sicer bi dve letni dividendi šteli hkrati, kadar ena pride nekaj dni prej kot lani.
+
+```math
+\text{pe}_t = \frac{P_t}{E_t} \;\text{ za } E_t > 0
+\qquad
+\text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 330 < d \le s} D_d
+```
 
 ## API zaledja
 
@@ -145,12 +185,14 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /portfolios` | Portfelje, vnose in cene, potrebne za izračun |
 | `POST`, `PUT`, `DELETE /portfolios…` | Spremeni portfelje in `/portfolios/entries` |
 | `GET /portfolios/close/:symbol/:date` | Ceno na izbrani dan, za obrazec |
+| `GET /reported`, `/reported/:isin` | Dividende in dobičke na delnico: vseh podjetij za pogon ali enega z viri |
+| `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Jih spremeni, tudi z `/results` |
 | `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
 | `GET /logos`, `/logos/:isin` | Kateri logotipi obstajajo in enega od njih |
 | `GET /branding`, `/phone` | Vaše ime in kodi QR |
 | `GET /daily-update` (brez `/api`) | Prenese nove cene in odgovori, ko konča |
 
-Napaka v vnosu portfelja da status 400 z `{ "error": "…" }`. Sporočila so v angleščini, na strani jih prevede `tError`.
+Napaka v tem, kar je bilo vpisano, da status 400 z `{ "error": "…" }`. Sporočila so v angleščini, na strani jih prevede `tError`.
 
 `SHOW_ONLY` postane v `config/country.ts` pogoj SQL z imenom `VISIBLE`. Uporablja ga samo branje. Prenosi in portfelj ga ne upoštevajo.
 
@@ -387,6 +429,8 @@ git checkout ../../frontend/public/wasm/package.json
 | --- | --- |
 | Novo podjetje | ISIN v `scripts/config.js`, nato `node sync.js` v mapi `scripts`. Uvozi ga naslednji zagon |
 | Delitev delnic | `SPLITS` v `priceStore.ts`. Že shranjene cene popravi naslednji zagon |
+| Nov ISIN po delitvi | `NEW_ISINS` v `priceStore.ts` in novo število delnic v `scripts/metadata_stocks` |
+| Pretekla dividenda ali rezultat | `scripts/reported.json`. Prevzame ga naslednji zagon |
 | Indikator | `indicators.rs`, `FUNCTIONS` v `words.rs`, `indicator()` v `calc.rs`. Za meni še `INDICATORS` v `script.ts` |
 | Beseda, kot je `volume` | `FIELDS` v `words.rs`, `field()` v `calc.rs` |
 | Kaj urejevalnik predlaga za besedo | `words.ts`, slovensko besedilo v `sl.ts` |
@@ -401,7 +445,9 @@ git checkout ../../frontend/public/wasm/package.json
 
 - **Manjkajo podjetja, ki so zapustila borzo.** Filtri v preteklosti vidijo samo tista, ki kotirajo danes, zato so rezultati videti boljši, kot so bili v resnici.
 - **Preizkusi strategij trgujejo po začetni ceni,** kot da je naročilo nikoli ne premakne. Opozorijo le, kadar je za tisti dan veliko.
-- **Dividend v cenah ni** in za podjetja niso shranjene. Pozna jih samo portfelj, če ste jih vnesli.
+- **Dividend v cenah ni,** zato graf na ex-date pade, preizkusi strategij pa jih ne štejejo v dobiček.
+- **Vsa podjetja nimajo dividend in rezultatov.** Nekatera ne objavijo berljivega poročila, na ljubljanski strani pa se lahko dividenda izgubi, če prideta dve med dvema preverjanjema.
+- **Popravljenih poročil aplikacija ne opazi.** Ostane prvo objavljeno število.
 - **Število delnic je današnje,** zato je `market_cap` v preteklosti ocena.
 - **Cene so samo dnevne.** Kaj se je dogajalo med dnevom, ni znano.
 - **Samo ena oseba hkrati.** Dve odprti strani si prepisujeta nastavitve, obvelja zadnja.
