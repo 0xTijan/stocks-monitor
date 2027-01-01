@@ -25,6 +25,9 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
 | izvedeti, ko podjetje začne ustrezati mojim pravilom | [Novice iz vaših skript](#novice-iz-vaših-skript) |
 | spremljati nekaj podjetij | [Svoj seznam](#seznami-in-shranjeni-grafi) |
+| vedno videti, kdo ustreza mojim pravilom | [Seznam, ki se polni sam](#seznami-in-shranjeni-grafi) |
+| razvrstiti trg po svojem številu | [Lastne mere](#lastne-mere) |
+| imeti svoje poročilo v portfelju | **Dodaj poročilo**, glejte [Kako brati stran](#kako-brati-stran) |
 | narediti svoj indikator | [Lastni indikatorji](script.sl.md#lastni-indikatorji) |
 | obdržati svojo skripto | **Shrani** nad skripto. Potem je v **Knjižnici skript** |
 | shraniti graf z indikatorji | **Postavitve**, glejte [Shranjeni grafi](#seznami-in-shranjeni-grafi) |

@@ -25,6 +25,9 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | know how my investments are doing | [Portfolio](#portfolio) |
 | hear when a company starts to match my rules | [News from your scripts](#news-from-your-scripts) |
 | keep an eye on a few companies | [Your own list](#lists-and-saved-charts) |
+| always see who matches my rules | [A list that fills itself](#lists-and-saved-charts) |
+| order the market by my own number | [Your own measures](#your-own-measures) |
+| see my own report in the portfolio | **Add a report**, see [Reading the page](#reading-the-page) |
 | make my own indicator | [Your own indicators](../parser/docs.md#your-own-indicators) |
 | keep my own script | **Save** above the script. It is then in the **Script library** |
 | save a chart with its indicators | **Layouts**, see [Saved charts](#lists-and-saved-charts) |

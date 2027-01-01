@@ -25,6 +25,7 @@ const help = (only: Country | null): [string, string][] => [
   ["close > HIGHEST(high, 252)[1]", t("Calculate with + - * / and brackets. [1] is the value one candle ago, [5] five candles ago.")],
   ["CROSSES_ABOVE(MA(50), MA(200))", t("True on the day when the first rises above the second. CROSSES_BELOW is the opposite.")],
   ["volume > 2 * AVG(volume, 20)", t("Average, highest, lowest or sum of the last candles: AVG, HIGHEST, LOWEST, SUM.")],
+  ["pe < 10 AND dividend_yield > 4", t("Dividends and results: pe, eps (earnings per share) and dividend_yield in %.")],
   ["owned > 0 AND gain < -10", t("Your portfolio: owned, average_price, gain and share (in %), days_held.")],
 ];
 

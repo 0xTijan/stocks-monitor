@@ -30,13 +30,16 @@ To show your own name on the pages and the browser tab, put `SHOW_BRANDING=true`
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
 ## What you can do
-- **Market:** every company on one line, placed by the day's change, a year, RSI, or your own formula such as `EMA(20) / EMA(100)`.
+- **Market:** every company on one line, placed by the day's change, a year, RSI, P/E, dividend yield, or your own measure such as `EMA(20) / EMA(100)`.
 - **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the company.
 - **Gold and silver:** daily prices in euros, per ounce or gram, on the charts, in scripts and in your portfolio.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
-- **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk and a comparison with an index.
-- **Lists and layouts:** your own lists of companies, and saved chart setups.
-- **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The chart and the script stay in step.
+- **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk, a comparison with an index, and reports from your own scripts.
+- **Dividends and results:** past dividends and earnings per share of every company, for the P/E and the dividend yield.
+- **Lists and layouts:** your own lists of companies, lists that a script fills, columns of your choice, and saved chart setups.
+- **Script:** screen and chart stocks with the [scripting language](parser/docs.md), with more than 70 ready scripts and an editor that helps while you type. The chart and the script stay in step.
+- **Strategy tests:** try a strategy on past prices, with broker fees and against an index.
+- **Your own indicators and news:** save your indicators and scripts, and let the app tell you when a company starts to match one.
 - **Settings:** English or Slovenian, two page layouts (Market and Classic), nineteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
 
 More in the [guide](docs/guide.md). In the app it is at http://localhost:3000/docs, where you can search it and run the examples.

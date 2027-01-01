@@ -11,4 +11,7 @@ Use them only to refresh the files or to add stocks/indexes:
 `get_wiener.js` does the same for Austrian stocks (uncomment the ids in `config.js` first).
 
 Kuna to euro conversion and stock splits are applied during import. For a new split, add it to `SPLITS` in
-`backend/src/services/priceStore.ts`. Prices that are already saved are not changed by that.
+`backend/src/services/priceStore.ts`. Prices that are already saved are corrected once, at the next start.
+
+`reported.json` has past dividends and earnings per share, with their sources. It is written by hand, and the backend takes over what is new
+at the next start. Newer ones are found by the app itself, see [the technical page](../docs/technical.md#dividends-and-results).

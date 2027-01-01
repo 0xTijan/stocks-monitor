@@ -125,6 +125,8 @@ export const SL = {
   "My companies by trend": "Moja podjetja po trendu",
   "In two groups: above and below their 200-day average.": "V dveh skupinah: nad svojim 200-dnevnim povprečjem in pod njim.",
 
+  "Dividends and results: pe, eps (earnings per share) and dividend_yield in %.": "Dividende in rezultati: pe, eps (dobiček na delnico) in dividend_yield v %.",
+
   // ---- the market line
   "The market by": "Trg:", "Order the market by": "Razvrsti trg", "Calculating…": "Računanje …",
   "Fold the market": "Zloži trg", "Show the market": "Pokaži trg", "No values for this order yet.": "Za to razvrstitev še ni vrednosti.",

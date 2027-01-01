@@ -51,7 +51,7 @@ The editor helps while you type:
 - **The line below the script** explains the word at the cursor.
 - **Mistakes are underlined** in red shortly after you stop typing, before you run anything. The line below says what is wrong.
 
-Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 60 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**. It can also [tell you when its list changes](../docs/guide.md#news-from-your-scripts), fill [a list of companies](../docs/guide.md#lists-and-saved-charts), or be [a report](../docs/guide.md#reading-the-page) on the portfolio page.
+Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 70 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**. It can also [tell you when its list changes](../docs/guide.md#news-from-your-scripts), fill [a list of companies](../docs/guide.md#lists-and-saved-charts), or be [a report](../docs/guide.md#reading-the-page) on the portfolio page.
 
 > [!TIP]
 > The chart writes scripts too. Choose a company, candles and indicators with the menus, then open **Script** to see the same chart as a script. Change it and run it, and the menus follow.
@@ -291,6 +291,7 @@ A condition compares two things. Each can be a number, an indicator, a [calculat
 | `dividend_yield` | Dividends of a year, in % of the price |
 | `country` | `country = si` for Slovenia, `country = hr` for Croatia |
 | `symbol`, `name`, `sector` | Texts, compared with a text in quotes: `symbol = "KRKG"` |
+| `isin`, `mic`, `sector_id` | Codes of the share, the exchange and the sector, also in quotes: `mic = "XLJU"` |
 
 And from your portfolio:
 

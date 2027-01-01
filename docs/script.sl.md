@@ -51,7 +51,7 @@ Urejevalnik med pisanjem pomaga:
 - **Vrstica pod skripto** razloži besedo ob kazalcu.
 - **Napake so podčrtane** z rdečo kmalu po tem, ko nehate tipkati, še preden karkoli zaženete. Spodnja vrstica pove, kaj je narobe.
 
-Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 60, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**. Lahko vam tudi [sporoči, ko se njen seznam spremeni](guide.sl.md#novice-iz-vaših-skript), polni [seznam podjetij](guide.sl.md#seznami-in-shranjeni-grafi) ali je [poročilo](guide.sl.md#kako-brati-stran) na strani portfelja.
+Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 70, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**. Lahko vam tudi [sporoči, ko se njen seznam spremeni](guide.sl.md#novice-iz-vaših-skript), polni [seznam podjetij](guide.sl.md#seznami-in-shranjeni-grafi) ali je [poročilo](guide.sl.md#kako-brati-stran) na strani portfelja.
 
 > [!TIP]
 > Tudi graf piše skripte. V menijih izberite podjetje, sveče in indikatorje, nato odprite **Skripta** in videli boste isti graf kot skripto. Spremenite jo in zaženite, meniji ji bodo sledili.
@@ -291,6 +291,7 @@ Pogoj primerja dve stvari. Vsaka je lahko število, indikator, [izračun](#raču
 | `dividend_yield` | Dividende enega leta, v % cene |
 | `country` | `country = si` za Slovenijo, `country = hr` za Hrvaško |
 | `symbol`, `name`, `sector` | Besedila, ki jih primerjate z besedilom v narekovajih: `symbol = "KRKG"` |
+| `isin`, `mic`, `sector_id` | Oznake delnice, borze in dejavnosti, prav tako v narekovajih: `mic = "XLJU"` |
 
 In iz vašega portfelja:
 
