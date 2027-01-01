@@ -190,7 +190,7 @@ button:disabled {
   .bar { border-bottom: 1px solid var(--color-line); background: var(--color-panel); }
   .bar .word { border: 0; }
   .cells-scroll { padding: 0; }
-  .cells { max-width: none; gap: 1px; align-items: stretch; }
+  .cells { gap: 1px; align-items: stretch; }
   section.surface, div.surface, .summary, [role="note"] { border: 0; border-radius: 0; background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-line); }
   section.surface, .summary { padding: 0.75rem; }
   .total { font-size: 2rem; line-height: 1.2; }
