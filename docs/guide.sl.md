@@ -20,6 +20,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | vedeti, ali podjetje prehiteva trg | Poiščite `KRKG / SBITOP`. Črta raste, ko gre Krki bolje |
 | primerjati več podjetij | **Primerjaj** na grafu, glejte [Primerjave](#primerjave-in-razmerja) |
 | najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) s pripravljenimi recepti |
+| vedeti, ali bi strategija delovala | [Preizkus strategije](script.sl.md#preizkus-strategije) |
 | vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
 | spremljati nekaj podjetij | [Svoj seznam](#seznami-in-shranjeni-grafi) |
 | shraniti graf z indikatorji | **Postavitve**, glejte [Shranjeni grafi](#seznami-in-shranjeni-grafi) |
@@ -156,9 +157,10 @@ Zdoma na obe napravi namestite [Tailscale](https://tailscale.com).
 
 ## Videz in jezik
 
-- **Postavitvi:** Trg graf opiše s stavkom in na vrhu pokaže vsa podjetja. Klasična ima orodno vrstico in ravne robove. Obe uporabljata iste grafe, sezname in risbe.
+- **Postavitvi:** Trg graf opiše s stavkom in na vrhu pokaže vsa podjetja. Klasična ima orodno vrstico in ravne robove. Obe uporabljata iste grafe, sezname in risbe. Telefoni začnejo s Klasično in imajo svojo izbiro.
 - **Teme:** devet svetlih in deset temnih, od umirjenih do živih. Papir, Črna in Grafit imajo za cene zeleno in rdečo. »Enako kot računalnik« preklaplja med temama Jadran in Črna.
 - **Stekleni mehurčki** naredijo postavitev Trg prosojno in sijočo, v barvah katerekoli teme.
+- **Stroški posrednika** v **Nastavitvah** so za preizkuse strategij. Portfelja ne spremenijo.
 - **Jezik:** slovenščina ali angleščina, za vsako napravo posebej. Opisi podjetij so samo v angleščini.
 - **Velikosti:** povlecite katerokoli črto med dvema deloma strani. Dvojni klik vrne običajno velikost, **Nastavitve > Ponastavi velikosti** pa vse.
 

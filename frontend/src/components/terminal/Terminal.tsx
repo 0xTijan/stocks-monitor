@@ -14,7 +14,7 @@ import {
 } from "@/lib/script";
 import { isThemeName, SLOTS, SYSTEM_THEMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import { findLens, lensName, lensScript, lensValues, Stat } from "@/lib/market";
-import { Item, Response } from "@/types/types";
+import { Backtest, BrokerFees, Item, Response } from "@/types/types";
 import CompanyCard from "./CompanyCard";
 import PortfolioPage, { PortfolioView, START_VIEW } from "@/components/portfolio/PortfolioPage";
 import { EntryStart } from "@/components/portfolio/EntryDialog";
@@ -27,6 +27,7 @@ import Legend from "./Legend";
 import { Logos } from "./Logo";
 import Market from "./Market";
 import Mistake from "./Mistake";
+import BacktestResult from "./BacktestResult";
 import ResultsTable from "./ResultsTable";
 import ScriptEditor from "./ScriptEditor";
 import Sentence from "./Sentence";
@@ -56,7 +57,8 @@ type Layout = NamedLayout & { workspace: Workspace };
 type Sizes = Partial<Record<"market" | "companies" | "card" | "bottom" | "strip" | "help" | "tools", number>>;
 const BOTTOM = 280;
 
-interface Panels { page: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
+/** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
+interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
 
 const START: Workspace = {
   config: {
@@ -109,7 +111,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", glass: false, market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -119,6 +121,9 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const instruments = useMemo(() => (language === "sl" ? loaded.map((i) => (i.kind !== "stock" ? { ...i, name: tData(i.name) } : i)) : loaded), [loaded, language]);
   const [model, setModel] = useState<ChartModel | null>(null);
   const [results, setResults] = useState<Item[] | null>(null);
+  /** The newest strategy test, until another script shows its results */
+  const [test, setTest] = useState<{ script: string; result: Backtest } | null>(null);
+  const [fees, setFees] = useState<BrokerFees | null>(null);
   const [editor, setEditor] = useState("");
   const [error, setError] = useState<Error | null>(null);
   const [notes, setNotes] = useState<ScriptMistake[]>([]);
@@ -193,7 +198,16 @@ export default function Terminal({ language: saved }: { language: Language }) {
     setLanguageState(next);
     setZoom(null); // the chart starts over
   };
-  const isClassic = panels.page === "classic";
+  const [isPhone, setPhone] = useState(false);
+  useEffect(() => {
+    const narrow = matchMedia("(width < 48rem)"); // as max-md in the styles
+    const apply = () => setPhone(narrow.matches);
+    apply();
+    narrow.addEventListener("change", apply);
+    return () => narrow.removeEventListener("change", apply);
+  }, []);
+  const layout = isPhone ? panels.phonePage : panels.page;
+  const isClassic = layout === "classic";
   const glass = panels.glass && !isClassic; // see globals.css
   const look: Look = isClassic ? "classic" : glass ? "glass" : "market";
   useEffect(() => { if (ready) saveLook(look); }, [ready, look]);
@@ -250,6 +264,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
       }
       if (saved) {
         setPanels((p) => ({ ...p, ...(saved.panels as Panels | undefined) }));
+        setFees((saved.fees as BrokerFees | undefined) ?? null);
         setLists((saved.watchlists as WatchlistData[] | undefined) ?? []);
         setLayouts((saved.layouts as Layout[] | undefined) ?? []);
         setDrawings(Object.fromEntries(
@@ -411,25 +426,34 @@ export default function Terminal({ language: saved }: { language: Language }) {
     setPanels((p) => ({ ...p, bottom: true }));
   };
 
-  const runScript = async (text: string) => {
+  const runScript = async (text: string, costs = fees) => {
     const id = ++run.current;
     setRunning(true);
     try {
-      const response = await evaluate(text, usesPortfolio(text) ? owns : undefined);
+      const response = await evaluate(text, usesPortfolio(text) ? owns : undefined, costs ?? undefined);
       if (id !== run.current) return;
       setError(null);
       showNotes(text, response);
       synced.current = text; // the toolbar may take over from here
+      if (response.backtest) {
+        setTest({ script: text, result: response.backtest });
+        showPanel("results");
+        return;
+      }
       const parsed = parseScript(text, SLOTS);
       if (parsed) {
         // the script of a comparison doesn't mention the indicators, which are only hidden
         const keep = parsed.compare.length > 0 && parsed.indicators.length === 0;
         setWork((w) => ({ ...w, config: keep ? { ...parsed, indicators: w.config.indicators } : parsed, script: null, hidden: [] }));
       }
-      else if (hasChart(text)) setWork((w) => ({ ...w, script: text, hidden: [] }));
+      else if (hasChart(text)) {
+        setTest(null);
+        setWork((w) => ({ ...w, script: text, hidden: [] }));
+      }
       else {
         const items = response.matching_items ?? [];
         setResults(items);
+        setTest(null);
         setMatches(items.flatMap(({ item }) => ("Stock" in item ? [item.Stock.symbol] : [])));
         setPanels((p) => ({ ...p, watchlist: MATCHES }));
         showPanel("results");
@@ -459,6 +483,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     setSelected(null);
     setPopup(null);
     setTab("chart");
+    if (test) setBottomTab("script"); // a strategy test would cover the chart
     showCharts();
   };
 
@@ -581,6 +606,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   const { sizes } = panels;
   const setSize = (part: keyof Sizes, size: number | undefined) => setPanels((p) => ({ ...p, sizes: { ...p.sizes, [part]: size } }));
+  // a strategy test has more to show than a list, so it takes the place of the chart
+  const showsTest = panels.bottom && bottomTab === "results" && test !== null;
   const bottomSize = panels.bottom ? sizes.bottom ?? BOTTOM : 40;
   // The closed panel is a single bar, which can be dragged open
   const resizeBottom = (size: number) => {
@@ -698,7 +725,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           className={`max-md:hidden ${isClassic ? "md:order-1" : ""}`} onResize={(size) => setSize("companies", size)} onReset={() => setSize("companies", undefined)} />}
 
         <div className={`sheet min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic ? "" : "md:rounded-tl-3xl"} ${tab === "market" ? "hidden md:flex" : "flex"}`}>
-          <section aria-label={t("Chart")} className={`surface min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"}`}>
+          <section aria-label={t("Chart")} className={`surface min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"} ${showsTest ? "md:hidden" : ""}`}>
             {!isClassic && <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-3 max-md:flex-wrap max-md:items-center max-md:gap-x-1 max-md:gap-y-0.5 max-md:px-2 max-md:pb-1 max-md:pt-1 md:px-5">
               <Sentence
                 config={config} isScript={!!script} name={instrument?.name ?? config.symbol} timeframe={timeframe} style={work.style}
@@ -774,15 +801,15 @@ export default function Terminal({ language: saved }: { language: Language }) {
           </section>
 
           {/* Script and results */}
-          <Splitter label={t("Height of the script and results")} gap direction="y" target="after" min={40} minOther={200} className="max-md:hidden"
+          <Splitter label={t("Height of the script and results")} gap direction="y" target="after" min={40} minOther={200} className={showsTest ? "hidden" : "max-md:hidden"}
             onResize={resizeBottom} onReset={() => setSize("bottom", undefined)} />
           <section aria-label={t("Script and results")} style={{ "--height": `${bottomSize}px` } as CSSProperties}
-            className={`surface shrink-0 flex-col max-md:min-h-0 max-md:flex-1 md:h-[var(--height)] md:max-h-[75%] ${tab === "chart" ? "hidden md:flex" : "flex"}`}>
+            className={`surface flex-col max-md:min-h-0 max-md:flex-1 ${showsTest ? "min-h-0 flex-1" : "shrink-0 md:h-[var(--height)] md:max-h-[75%]"} ${tab === "chart" ? "hidden md:flex" : "flex"}`}>
             <div className="hidden h-10 shrink-0 items-center gap-1 px-3 md:flex">
               {(["script", "results"] as const).map((x) => (
                 <button key={x} type="button" aria-pressed={panels.bottom && bottomTab === x} onClick={() => showPanel(x)}
                   className={`flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm ${panels.bottom && bottomTab === x ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-                  {x === "script" ? t("Script") : `${t("Results")}${results ? ` (${results.length})` : ""}`}
+                  {x === "script" ? t("Script") : `${t("Results")}${results && !test ? ` (${results.length})` : ""}`}
                 </button>
               ))}
               {/* The sentence above in the scripting language */}
@@ -794,6 +821,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
               {bottomTab === "script"
                 ? <ScriptEditor value={editor} only={only} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
+                : test ? <BacktestResult key={language} test={test.result} nameOf={nameOf} feesSet={fees !== null} onFees={() => setPopup({ kind: "preferences" })} onPick={pickSymbol} />
                 : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
             </div>
           </section>
@@ -818,10 +846,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {popup?.kind === "symbol" && <SymbolSearch title={t("Change symbol")} instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings layout={panels.page} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
+        <Settings layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
-          onLayout={(page) => { setPanels((p) => ({ ...p, page })); setDrawing(false); setTool("cursor"); }} />
+          onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />
       )}
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
       {popup?.kind === "compare" && (

@@ -4,8 +4,11 @@ import { Language, LANGUAGES, t, Text } from "@/lib/language";
 import { ReactNode, useState } from "react";
 import { SYSTEM_THEMES, Theme, THEME_NAMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import { MetalUnit } from "@/lib/metals";
+import { BrokerFees } from "@/types/types";
+import { parseNumber } from "@/lib/portfolio";
+import { typed } from "@/lib/format";
 import PhoneDialog from "./PhoneDialog";
-import { Button, Dialog, Icon } from "./ui";
+import { Button, Dialog, Icon, inputClass } from "./ui";
 import { PAGES } from "@/components/docs/pages";
 
 export type PageLayout = "market" | "classic";
@@ -57,7 +60,41 @@ function ThemePreview({ theme }: { theme: ThemeName }) {
 
 const choice = "has-checked:border-accent has-checked:bg-selected has-focus-visible:outline-2 cursor-pointer rounded-xl border-2 border-line outline-accent hover:border-muted";
 
-export default function Settings({ layout, glass, marks, theme, language, metalUnit, onMetalUnit, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+const FEES: { key: keyof BrokerFees; name: Text; unit: string }[] = [
+  { key: "percent", name: "Of each trade", unit: "%" }, { key: "minimum", name: "At least, per trade", unit: "€" }, { key: "monthly", name: "Every month", unit: "€" },
+];
+
+/** Saved as soon as a field is left with a number in it */
+function FeesForm({ fees, onFees }: { fees: BrokerFees | null; onFees: (fees: BrokerFees) => void }) {
+  const [texts, setTexts] = useState(() => Object.fromEntries(FEES.map(({ key }) => [key, typed(fees?.[key])])) as Record<keyof BrokerFees, string>);
+  const wrong = (key: keyof BrokerFees) => texts[key].trim() !== "" && parseNumber(texts[key]) === null;
+  const save = () => {
+    if (FEES.some(({ key }) => wrong(key)) || FEES.every(({ key }) => !texts[key].trim())) return;
+    const next = Object.fromEntries(FEES.map(({ key }) => [key, parseNumber(texts[key]) ?? 0])) as unknown as BrokerFees;
+    if (FEES.some(({ key }) => next[key] !== fees?.[key])) onFees(next);
+  };
+  return (
+    <fieldset>
+      <legend className="mb-1 font-semibold">{t("Broker fees")}</legend>
+      <p className="mb-2 text-xs text-muted">{t("For strategy tests. They are in the price list of your broker.")}</p>
+      <div className="grid grid-cols-3 items-end gap-3">
+        {FEES.map(({ key, name, unit }) => (
+          <label key={key} className="block">
+            <span className="mb-1 block text-xs">{t(name)}</span>
+            <span className="relative block">
+              <input className={`${inputClass} pr-7 tabular-nums`} inputMode="decimal" value={texts[key]} placeholder="0" aria-invalid={wrong(key)}
+                onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} onBlur={save} onKeyDown={(e) => { if (e.key === "Enter") save(); }} />
+              <span aria-hidden className="pointer-events-none absolute right-2.5 top-2 text-muted">{unit}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {FEES.some(({ key }) => wrong(key)) && <p role="alert" className="mt-2 text-down">{t("The fees are not a number.")}</p>}
+    </fieldset>
+  );
+}
+
+export default function Settings({ layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   layout: PageLayout;
   glass: boolean;
   marks: boolean;
@@ -65,6 +102,11 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
   language: Language;
   metalUnit: MetalUnit;
   onMetalUnit: (unit: MetalUnit) => void;
+  /** Null until they are entered */
+  fees: BrokerFees | null;
+  onFees: (fees: BrokerFees) => void;
+  /** A phone has a layout of its own */
+  isPhone: boolean;
   onLanguage: (l: Language) => void;
   onGlass: (on: boolean) => void;
   onMarks: (on: boolean) => void;
@@ -102,6 +144,7 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
               </label>
             ))}
           </div>
+          <p className="mt-2 text-xs text-muted">{isPhone ? t("Only for phones. Your computer keeps its own layout.") : t("Only for this screen size. Phones have their own layout.")}</p>
           <label className={`mt-3 flex items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 ${layout === "market" ? "cursor-pointer hover:border-muted" : "opacity-50"}`}>
             <span><span className="block font-semibold">{t("Glass bubbles")}</span><span className="block text-xs text-muted">{layout === "market" ? t("See-through, rounder and shinier. Works with every theme.") : t("Only for the Market layout")}</span></span>
             <input type="checkbox" role="switch" className="switch" checked={glass} disabled={layout !== "market"} onChange={(e) => onGlass(e.target.checked)} />
@@ -126,6 +169,7 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
             ))}
           </div>
         </fieldset>
+        <FeesForm fees={fees} onFees={onFees} />
         <fieldset>
           <legend className="mb-2 font-semibold">{t("Theme")}</legend>
           <label className={`${choice} block px-3 py-2`}>

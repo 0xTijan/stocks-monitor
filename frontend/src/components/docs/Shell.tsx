@@ -23,7 +23,7 @@ export default function Shell({ look: first, language, page, headings, passages,
     const dark = matchMedia("(prefers-color-scheme: dark)");
     const follow = () => {
       document.documentElement.dataset.theme = savedTheme();
-      setLook(toLook(readCookie("look")));
+      setLook(toLook(readCookie("look") ?? (matchMedia("(width < 48rem)").matches ? "classic" : undefined))); // as in the app
       const chosen = readCookie("language") === "sl" ? "sl" : "en";
       if (chosen !== language) router.refresh();
     };

@@ -242,6 +242,9 @@ CHART(items=[KRKG, MA(50), MA(200), RSI(14)], from=2023-01-01, timeframe=1w)
 > [!WARNING]
 > `from`, `to` and `timeframe` count for the **whole script**, also for the filter before the chart.
 
+### BACKTEST
+Tests a strategy on the past. It has a [chapter of its own](#testing-a-strategy).
+
 ## Items
 
 What can stand in `items=[...]`, separated by commas:
@@ -556,6 +559,78 @@ An indicator looks back before `from` by itself, so `MA(200)` has a value on the
 
 A company that was listed a month ago still has no `MA(200)`. Such a **missing value never meets a condition**, not `< 100`, not `> 100` and not `!= 100`. In the results it is shown as –, and `SORT` puts it last in both directions.
 
+## Testing a strategy
+
+`BACKTEST` goes through the past day by day, buys and sells by your rules, and shows what would have happened to your money. It is always the only command in the script, but names may stand before it.
+
+There are three kinds of strategies.
+
+### The best of the market
+```dsl
+BACKTEST(items=[stocks], rank=close / MA(200), hold=5, every=1m,
+  from=2018-01-01, against=SBITOP)
+```
+
+Every month it owns the five companies that are the furthest above their 200-day average. Those that fall out of the first five are sold, and new ones are bought with that money.
+
+### Signals
+```dsl
+BACKTEST(items=[stocks],
+  buy=[CROSSES_ABOVE(MA(50), MA(200))],
+  sell=[CROSSES_BELOW(MA(50), MA(200)) OR gain < -15],
+  hold=5, from=2018-01-01, against=SBITOP)
+```
+
+A company is bought when all conditions in `buy` are true, and sold when all in `sell` are. That is why the end of the trend and the loss of 15% are joined with `OR` here. They are checked after every candle. A purchase that comes when all places are taken is skipped.
+
+### A little every month
+```dsl
+BACKTEST(items=[stocks], rank=RSI(14), dir=asc,
+  add=300, every=1m, from=2021-01-01, against=SBITOP)
+```
+
+Every month, 300 € go into the one company with the lowest RSI. Nothing is sold. Without `rank`, the company that you own the least of gets the money.
+
+### Settings
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `items` | What may be bought: companies, gold and silver | It has to be there |
+| `conditions` | Only companies that meet them may be bought | All may be |
+| `rank` | A number that says which company goes first | |
+| `dir` | `desc`: the highest number first, `asc`: the lowest | `desc` |
+| `buy`, `sell` | Conditions for buying and selling. `sell` works with every strategy | |
+| `hold` | How many companies to own at once | 5 |
+| `every` | How often to choose again and add money: `1w`, `1m`, `3m`, `1y` | `1m` |
+| `cash` | Euros at the start | 10000, or 0 with `add` |
+| `add` | Euros added every time | 0 |
+| `against` | An index or a company to compare with | All companies of the test in equal parts |
+| `from`, `to` | First and last day | From the first day with a result until today |
+| `timeframe` | Length of the candles for the calculations | `1d` |
+
+In `sell`, `gain` (in percent), `days_held`, `average_price` and `owned` are about the shares of the test, not about your portfolio.
+
+### How it trades
+
+- **It never knows the future.** In the morning it decides with the candles that finished before that day, and trades at that day's opening price.
+- **Only whole shares,** and only when the company is really traded. Otherwise the order waits for the next day with a trade. A company without a trade for more than 30 days is not bought.
+- **Sales go first,** so their money can be used for purchases on the same day. The money is divided equally between the free places.
+- **What is bought stays as it is.** A company that grew large is not trimmed to an equal part.
+- **Broker fees** come from **Settings**: percent of the trade but at least the minimum, and a fee every month. Without them, the results are too good.
+
+### Reading the results
+
+- **Return** ignores when money was added, so it can be compared with an index. **Yearly return on the money** is there with `add`, and counts when it came.
+- **Biggest fall** is from a high to the lowest point after it. Ask yourself if you would have kept going.
+- **Part of the day's trading** shows if a trade was possible at all. When you would need more than a tenth of all shares traded that day, the real price would have been worse.
+- **Few sales mean little.** With fewer than 30, luck decides.
+
+> [!WARNING]
+> Companies that left the exchange are missing, and many of them did badly. So every test looks better than it would have been. Dividends are missing too. Indexes ending in `TR` include them, so against those the strategy looks worse than it was.
+
+> [!TIP]
+> Change a number a little, for example `MA(200)` to `MA(180)`. If the result falls apart, the strategy only fits the past by chance.
+
 ## When something goes wrong
 
 The message shows the line with the mistake, and the wrong part is underlined. Click it to jump there in the script. The most common ones:
@@ -580,7 +655,6 @@ In the first version everything was calculated from left to right. `KRKG + PETG 
 
 ## What it can't do
 
-- **Test a strategy.** `BACKTEST` is the next step. Until then, [look back with `to`](#a-date-in-the-past).
 - **Use dividends or company results.** They are not saved yet.
 - **Look at your portfolio in the past.** `owned`, `gain` and the others know only today.
 
@@ -592,6 +666,9 @@ FILTER(items=[...], conditions=[...])
 SORT(property=..., dir=asc|desc, limit=10)
 GROUP(conditions=[...], name="...")
 CHART(items=[...], from=2024-01-01, to=today, timeframe=1d, rebase=100)
+
+# or only a strategy test
+BACKTEST(items=[...], rank=..., hold=5, every=1m, against=SBITOP)
 ```
 
 | | |

@@ -1,5 +1,5 @@
 import { t, tError } from "@/lib/language";
-import { Response } from "@/types/types";
+import { BrokerFees, Response } from "@/types/types";
 import { Position } from "./portfolio";
 
 /** A message about one place in a script */
@@ -17,7 +17,7 @@ export class ScriptMistake extends Error {
 }
 
 interface Job {
-  request: { script: string; context?: { portfolio: Position[] } } | { upgrade: string[] };
+  request: { script: string; context?: { portfolio?: Position[]; fees?: BrokerFees } } | { upgrade: string[] };
   resolve: (result: never) => void;
   reject: (e: Error) => void;
 }
@@ -63,8 +63,8 @@ function send<T>(request: Job["request"]): Promise<T> {
   });
 }
 
-/** Runs a script and returns its charts and matching items. `portfolio` is what the user owns. */
-export const evaluate = (script: string, portfolio?: Position[]) => send<Response>({ script, context: portfolio && { portfolio } });
+/** Runs a script and returns its charts and matching items. `portfolio` is what the user owns, and `fees` are for strategy tests. */
+export const evaluate = (script: string, portfolio?: Position[], fees?: BrokerFees) => send<Response>({ script, context: { ...(portfolio && { portfolio }), ...(fees && { fees }) } });
 
 /** Adds the brackets that scripts from before version 2 need to keep their meaning. See upgrade.ts. */
 export const addBrackets = (scripts: string[]) => send<string[]>({ upgrade: scripts });

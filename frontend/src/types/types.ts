@@ -61,12 +61,50 @@ export interface IndexValue {
 }
 
 export interface Response {
-    backtest?: null;
+    backtest?: Backtest;
     charts?: Chart[];
     matching_items?: Item[];
     /** Parts of the script that do nothing */
     notes?: Note[];
 }
+
+/** What a strategy would have done. Lists have one value for every day, in the evening. */
+export interface Backtest {
+    dates: string[];
+    values: number[];
+    /** Not invested */
+    cash: number[];
+    /** Paid in, in the morning */
+    flows: number[];
+    trades: Trade[];
+    owned: { symbol: string; shares: number; value: number; cost: number }[];
+    /** The same money in an index, or without a symbol in all companies of the test */
+    against: { symbol?: string; values: number[] };
+    from_fees: number;
+    monthly_fees: number;
+    companies: number;
+    /** Times that the money was not enough for one share */
+    too_expensive: number;
+    /** Days with a change that is probably a mistake in the prices */
+    jumps: { symbol: string; date: string; times: number }[];
+}
+
+export interface Trade {
+    date: string;
+    symbol: string;
+    /** Negative for a sale */
+    shares: number;
+    price: number;
+    fee: number;
+    /** Of a sale, after fees */
+    gain?: number;
+    gain_percent?: number;
+    /** Part of all shares traded that day, if it is known */
+    part?: number;
+}
+
+/** What the broker charges: percent of a trade but at least the minimum, and euros every month */
+export interface BrokerFees { percent: number; minimum: number; monthly: number }
 
 /** A message about a place in a script, in characters from its start. Lines start at 1. */
 export interface Note {

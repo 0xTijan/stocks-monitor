@@ -20,6 +20,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | know if a company beats the market | Search for `KRKG / SBITOP`. The line rises when Krka does better |
 | compare several companies | **Compare** on the chart, see [Comparing](#comparing-and-ratios) |
 | find companies by my own rules | [Script language](../parser/docs.md), with ready recipes |
+| know if a strategy would have worked | [Strategy test](../parser/docs.md#testing-a-strategy) |
 | know how my investments are doing | [Portfolio](#portfolio) |
 | keep an eye on a few companies | [Your own list](#lists-and-saved-charts) |
 | save a chart with its indicators | **Layouts**, see [Saved charts](#lists-and-saved-charts) |
@@ -156,9 +157,10 @@ Away from home, install [Tailscale](https://tailscale.com) on both devices.
 
 ## Look and language
 
-- **Layouts:** Market describes the chart with a sentence and shows all companies on top. Classic has a toolbar and straight sides. Both use the same charts, lists and drawings.
+- **Layouts:** Market describes the chart with a sentence and shows all companies on top. Classic has a toolbar and straight sides. Both use the same charts, lists and drawings. Phones start with Classic and keep their own choice.
 - **Themes:** nine light and ten dark ones, from quiet to loud. Paper, Black and Graphite use green and red for prices. "Same as my computer" switches between Adriatic and Black.
 - **Glass bubbles** make the Market layout see-through and shiny, in the colors of any theme.
+- **Broker fees** in **Settings** are for strategy tests. They don't change your portfolio.
 - **Language:** English or Slovenian, for every device separately. Descriptions of companies are only in English.
 - **Sizes:** drag any line between two parts of the page. Double-click it for the normal size, or use **Settings > Reset sizes**.
 

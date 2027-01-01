@@ -1,0 +1,31 @@
+import { ReactNode } from "react";
+
+const PARTS: [string, RegExp][] = [
+  ["comment", /#.*/y],
+  ["string", /"[^"]*"/y],
+  ["command", /\b(?:FILTER|SORT|GROUP|CHART|BACKTEST)\b/y],
+  ["joint", /&|\b(?:AND|OR|NOT)\b/y],
+  ["function", /\b[A-Z_]+(?=\()/y],
+  ["argument", /\b[a-z]+(?==[["\w(-])/y],
+  ["word", /\b(?:stocks|indexes|all|asc|desc|prev|portfolio|today|price|open|high|low|close|volume|turnover|change|market_cap|quantity|country|sector|symbol|name|owned|average_price|gain|share|days_held)\b/y],
+  // a name gets its meaning: trend = ...
+  ["name", /\b[^\W\d]\w*(?=\s+=\s)/y],
+  ["number", /\b\d{4}-\d\d-\d\d\b|-?\b\d+(?:\.\d+)?[dwmy]?\b/y],
+  ["rest", /\w+|\s+|[^\w\s]/y],
+];
+
+/** The script in colors */
+export function highlight(code: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  for (let at = 0; at < code.length;) {
+    for (const [kind, pattern] of PARTS) {
+      pattern.lastIndex = at;
+      const text = pattern.exec(code)?.[0];
+      if (!text) continue;
+      parts.push(kind === "rest" ? text : <span key={at} className={`dsl-${kind}`}>{text}</span>);
+      at += text.length;
+      break;
+    }
+  }
+  return parts;
+}

@@ -33,11 +33,17 @@ export interface IndexRecord {
 export const HRK_PER_EUR = 7.5;
 
 // Prices before `firstDay` (first trading day after the split) are divided by `factor`.
-// `shares` is how many new shares an owner got for each old one.
+// `shares` is how many new shares an owner got for each old one, if that is not the factor.
+// When a split is added here, prices that are already saved are corrected at the next start (see initDatabase).
 export const SPLITS: Record<string, { firstDay: string; factor: number; shares?: number }> = {
     SI0031110453: { firstDay: '2025-06-02', factor: 70.5, shares: 78 },
     SI0031103805: { firstDay: '2022-08-16', factor: 10, shares: 10 },
     SI0031102153: { firstDay: '2022-11-01', factor: 19.6, shares: 20 },
+    HRATGRRA0003: { firstDay: '2022-07-19', factor: 4 },
+    HRPLAGRA0003: { firstDay: '2018-01-09', factor: 4 },
+    // old shares were merged: 100 into 1, and 50 into 1
+    HRDLKVRA0006: { firstDay: '2021-07-27', factor: 1 / 100 },
+    HRDDJHRA0007: { firstDay: '2022-07-14', factor: 1 / 50 },
 };
 
 const STOCK_COLUMNS = [
@@ -51,9 +57,9 @@ const INDEX_COLUMNS = [
 
 /** Converts kuna to euro and adjusts for stock splits. */
 const adjust = (isin: string, r: StockRecord): StockRecord => {
-    const split = SPLITS[isin];
+    const split = SPLITS[isin] && r.date < SPLITS[isin].firstDay ? SPLITS[isin] : null;
     const isHrk = r.price_currency === 'HRK';
-    const divisor = (isHrk ? HRK_PER_EUR : 1) * (split && r.date < split.firstDay ? split.factor : 1);
+    const divisor = (isHrk ? HRK_PER_EUR : 1) * (split?.factor ?? 1);
     if (divisor === 1) return r;
 
     const div = (v: Num) => (v === null || v === undefined || v === '' ? null : Number(v) / divisor);
@@ -64,6 +70,7 @@ const adjust = (isin: string, r: StockRecord): StockRecord => {
         low_price: div(r.low_price),
         last_price: div(r.last_price),
         vwap_price: div(r.vwap_price),
+        volume: split && r.volume != null ? Number(r.volume) * (split.shares ?? split.factor) : r.volume,
         price_currency: isHrk ? 'EUR' : r.price_currency,
     };
 };

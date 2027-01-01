@@ -299,14 +299,14 @@ button:disabled {
   .tip { --mark: var(--color-accent); --sign: "✓"; }
   .note { --mark: var(--color-muted); --sign: "i"; }
   .warning { --mark: var(--color-down); --sign: "!"; }
-
-  /* Scripts. The colors of the chart lines, darkened (or lightened) until they can be read as text. */
-  .dsl-command { color: var(--color-accent); font-weight: 700; }
-  .dsl-joint { color: var(--color-down); font-weight: 600; }
-  .dsl-function { color: color-mix(in srgb, var(--series-2) 75%, var(--color-ink)); }
-  .dsl-number, .dsl-string { color: color-mix(in srgb, var(--series-4) 65%, var(--color-ink)); }
-  .dsl-word { color: color-mix(in srgb, var(--series-3) 70%, var(--color-ink)); }
-  .dsl-comment { color: var(--color-muted); font-style: italic; }
-  .dsl-name { font-weight: 700; }
-  .dsl-argument { color: var(--color-muted); }
 }
+
+/* Scripts. The colors of the chart lines, darkened (or lightened) until they can be read as text. */
+.dsl-command { color: var(--color-accent); font-weight: 700; }
+.dsl-joint { color: var(--color-down); font-weight: 600; }
+.dsl-function { color: color-mix(in srgb, var(--series-2) 75%, var(--color-ink)); }
+.dsl-number, .dsl-string { color: color-mix(in srgb, var(--series-4) 65%, var(--color-ink)); }
+.dsl-word { color: color-mix(in srgb, var(--series-3) 70%, var(--color-ink)); }
+.dsl-comment { color: var(--color-muted); font-style: italic; }
+.dsl-name { font-weight: 700; }
+.dsl-argument { color: var(--color-muted); }

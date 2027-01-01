@@ -1,45 +1,16 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { loadLogos } from "@/lib/api";
 import { evaluate } from "@/lib/evaluator";
-import { hasChart, usesPortfolio } from "@/lib/script";
+import { hasChart, isTest, usesPortfolio } from "@/lib/script";
 import { Language, t } from "@/lib/language";
 import { Icon } from "@/components/terminal/ui";
 import { Logos } from "@/components/terminal/Logo";
+import { highlight } from "@/components/terminal/highlight";
 import Mistake from "@/components/terminal/Mistake";
 import ResultsTable from "@/components/terminal/ResultsTable";
 import { Item } from "@/types/types";
-
-const PARTS: [string, RegExp][] = [
-  ["comment", /#.*/y],
-  ["string", /"[^"]*"/y],
-  ["command", /\b(?:FILTER|SORT|GROUP|CHART)\b/y],
-  ["joint", /&|\b(?:AND|OR|NOT)\b/y],
-  ["function", /\b[A-Z_]+(?=\()/y],
-  ["argument", /\b[a-z]+(?==)(?=.[["\w])/y],
-  ["word", /\b(?:stocks|indexes|all|prev|portfolio|today|price|open|high|low|close|volume|turnover|change|market_cap|quantity|country|sector|symbol|name|owned|average_price|gain|share|days_held)\b/y],
-  // a name gets its meaning: trend = ...
-  ["name", /\b[^\W\d]\w*(?=\s+=\s)/y],
-  ["number", /\b\d{4}-\d\d-\d\d\b|-?\b\d+(?:\.\d+)?[dwmy]?\b/y],
-  ["rest", /\w+|\s+|[^\w\s]/y],
-];
-
-/** The script in colors */
-export function highlight(code: string): ReactNode[] {
-  const parts: ReactNode[] = [];
-  for (let at = 0; at < code.length;) {
-    for (const [kind, pattern] of PARTS) {
-      pattern.lastIndex = at;
-      const text = pattern.exec(code)?.[0];
-      if (!text) continue;
-      parts.push(kind === "rest" ? text : <span key={at} className={`dsl-${kind}`}>{text}</span>);
-      at += text.length;
-      break;
-    }
-  }
-  return parts;
-}
 
 const action = "flex h-8 items-center gap-1.5 rounded-full px-2 text-sm sm:px-3 font-medium hover:bg-ink/8 disabled:opacity-60";
 
@@ -57,8 +28,8 @@ export default function Example({ code, language }: { code: string; language: La
     return () => clearTimeout(timer);
   }, [copied]);
 
-  // the companies of `portfolio` are only known in the app
-  const here = !hasChart(code) && !usesPortfolio(code);
+  // the companies of `portfolio` are only known in the app, and a strategy test needs more room
+  const here = !hasChart(code) && !isTest(code) && !usesPortfolio(code);
   const link = `/?script=${encodeURIComponent(code)}`;
 
   const run = async () => {
@@ -101,7 +72,7 @@ export default function Example({ code, language }: { code: string; language: La
         {here && <button type="button" disabled={running} aria-expanded={items !== null} onClick={() => (items ? setItems(null) : run())} className={`${action} text-accent`}>
           <Icon name={items ? "up" : "play"} size={14} filled={!items} />{running ? say("Running…") : items ? say("Hide the results") : say("Run here")}
         </button>}
-        <a href={link} target="_blank" className={`${action} ${here ? "" : "text-accent"}`}><Icon name={hasChart(code) ? "chart" : "expand"} size={14} />{say("Open in the app")}</a>
+        <a href={link} target="_blank" className={`${action} ${here ? "" : "text-accent"}`}><Icon name={hasChart(code) || isTest(code) ? "chart" : "expand"} size={14} />{say("Open in the app")}</a>
         <button type="button" onClick={copy} className={`${action} ml-auto text-muted`}>{copied && <Icon name="check" size={14} />}{copied ? say("Copied") : say("Copy")}</button>
       </div>
       {error && <div role="alert" className="border-t border-line bg-down/10 px-4 py-2 text-sm"><Mistake error={error} /></div>}

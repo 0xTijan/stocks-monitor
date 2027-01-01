@@ -1,5 +1,6 @@
 //! Runs scripts: read (parser_core) -> check -> load the prices -> calculate -> response.
 //! Everything except `load` works without a browser, which is how the tests run it.
+mod backtest;
 mod calc;
 mod check;
 mod indicators;
@@ -19,6 +20,9 @@ use wasm_bindgen::prelude::*;
 #[derive(Default, Deserialize)]
 struct Context {
     portfolio: Option<Vec<market::Position>>,
+    /// What the broker charges, for strategy tests
+    #[serde(default)]
+    fees: market::Fees,
 }
 
 async fn evaluate(script: &str, context: Context) -> Result<Response, ScriptError> {
@@ -26,7 +30,10 @@ async fn evaluate(script: &str, context: Context) -> Result<Response, ScriptErro
     let today = timeframe::parse_day(&chrono::Local::now().format("%Y-%m-%d").to_string()).unwrap();
     let plan = check::check(program, today)?;
     let market = load::load(&plan, script, context.portfolio).await?;
-    let mut response = run::run(&plan, &market)?;
+    let mut response = match &plan.test {
+        Some(test) => Response { backtest: Some(backtest::run(&plan, test, &market, &context.fees)?), ..Response::default() },
+        None => run::run(&plan, &market)?,
+    };
     response.notes = plan.notes.iter().map(|note| Mistake::new(note, script)).collect();
     Ok(response)
 }

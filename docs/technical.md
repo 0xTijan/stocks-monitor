@@ -74,10 +74,11 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | Key | Value |
 | --- | --- |
 | `workspace` | The chart now: symbol, candles, indicators, script, range. With `SHOW_ONLY` it is `workspace:si` or `workspace:hr` |
-| `panels` | Page layout, sizes of the parts, chosen list and the order of the market line |
+| `panels` | Page layout (`page`, and `phonePage` for screens under 768 pixels), sizes of the parts, chosen list and the order of the market line |
 | `watchlists`, `layouts` | Lists and saved charts |
 | `drawings:KRKG` | Drawings of one symbol. Points are a date and a price, not pixels |
 | `metal-unit` | `oz` or `g` |
+| `fees` | Broker fees for strategy tests: `percent`, `minimum`, `monthly` |
 | `script_version` | Version of the script language in which everything is saved |
 
 The color theme is in `localStorage`. The language and the layout are in cookies, because the server needs them to draw the documentation. So each device has its own.
@@ -113,7 +114,7 @@ All of this is in `priceStore.ts`, before saving:
 
 - **Several rows in a day:** trades outside the order book (`BLOCK`, `OTC`) are dropped when there is a regular row.
 - **Kuna:** prices before 2023 are divided by 7.5. This is not the official 7.5345, so the portfolio corrects it when it needs the price that was really paid.
-- **Splits:** the list `SPLITS` has a date and a factor. Older prices are divided by it.
+- **Splits:** the list `SPLITS` has a date and a factor. Older prices are divided by it, and older volumes multiplied. A factor below 1 is the opposite, many shares merged into one. Prices that were saved before a split was on the list are corrected once, at the next start (`correctSplits` in `initDatabase.ts`). `stocks.corrected_split` remembers it.
 
 Splits that are not in the list are found later, in two places: for the all-time high, and in the portfolio. A fall in one day to a third or less counts as a split if the ratio is within 3% of a whole number. A split 1:2 is not found, because a real fall can look the same.
 
@@ -158,13 +159,15 @@ A mistake in a portfolio entry gives the status 400 with `{ "error": "…" }`. T
 - **Saving waits 400 ms** after the last change. If the saved settings could not be loaded, nothing is saved either, so that an empty page can't overwrite them.
 - **The chart** is `lightweight-charts`. `chartModel.ts` turns the answer of the engine into lines, and `PriceChart.tsx` draws them. Drawings are a layer of their own, `DrawingLayer.ts`, which turns dates and prices into pixels on every frame.
 
+The editor is a plain `<textarea>` with see-through letters. Under it lies the same text with colors, made by `highlight.tsx`, which the documentation uses too. Both need exactly the same font and padding.
+
 Texts are English in the code, and `sl.ts` has the Slovenian ones. The type `Text` is made from its keys, so a missing translation is a TypeScript error.
 
 Themes are objects in `theme.ts`. The server writes them out as CSS variables, and a small script in `<head>` picks one before the first paint.
 
 ## Script engine
 
-About 3,000 lines of Rust, compiled to WebAssembly. It has no parser library. What the language can do is in [Script language](../parser/docs.md). This is how it does it.
+About 3,800 lines of Rust, compiled to WebAssembly. It has no parser library. What the language can do is in [Script language](../parser/docs.md). This is how it does it.
 
 <!-- figure: engine -->
 
@@ -249,11 +252,25 @@ With less history than *L*, it uses what there is.
 EMA, RSI, MACD and ATR depend on all earlier prices, so they can differ a little from other websites, which start on another day. After a few times *n* candles the difference is gone.
 
 ### What the website gets back
-`evaluate_script_wasm` returns `matching_items` with their columns, `charts` and `notes`.
+`evaluate_script_wasm` returns `matching_items` with their columns, `charts`, `notes` and `backtest`, which is there only after a strategy test.
 
 - **Ids have a fixed form:** `KRKG` is the price, `RSI_14_KRKG` a line, `KRKG_volume` the volume. The website finds lines by them.
 - **Panels:** 0 is the price, 1 RSI, 2 BBWP, 3 MACD, 4 Stochastic, 5 ATR, 6 volume, 7 turnover. From 8 on are your own calculations.
 - **A mistake** has `message`, `start`, `end` and `line`. The places count UTF-16 units, as JavaScript does.
+
+### Strategy tests
+`backtest.rs` goes through all days on which at least one company was traded. Every day has the same order: money comes in, signals and the choice of the period are read, sales, purchases, value in the evening.
+
+- **The future can't get in.** Each company has the index of its newest *finished* candle, and decisions read only that one. A test checks that changing the prices after a day changes nothing before it.
+- **Calculated once.** `rank`, `buy`, `sell` and `conditions` are lists for all candles, made before the first day. Only a `sell` with `gain` and the like is calculated again, after each purchase of that company.
+- **Large jumps** in a company that the test owns, below 0.4 or above 2.5 times in a day, come back as `jumps`. They are usually mistakes in the prices.
+- **The comparison** gets the same money on the same days, without fees.
+
+The website (`BacktestResult.tsx`) calculates the rest from the daily values *V* and the money that came in *F*. The return doesn't depend on deposits:
+
+```math
+R = \prod_{t} \frac{V_t}{V_{t-1} + F_t} - 1
+```
 
 ### In the browser
 The engine runs in a Web Worker, so a slow script doesn't freeze the page. The worker keeps answers of the API for 5 minutes, so that another indicator doesn't load the prices again. New prices empty it.
@@ -345,7 +362,7 @@ git checkout ../../frontend/public/wasm/package.json
 | What | Where |
 | --- | --- |
 | A new company | Its ISIN in `scripts/config.js`, then `node sync.js` in `scripts`. The next start imports it |
-| A split | `SPLITS` in `priceStore.ts`. Prices that are already saved don't change by themselves |
+| A split | `SPLITS` in `priceStore.ts`. The next start corrects the prices that are already saved |
 | An indicator | `indicators.rs`, `FUNCTIONS` in `words.rs`, `indicator()` in `calc.rs`. For the menu also `INDICATORS` in `script.ts` |
 | A word such as `volume` | `FIELDS` in `words.rs`, `field()` in `calc.rs` |
 | A message of the engine | Its translation in `SL_ERRORS` in `sl.ts` |
@@ -357,6 +374,7 @@ git checkout ../../frontend/public/wasm/package.json
 ## Known limits
 
 - **Companies that left the exchange are missing.** Screens in the past see only those that are listed today, so the results look better than they really were.
+- **Strategy tests trade at the opening price,** as if an order never moved it. They only warn when it is large for that day.
 - **Dividends are not in the prices,** and are not saved for companies. Only the portfolio knows the ones you typed in.
 - **The number of shares is today's,** so `market_cap` in the past is an estimate.
 - **Prices are only daily.** What happened during a day is not known.

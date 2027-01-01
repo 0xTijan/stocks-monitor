@@ -74,10 +74,11 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | Ključ | Vrednost |
 | --- | --- |
 | `workspace` | Trenutni graf: simbol, sveče, indikatorji, skripta, obdobje. Pri `SHOW_ONLY` je to `workspace:si` ali `workspace:hr` |
-| `panels` | Postavitev strani, velikosti delov, izbrani seznam in vrstni red na črti trga |
+| `panels` | Postavitev strani (`page`, za zaslone pod 768 pikslov pa `phonePage`), velikosti delov, izbrani seznam in vrstni red na črti trga |
 | `watchlists`, `layouts` | Seznami in shranjeni grafi |
 | `drawings:KRKG` | Risbe enega simbola. Točke so datum in cena, ne piksli |
 | `metal-unit` | `oz` ali `g` |
+| `fees` | Stroški posrednika za preizkuse strategij: `percent`, `minimum`, `monthly` |
 | `script_version` | Različica jezika, v kateri je vse shranjeno |
 
 Barvna tema je v `localStorage`. Jezik in postavitev sta v piškotkih, ker ju strežnik potrebuje za izris dokumentacije. Vsaka naprava ima torej svoje.
@@ -113,7 +114,7 @@ Vse to je v `priceStore.ts`, še pred shranjevanjem:
 
 - **Več vrstic v enem dnevu:** posli zunaj knjige naročil (`BLOCK`, `OTC`) se izpustijo, če obstaja redna vrstica.
 - **Kune:** cene pred letom 2023 se delijo s 7,5. To ni uradni tečaj 7,5345, zato ga portfelj popravi, kadar potrebuje ceno, ki je bila res plačana.
-- **Delitve delnic:** seznam `SPLITS` ima datum in faktor. Starejše cene se delijo z njim.
+- **Delitve delnic:** seznam `SPLITS` ima datum in faktor. Starejše cene se delijo z njim, starejši promet se množi. Faktor pod 1 je obratno, združitev več delnic v eno. Cene, shranjene, preden je bila delitev na seznamu, se popravijo enkrat ob naslednjem zagonu (`correctSplits` v `initDatabase.ts`). To si zapomni `stocks.corrected_split`.
 
 Delitve, ki jih na seznamu ni, se najdejo pozneje na dveh mestih: pri najvišji vrednosti vseh časov in v portfelju. Padec v enem dnevu na tretjino ali manj velja za delitev, če je razmerje največ 3 % od celega števila. Delitev 1 : 2 se ne najde, ker je lahko videti enako kot pravi padec.
 
@@ -158,13 +159,15 @@ Napaka v vnosu portfelja da status 400 z `{ "error": "…" }`. Sporočila so v a
 - **Shranjevanje počaka 400 ms** po zadnji spremembi. Če se shranjene nastavitve niso naložile, se tudi nič ne shrani, da jih prazna stran ne prepiše.
 - **Graf** je `lightweight-charts`. `chartModel.ts` iz odgovora pogona naredi črte, `PriceChart.tsx` pa jih nariše. Risbe so lastna plast, `DrawingLayer.ts`, ki ob vsakem izrisu pretvori datume in cene v piksle.
 
+Urejevalnik je navaden `<textarea>` s prosojnimi črkami. Pod njim leži enako besedilo z barvami, ki jih doda `highlight.tsx`. Uporablja ga tudi dokumentacija. Oba potrebujeta povsem enako pisavo in odmike.
+
 Besedila so v kodi angleška, slovenska so v `sl.ts`. Tip `Text` nastane iz njegovih ključev, zato je manjkajoči prevod napaka v TypeScriptu.
 
 Teme so objekti v `theme.ts`. Strežnik jih zapiše kot spremenljivke CSS, majhna skripta v `<head>` pa eno izbere še pred prvim izrisom.
 
 ## Pogon za skripte
 
-Približno 3.000 vrstic Rusta, prevedenih v WebAssembly. Knjižnice za razčlenjevanje nima. Kaj jezik zna, je opisano v poglavju [Jezik za skripte](script.sl.md). Tukaj je, kako to naredi.
+Približno 3.800 vrstic Rusta, prevedenih v WebAssembly. Knjižnice za razčlenjevanje nima. Kaj jezik zna, je opisano v poglavju [Jezik za skripte](script.sl.md). Tukaj je, kako to naredi.
 
 <!-- figure: engine -->
 
@@ -249,11 +252,25 @@ w_t = \frac{2\sigma_t}{\text{MA}_t}, \qquad \text{BBWP}_t = 100 \cdot \frac{\#\{
 EMA, RSI, MACD in ATR so odvisni od vseh prejšnjih cen, zato se lahko malo razlikujejo od drugih spletnih strani, ki začnejo na drug dan. Po nekajkrat *n* svečah razlika izgine.
 
 ### Kaj dobi stran
-`evaluate_script_wasm` vrne `matching_items` s stolpci, `charts` in `notes`.
+`evaluate_script_wasm` vrne `matching_items` s stolpci, `charts`, `notes` in `backtest`, ki je tam samo po preizkusu strategije.
 
 - **Oznake imajo stalno obliko:** `KRKG` je cena, `RSI_14_KRKG` črta, `KRKG_volume` promet. Po njih stran najde črte.
 - **Okna:** 0 je cena, 1 RSI, 2 BBWP, 3 MACD, 4 stohastik, 5 ATR, 6 volume, 7 turnover. Od 8 naprej so vaši izračuni.
 - **Napaka** ima `message`, `start`, `end` in `line`. Mesta štejejo enote UTF-16, tako kot JavaScript.
+
+### Preizkusi strategij
+`backtest.rs` gre skozi vse dni, ko se je trgovalo vsaj z enim podjetjem. Vsak dan ima enak vrstni red: pride denar, preberejo se signali in izbira obdobja, prodaje, nakupi, vrednost zvečer.
+
+- **Prihodnost ne more zraven.** Vsako podjetje ima mesto svoje zadnje *končane* sveče in odločitve berejo samo to. Test preveri, da sprememba cen po nekem dnevu pred njim ne spremeni ničesar.
+- **Izračunano enkrat.** `rank`, `buy`, `sell` in `conditions` so seznami za vse sveče, narejeni pred prvim dnem. Le `sell` z `gain` in podobnimi se izračuna znova, po vsakem nakupu tega podjetja.
+- **Veliki skoki** podjetja, ki ga preizkus ima, pod 0,4- ali nad 2,5-krat v enem dnevu, se vrnejo kot `jumps`. Običajno so to napake v cenah.
+- **Primerjava** dobi enak denar na iste dni, brez stroškov.
+
+Preostalo izračuna stran (`BacktestResult.tsx`) iz dnevnih vrednosti *V* in vplačil *F*. Donos ni odvisen od vplačil:
+
+```math
+R = \prod_{t} \frac{V_t}{V_{t-1} + F_t} - 1
+```
 
 ### V brskalniku
 Pogon teče v delavcu (Web Worker), zato počasna skripta ne zamrzne strani. Delavec odgovore API-ja hrani 5 minut, da nov indikator ne naloži cen še enkrat. Nove cene ga izpraznijo.
@@ -345,7 +362,7 @@ git checkout ../../frontend/public/wasm/package.json
 | Kaj | Kje |
 | --- | --- |
 | Novo podjetje | ISIN v `scripts/config.js`, nato `node sync.js` v mapi `scripts`. Uvozi ga naslednji zagon |
-| Delitev delnic | `SPLITS` v `priceStore.ts`. Že shranjene cene se same ne spremenijo |
+| Delitev delnic | `SPLITS` v `priceStore.ts`. Že shranjene cene popravi naslednji zagon |
 | Indikator | `indicators.rs`, `FUNCTIONS` v `words.rs`, `indicator()` v `calc.rs`. Za meni še `INDICATORS` v `script.ts` |
 | Beseda, kot je `volume` | `FIELDS` v `words.rs`, `field()` v `calc.rs` |
 | Sporočilo pogona | Prevod v `SL_ERRORS` v `sl.ts` |
@@ -357,6 +374,7 @@ git checkout ../../frontend/public/wasm/package.json
 ## Znane omejitve
 
 - **Manjkajo podjetja, ki so zapustila borzo.** Filtri v preteklosti vidijo samo tista, ki kotirajo danes, zato so rezultati videti boljši, kot so bili v resnici.
+- **Preizkusi strategij trgujejo po začetni ceni,** kot da je naročilo nikoli ne premakne. Opozorijo le, kadar je za tisti dan veliko.
 - **Dividend v cenah ni** in za podjetja niso shranjene. Pozna jih samo portfelj, če ste jih vnesli.
 - **Število delnic je današnje,** zato je `market_cap` v preteklosti ocena.
 - **Cene so samo dnevne.** Kaj se je dogajalo med dnevom, ni znano.

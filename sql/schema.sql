@@ -122,4 +122,6 @@ CREATE TABLE IF NOT EXISTS portfolio_entries (
 );
 -- buy or sell gold and silver: the unit in which shares and price were typed, 'oz' (troy ounce) or 'g'
 ALTER TABLE portfolio_entries ADD COLUMN IF NOT EXISTS unit TEXT;
+-- first day of the share split that the saved prices are corrected for (see SPLITS in priceStore.ts)
+ALTER TABLE stocks ADD COLUMN IF NOT EXISTS corrected_split DATE;
 CREATE INDEX IF NOT EXISTS portfolio_entries_portfolio ON portfolio_entries (portfolio_id);

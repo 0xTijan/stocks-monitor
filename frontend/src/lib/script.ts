@@ -146,8 +146,11 @@ const bare = (script: string) => script.replace(/"[^"]*"|#.*/g, (part) => " ".re
 /** Whether a script ends with a chart. Otherwise it is a screen, with a list of results. */
 export const hasChart = (script: string) => /\bCHART\b/.test(bare(script));
 
-/** Whether a script needs to know what the user owns */
-export const usesPortfolio = (script: string) => /\b(portfolio|owned|average_price|gain|share|days_held)\b/.test(bare(script));
+/** Whether a script tests a strategy on the past */
+export const isTest = (script: string) => /\bBACKTEST\b/.test(bare(script));
+
+/** Whether a script needs to know what the user owns. In a strategy test, `gain` and the like are about the test. */
+export const usesPortfolio = (script: string) => (isTest(script) ? /\bportfolio\b/ : /\b(portfolio|owned|average_price|gain|share|days_held)\b/).test(bare(script));
 
 /** Name of a calculated value for people: "RSI_14" -> "RSI 14" */
 export const readable = (key: string) =>
@@ -239,7 +242,9 @@ const yearsAgo = (n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export interface Preset { title: Text; about: Text; code: () => string; countries?: Country[] }
+const mainIndex = (only: Country | null) => (only === "hr" ? "CBX" : "SBITOP");
+
+export interface Preset { title: Text; about: Text; code: (only: Country | null) => string; countries?: Country[] }
 
 export const PRESETS: { group: Text; items: Preset[] }[] = [
   {
@@ -259,6 +264,15 @@ export const PRESETS: { group: Text; items: Preset[] }[] = [
       { title: "My companies", about: "Lowest RSI first", code: () => "FILTER(items=[portfolio], conditions=[price > 0])\n  & SORT(property=RSI(14), dir=asc)" },
       { title: "Falling trend", about: "What you own with MA 36 below MA 58", code: () => "FILTER(items=[portfolio], conditions=[MA(36) < MA(58)])\n  & SORT(property=change, dir=asc)" },
       { title: "My companies this year", about: "All on one chart, start = 100", code: () => `FILTER(items=[portfolio], conditions=[price > 0])\n  & CHART(from=${yearStart()}, rebase=100)` },
+    ],
+  },
+  {
+    group: "Strategy tests",
+    items: [
+      { title: "The strongest five", about: "Chosen again every month, by distance from MA 200", code: (only) => `BACKTEST(items=[stocks], rank=close / MA(200), hold=5, every=1m,\n  from=${yearsAgo(8)}, against=${mainIndex(only)})` },
+      { title: "Trend with a safety net", about: "Buys a rising trend, sells when it ends or after a loss of 15%", code: (only) => `BACKTEST(items=[stocks],\n  buy=[CROSSES_ABOVE(MA(50), MA(200))],\n  sell=[CROSSES_BELOW(MA(50), MA(200)) OR gain < -15],\n  hold=5, from=${yearsAgo(8)}, against=${mainIndex(only)})` },
+      { title: "300 € every month", about: "Into the company with the lowest RSI, without selling", code: (only) => `BACKTEST(items=[stocks], rank=RSI(14), dir=asc,\n  add=300, every=1m, from=${yearsAgo(5)}, against=${mainIndex(only)})` },
+      { title: "Gold or silver", about: "The stronger of the two, every quarter", code: () => `BACKTEST(items=[GOLD, SILVER], rank=CHANGE(close, 120), hold=1, every=3m, from=${yearsAgo(8)})` },
     ],
   },
   {

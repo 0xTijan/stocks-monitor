@@ -2,7 +2,7 @@
 //! The addresses are relative: the website forwards /api/* to the backend (see next.config.ts).
 use crate::check::Plan;
 use crate::market::{Index, Info, Item, Market, Position, Row, Stock};
-use crate::timeframe::{date_of, parse_day};
+use crate::timeframe::{Timeframe, date_of, parse_day};
 use gloo_net::http::Request;
 use parser_core::ast::{ScriptError, Span};
 use serde::Deserialize;
@@ -23,6 +23,18 @@ enum Kind {
 struct Prices<'a> {
     #[serde(borrow)]
     prices: Vec<Row<'a>>,
+}
+
+impl Market {
+    /// A strategy test decides with candles, but trades on days
+    pub fn add(&mut self, plan: &Plan, symbol: &str, info: Info, rows: &[Row]) {
+        let item = Rc::new(Item::new(symbol, info.clone(), rows, plan.timeframe));
+        if plan.test.is_some() {
+            let daily = if plan.timeframe == Timeframe::DAILY { item.clone() } else { Rc::new(Item::new(symbol, info, rows, Timeframe::DAILY)) };
+            self.daily.insert(symbol.to_string(), daily);
+        }
+        self.items.insert(symbol.to_string(), item);
+    }
 }
 
 fn failed<T>(_: T) -> ScriptError {
@@ -59,7 +71,7 @@ pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>) -
         for stock in stocks {
             let (symbol, rows) = (stock.symbol.clone(), prices.get(&stock.isin).map_or(&[][..], |rows| rows));
             market.stocks.push(symbol.clone());
-            market.items.insert(symbol.clone(), Rc::new(Item::new(&symbol, Info::Stock(stock), rows, plan.timeframe)));
+            market.add(plan, &symbol, Info::Stock(stock), rows);
         }
     }
     if plan.indexes {
@@ -69,7 +81,7 @@ pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>) -
         for index in indexes {
             let (symbol, rows) = (index.symbol.clone(), prices.get(&index.isin).map_or(&[][..], |rows| rows));
             market.indexes.push(symbol.clone());
-            market.items.insert(symbol.clone(), Rc::new(Item::new(&symbol, Info::Index(index), rows, plan.timeframe)));
+            market.add(plan, &symbol, Info::Index(index), rows);
         }
     }
 
@@ -95,7 +107,7 @@ pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>) -
             Kind::Index { info } => Info::Index(info),
         };
         let rows = serde_json::from_str::<Prices>(&text).map_err(failed)?.prices;
-        market.items.insert(symbol.clone(), Rc::new(Item::new(&symbol, info, &rows, plan.timeframe)));
+        market.add(plan, &symbol, info, &rows);
     }
     Ok(market)
 }

@@ -91,6 +91,27 @@ pub enum Action {
     Chart { rebase: Option<f64> },
 }
 
+/// What BACKTEST has to test
+#[derive(Debug)]
+pub struct Test {
+    pub span: Span,
+    pub items: Vec<Target>,
+    /// What decides which companies go first
+    pub rank: Option<Expr>,
+    pub down: bool,
+    /// Only companies that meet these can be bought
+    pub conditions: Vec<Expr>,
+    pub buy: Vec<Expr>,
+    pub sell: Vec<Expr>,
+    /// `sell` uses `gain` or other words about the shares of the test
+    pub uses_position: bool,
+    pub hold: Option<usize>,
+    pub every: Timeframe,
+    pub cash: f64,
+    pub add: f64,
+    pub against: Option<String>,
+}
+
 #[derive(Debug)]
 pub struct Step {
     pub items: Option<Vec<Target>>,
@@ -102,6 +123,8 @@ pub struct Step {
 pub struct Plan {
     pub names: HashMap<String, (Expr, Info)>,
     pub steps: Vec<Step>,
+    /// Set for BACKTEST, which is the only command then
+    pub test: Option<Test>,
     pub from: Option<Day>,
     pub to: Day,
     pub today: Day,
@@ -124,7 +147,7 @@ fn wrong<T>(span: Span, message: impl Into<String>) -> Checked<T> {
 
 pub fn check(program: Program, today: Day) -> Checked<Plan> {
     let mut plan = Plan {
-        names: HashMap::new(), steps: vec![], from: None, to: today, today, timeframe: Timeframe::DAILY, history: false,
+        names: HashMap::new(), steps: vec![], test: None, from: None, to: today, today, timeframe: Timeframe::DAILY, history: false,
         symbols: BTreeMap::new(), stocks: false, indexes: false, portfolio: None, notes: vec![],
     };
     let order: Vec<String> = program.names.iter().map(|n| n.name.clone()).collect();
@@ -140,7 +163,7 @@ pub fn check(program: Program, today: Day) -> Checked<Plan> {
     let last = program.commands.len() - 1;
     for (i, command) in program.commands.iter().enumerate() {
         match command.kind {
-            CommandKind::Backtest => return wrong(command.span, "BACKTEST is not available yet"),
+            CommandKind::Backtest if last > 0 => return wrong(command.span, "BACKTEST has to be the only command. Choose companies inside it with conditions=[...]"),
             CommandKind::Chart if i != last => return wrong(command.span, "CHART must be the last command"),
             _ => {}
         }
@@ -156,6 +179,11 @@ pub fn check(program: Program, today: Day) -> Checked<Plan> {
         return wrong(end.value.span, "`from` is later than `to`");
     }
 
+    if program.commands[0].kind == CommandKind::Backtest {
+        let command = program.commands.into_iter().next().unwrap();
+        plan.test = Some(plan.backtest(command)?);
+        return Ok(plan);
+    }
     for (i, command) in program.commands.into_iter().enumerate() {
         let step = plan.step(command, i == 0)?;
         plan.steps.push(step);
@@ -286,6 +314,115 @@ impl Plan {
             _ => Action::Chart { rebase },
         };
         Ok(Step { items, action })
+    }
+
+    fn backtest(&mut self, command: Command) -> Checked<Test> {
+        let mut test = Test {
+            span: command.span, items: vec![], rank: None, down: true, conditions: vec![], buy: vec![], sell: vec![], uses_position: false,
+            hold: None, every: Timeframe::parse("1m").unwrap(), cash: 10_000.0, add: 0.0, against: None,
+        };
+        let (mut cash, mut every, mut dir) = (None, None, None);
+        for Arg { name, span: place, value } in command.args {
+            let span = value.span;
+            let amount = |plan: &Self| match plan.info(&value)?.number {
+                Some(n) if n >= 0.0 => Ok(n),
+                _ => wrong(span, format!("`{name}` needs a number, for example {name}={}", if name == "add" { 300 } else { 10000 })),
+            };
+            match name.as_str() {
+                "items" => {
+                    test.items = self.items(&value, true)?;
+                    if test.items.iter().any(|t| !matches!(t, Target::Stocks | Target::Portfolio | Target::Symbol(_))) {
+                        return wrong(span, "A strategy can only buy companies, gold and silver, for example items=[stocks] or items=[KRKG, PETG]");
+                    }
+                    if let Some(span) = self.portfolio {
+                        self.note(span, "These are the companies that you own today. Nobody knew that in the past, so the result looks better than it would have been.");
+                    }
+                }
+                "rank" => {
+                    let info = self.info(&value)?;
+                    self.number(&value, &info)?;
+                    self.need(&info);
+                    self.known_then(&value, false)?;
+                    test.rank = Some(value);
+                }
+                "dir" => {
+                    dir = Some(place);
+                    test.down = match &value.kind {
+                        ExprKind::Word(word) if word == "asc" => false,
+                        ExprKind::Word(word) if word == "desc" => true,
+                        _ => return wrong(span, "`dir` is asc (lowest first) or desc (highest first)"),
+                    };
+                }
+                "conditions" | "buy" | "sell" => {
+                    let conditions = self.conditions(value)?;
+                    for condition in &conditions {
+                        test.uses_position |= self.known_then(condition, name == "sell")?;
+                    }
+                    *match name.as_str() { "buy" => &mut test.buy, "sell" => &mut test.sell, _ => &mut test.conditions } = conditions;
+                }
+                "hold" => match self.info(&value)?.number {
+                    Some(n) if n >= 1.0 && n.fract() == 0.0 => test.hold = Some(n as usize),
+                    _ => return wrong(span, "`hold` says how many companies to own at once, for example hold=5"),
+                },
+                "every" => match &self.behind(&value).kind {
+                    ExprKind::Duration(text) if Timeframe::parse(text).is_some() => {
+                        every = Some(place);
+                        test.every = Timeframe::parse(text).unwrap();
+                    }
+                    _ => return wrong(span, "`every` needs a time such as 1w, 1m or 3m"),
+                },
+                "cash" => cash = Some(amount(self)?),
+                "add" => test.add = amount(self)?,
+                "against" => match self.info(&value)?.symbol {
+                    Some(symbol) => {
+                        self.symbols.insert(symbol.clone(), span);
+                        test.against = Some(symbol);
+                    }
+                    None => return wrong(span, "`against` needs one symbol, for example against=SBITOP"),
+                },
+                "from" | "to" | "timeframe" => {}
+                _ => {
+                    let known = ["items", "rank", "dir", "conditions", "buy", "sell", "hold", "every", "cash", "add", "against", "from", "to", "timeframe"];
+                    self.note(place, format!("BACKTEST has no setting `{name}`, so it does nothing.{}", suggestion(&name, known.into_iter())));
+                }
+            }
+        }
+        if test.rank.is_none() && test.buy.is_empty() && test.add == 0.0 {
+            return wrong(test.span, "BACKTEST has to know what to buy. Use rank=..., buy=[...] or add=..., for example rank=CHANGE(close, 120)");
+        }
+        // regular investing starts with nothing
+        test.cash = cash.unwrap_or(if test.add > 0.0 { 0.0 } else { test.cash });
+        if test.cash + test.add <= 0.0 {
+            return wrong(test.span, "There is no money to invest. Use cash=10000 or add=300");
+        }
+        if let Some(place) = every.filter(|_| !test.buy.is_empty() && test.add == 0.0) {
+            self.note(place, "`every` does nothing here: `buy` and `sell` are checked every candle");
+        }
+        if let Some(place) = dir.filter(|_| test.rank.is_none()) {
+            self.note(place, "`dir` does nothing without `rank`");
+        }
+        self.history = true;
+        Ok(test)
+    }
+
+    /// Refuses what was not known in the past. Returns whether it uses words about the shares of the test.
+    fn known_then(&self, expr: &Expr, sells: bool) -> Checked<bool> {
+        let mut words = vec![];
+        words_in(expr, &mut words);
+        let mut position = false;
+        for (word, _) in words {
+            if let Some((value, _)) = self.names.get(&word) {
+                position |= self.known_then(value, sells).map_err(|e| ScriptError { span: Some(expr.span), ..e })?;
+                continue;
+            }
+            match word.as_str() {
+                "owned" | "average_price" | "gain" | "days_held" if sells => position = true,
+                "owned" | "average_price" | "gain" | "days_held" => return wrong(expr.span, format!("In a strategy test, {word} is about the shares of the test, so it can only be used in sell=[...]")),
+                "share" | "quantity" => return wrong(expr.span, format!("Only today's {word} is known, so a strategy test can't use it")),
+                _ => {}
+            }
+        }
+        Ok(position)
     }
 
     fn note(&mut self, span: Span, message: impl Into<String>) {

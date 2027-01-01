@@ -67,11 +67,23 @@ pub struct Calculator<'a> {
     pub market: &'a Market,
     /// Values of names, so that a name that is used often is calculated once
     known: RefCell<HashMap<Key, Value>>,
+    /// In a strategy test, the words of the portfolio are about the shares of the test
+    test: Option<Option<Position>>,
 }
 
 impl<'a> Calculator<'a> {
     pub fn new(plan: &'a Plan, market: &'a Market) -> Self {
-        Self { plan, market, known: RefCell::default() }
+        Self { plan, market, known: RefCell::default(), test: None }
+    }
+
+    /// `position` is what the test owns. Its `days_held` is the day when it was bought.
+    pub fn for_test(plan: &'a Plan, market: &'a Market, position: Option<Position>) -> Self {
+        Self { test: Some(position), ..Self::new(plan, market) }
+    }
+
+    /// One value for every candle
+    pub fn list(&self, expr: &Expr, item: &Item) -> Rc<Vec<f64>> {
+        self.value(expr, item, Part::Close).list(item.dates.len())
     }
 
     /// Makes an item out of a calculation with symbols. It has the days that all of them have.
@@ -171,7 +183,19 @@ impl<'a> Calculator<'a> {
             "mic" => text(|t| t.mic.clone()),
             "sector" => text(|t| t.sector.clone()),
             "sector_id" => text(|t| t.sector_id.clone()),
-            _ => Value::Number(self.position(word, item)),
+            _ => match &self.test {
+                None => Value::Number(self.position(word, item)),
+                Some(None) => Value::Number(if word == "owned" { 0.0 } else { f64::NAN }),
+                Some(Some(p)) => {
+                    let (price, since) = (p.average_price.unwrap_or(f64::NAN), p.days_held.unwrap_or(f64::NAN));
+                    match word {
+                        "gain" => Value::series(item.close.iter().map(|c| (c / price - 1.0) * 100.0).collect()),
+                        "days_held" => Value::series(item.ends.iter().map(|d| f64::from(*d) - since).collect()),
+                        "average_price" => Value::Number(price),
+                        _ => Value::Number(p.owned),
+                    }
+                }
+            },
         }
     }
 

@@ -340,7 +340,7 @@ export function indexReturns(series: Series | undefined, dates: string[], start:
 }
 
 /** Yearly return on the money that was really invested, by date (money-weighted) */
-export function yearlyReturn(t: Track, start: number): number | null {
+export function yearlyReturn(t: Pick<Track, "dates" | "flows" | "values">, start: number): number | null {
   const end = t.dates.length - 1;
   const first = Math.max(0, start);
   if (days(t.dates[first], t.dates[end]) < 365) return null;

@@ -11,7 +11,7 @@ Screens, charts and calculations, written as text. [docs.md](docs.md) describes 
 2. **Check** (`check.rs`): what every word means, whether it fits there, and which prices are needed. Most mistakes are found here, before anything is loaded.
 3. **Load** (`load.rs`): prices from the backend, turned into candles (`market.rs`). With indicators, also those from before `from`.
 4. **Calculate** (`calc.rs`, `indicators.rs`): an expression gives one value for every candle of an item. NaN is a missing value, which no condition accepts.
-5. **Run** (`run.rs`): filters, sorts, groups, and makes the charts of `response.rs`.
+5. **Run** (`run.rs`): filters, sorts, groups, and makes the charts of `response.rs`. `backtest.rs` runs strategy tests.
 
 The website calls it in a worker, see `frontend/public/evaluator-worker.js` and `frontend/src/lib/evaluator.ts`.
 

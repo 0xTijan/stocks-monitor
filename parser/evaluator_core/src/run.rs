@@ -70,7 +70,7 @@ pub fn run(plan: &Plan, market: &Market) -> Result<Response, ScriptError> {
         item: item.info.clone(),
         extra_data: run.columns.remove(&item.id).unwrap_or_default(),
     }).collect();
-    Ok(Response { charts: charts.filter(|c| !c.is_empty()), matching_items, notes: vec![] })
+    Ok(Response { charts: charts.filter(|c| !c.is_empty()), matching_items, ..Response::default() })
 }
 
 impl Run<'_> {
@@ -305,6 +305,7 @@ mod tests {
     fn market(plan: &Plan) -> Market {
         let stock = |symbol: &str, mic: &str, quantity| Facts::Stock(Stock { symbol: symbol.into(), mic: mic.into(), quantity, ..Stock::default() });
         Market {
+            daily: HashMap::new(),
             items: HashMap::from([
                 item(stock("UP", "XLJU", Some(10)), "UP", &[10.0, 11.0, 12.0, 13.0, 14.0, 15.0], plan),
                 item(stock("DOWN", "XZAG", Some(20)), "DOWN", &[20.0, 19.0, 18.0, 17.0, 16.0, 15.0], plan),

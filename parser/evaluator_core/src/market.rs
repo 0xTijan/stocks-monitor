@@ -160,10 +160,23 @@ pub struct Position {
     pub days_held: Option<f64>,
 }
 
+/// What a broker charges
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Fees {
+    /// Of the value of a trade, in %
+    pub percent: f64,
+    /// At least this much for a trade
+    pub minimum: f64,
+    /// For the account, every month
+    pub monthly: f64,
+}
+
 /// Everything a script works with
 #[derive(Debug, Default)]
 pub struct Market {
     pub items: HashMap<String, Rc<Item>>,
+    /// The same with daily candles, only for strategy tests
+    pub daily: HashMap<String, Rc<Item>>,
     /// Symbols of all stocks and all indexes, if the script uses them
     pub stocks: Vec<String>,
     pub indexes: Vec<String>,

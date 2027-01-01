@@ -4,7 +4,7 @@ import { Client, escapeIdentifier } from 'pg';
 import type { PoolClient } from 'pg';
 import { DB_NAME, DB_SERVER, pool } from '../config/db';
 import { seedMetals } from './metals';
-import { saveIndexValues, saveStockPrices } from './priceStore';
+import { saveIndexValues, saveStockPrices, SPLITS } from './priceStore';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const SCRIPTS = path.join(ROOT, 'scripts');
@@ -91,9 +91,36 @@ const seedStocks = async () => {
                 logo_url: meta.logo,
                 website_url: meta.url,
                 web_id: meta.webId,
+                corrected_split: SPLITS[isin]?.firstDay ?? null,
             });
             await saveStockPrices(client, isin, history);
             await markSeeded(client, isin, history);
+        });
+    }
+};
+
+/** These had corrected prices before splits were remembered, but not the number of traded shares. */
+const ONLY_VOLUME = ['SI0031110453', 'SI0031103805', 'SI0031102153'];
+
+/** Corrects prices that were saved before the app knew about a split. */
+const correctSplits = async () => {
+    const { rows } = await pool.query('SELECT isin, symbol, corrected_split FROM stocks WHERE isin = ANY($1)', [Object.keys(SPLITS)]);
+    for (const { isin, symbol, corrected_split } of rows) {
+        const { firstDay, factor, shares = factor } = SPLITS[isin];
+        if (corrected_split === firstDay) continue;
+        console.log(`Correcting ${symbol} for its share split on ${firstDay}`);
+        await inTransaction(async client => {
+            await client.query(
+                `UPDATE daily_prices SET volume = volume * $3::numeric, open_price = open_price / $4::numeric, high_price = high_price / $4::numeric,
+                 low_price = low_price / $4::numeric, last_price = last_price / $4::numeric, vwap_price = vwap_price / $4::numeric
+                 WHERE stock_isin = $1 AND date < $2`,
+                [isin, firstDay, shares, ONLY_VOLUME.includes(isin) ? 1 : factor],
+            );
+            // the saved cents are too rough for a large factor, so the original prices are used where they exist
+            const file = path.join(SCRIPTS, 'data_stocks', `${symbol}.json`);
+            const { history } = JSON.parse(await fs.readFile(file, 'utf-8').catch(() => '{"history":[]}'));
+            await saveStockPrices(client, isin, history.filter((r: { date: string }) => r.date < firstDay));
+            await client.query('UPDATE stocks SET corrected_split = $2 WHERE isin = $1', [isin, firstDay]);
         });
     }
 };
@@ -126,6 +153,7 @@ export const initDatabase = async () => {
     await createDatabase();
     await createTables();
     await seedStocks();
+    await correctSplits();
     await seedIndexes();
     await seedMetals();
 };

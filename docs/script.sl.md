@@ -242,6 +242,9 @@ CHART(items=[KRKG, MA(50), MA(200), RSI(14)], from=2023-01-01, timeframe=1w)
 > [!WARNING]
 > `from`, `to` in `timeframe` veljajo za **celo skripto**, tudi za filter pred grafom.
 
+### BACKTEST
+Preizkusi strategijo na preteklosti. Ima [svoje poglavje](#preizkus-strategije).
+
 ## Kaj izbrati
 
 Kaj lahko stoji v `items=[...]`, ločeno z vejicami:
@@ -556,6 +559,78 @@ Indikator sam pogleda tudi pred `from`, zato ima `MA(200)` vrednost že prvi dan
 
 Podjetje, ki je na borzi šele mesec dni, `MA(200)` še nima. Takšna **manjkajoča vrednost nikoli ne ustreza pogoju**, ne `< 100`, ne `> 100` in ne `!= 100`. V rezultatih je prikazana kot –, `SORT` pa jo v obe smeri postavi na konec.
 
+## Preizkus strategije
+
+`BACKTEST` gre skozi preteklost dan za dnem, kupuje in prodaja po vaših pravilih ter pokaže, kaj bi se zgodilo z vašim denarjem. Vedno je edini ukaz v skripti, pred njim so lahko le imena.
+
+Strategije so treh vrst.
+
+### Najboljši na trgu
+```dsl
+BACKTEST(items=[stocks], rank=close / MA(200), hold=5, every=1m,
+  from=2018-01-01, against=SBITOP)
+```
+
+Vsak mesec ima pet podjetij, ki so najbolj nad svojim 200-dnevnim povprečjem. Tista, ki izpadejo iz prve peterice, proda in s tem denarjem kupi nova.
+
+### Signali
+```dsl
+BACKTEST(items=[stocks],
+  buy=[CROSSES_ABOVE(MA(50), MA(200))],
+  sell=[CROSSES_BELOW(MA(50), MA(200)) OR gain < -15],
+  hold=5, from=2018-01-01, against=SBITOP)
+```
+
+Podjetje kupi, ko veljajo vsi pogoji v `buy`, in proda, ko veljajo vsi v `sell`. Zato sta konec trenda in 15-odstotna izguba tu povezana z `OR`. Pogoji se preverijo po vsaki sveči. Nakup, ki pride, ko so vsa mesta zasedena, se izpusti.
+
+### Vsak mesec nekaj
+```dsl
+BACKTEST(items=[stocks], rank=RSI(14), dir=asc,
+  add=300, every=1m, from=2021-01-01, against=SBITOP)
+```
+
+Vsak mesec gre 300 € v eno podjetje z najnižjim RSI. Nič se ne proda. Brez `rank` dobi denar podjetje, ki ga imate najmanj.
+
+### Nastavitve
+
+| Nastavitev | Kaj je | Brez nje |
+| --- | --- | --- |
+| `items` | Kaj se sme kupiti: podjetja, zlato in srebro | Mora biti |
+| `conditions` | Kupiti se smejo samo podjetja, ki jih izpolnjujejo | Smejo se vsa |
+| `rank` | Število, ki pove, katero podjetje je prvo | |
+| `dir` | `desc`: najprej najvišje število, `asc`: najnižje | `desc` |
+| `buy`, `sell` | Pogoji za nakup in prodajo. `sell` deluje pri vsaki strategiji | |
+| `hold` | Koliko podjetij imeti hkrati | 5 |
+| `every` | Kako pogosto znova izbrati in dodati denar: `1w`, `1m`, `3m`, `1y` | `1m` |
+| `cash` | Evri na začetku | 10000, z `add` pa 0 |
+| `add` | Evri, dodani vsakič | 0 |
+| `against` | Indeks ali podjetje za primerjavo | Vsa podjetja preizkusa v enakih delih |
+| `from`, `to` | Prvi in zadnji dan | Od prvega dne z rezultatom do danes |
+| `timeframe` | Dolžina sveč za izračune | `1d` |
+
+V `sell` se `gain` (v odstotkih), `days_held`, `average_price` in `owned` nanašajo na delnice preizkusa in ne na vaš portfelj.
+
+### Kako trguje
+
+- **Prihodnosti nikoli ne pozna.** Zjutraj se odloči po svečah, ki so se končale pred tem dnem, in trguje po začetni ceni tega dne.
+- **Samo cele delnice** in samo, kadar se s podjetjem res trguje. Sicer naročilo čaka na naslednji dan s poslom. Podjetja, ki je brez posla več kot 30 dni, ne kupi.
+- **Najprej prodaje,** da je njihov denar na voljo za nakupe isti dan. Denar se enako razdeli med prosta mesta.
+- **Kar je kupljeno, ostane, kakršno je.** Podjetja, ki zelo zraste, ne zmanjša na enak delež.
+- **Stroški posrednika** so iz **Nastavitev**: odstotek od posla, a vsaj najnižji znesek, in strošek vsak mesec. Brez njih so rezultati predobri.
+
+### Kako brati rezultate
+
+- **Donos** ne upošteva, kdaj je bil denar dodan, zato ga lahko primerjate z indeksom. **Letni donos vloženega denarja** je viden pri `add` in upošteva, kdaj je prišel.
+- **Največji padec** je od vrha do najnižje točke za njim. Vprašajte se, ali bi vztrajali.
+- **Delež dnevnega trgovanja** pokaže, ali je bil posel sploh mogoč. Če bi potrebovali več kot desetino vseh delnic, prodanih tisti dan, bi bila prava cena slabša.
+- **Malo prodaj pove malo.** Pri manj kot 30 odloča sreča.
+
+> [!WARNING]
+> Podjetja, ki so zapustila borzo, manjkajo, in mnogim je šlo slabo. Zato je vsak preizkus videti boljši, kot bi bil. Manjkajo tudi dividende. Indeksi, ki se končajo s `TR`, jih vključujejo, zato je strategija ob njih videti slabša, kot je bila.
+
+> [!TIP]
+> Malo spremenite kakšno število, na primer `MA(200)` v `MA(180)`. Če se rezultat sesuje, strategija ustreza preteklosti le po naključju.
+
 ## Ko gre kaj narobe
 
 Sporočilo pokaže vrstico z napako, napačni del pa je podčrtan. Kliknite ga in v skripti boste na pravem mestu. Najpogostejša sporočila:
@@ -580,7 +655,6 @@ V prvi različici se je vse računalo od leve proti desni. `KRKG + PETG / 2` je 
 
 ## Česa ne zna
 
-- **Preizkusiti strategije.** `BACKTEST` je naslednji korak. Do takrat [poglejte nazaj s `to`](#datum-v-preteklosti).
 - **Uporabiti dividend ali poslovnih rezultatov.** Ti podatki še niso shranjeni.
 - **Pogledati portfelja v preteklosti.** `owned`, `gain` in drugi poznajo samo današnji dan.
 
@@ -592,6 +666,9 @@ FILTER(items=[...], conditions=[...])
 SORT(property=..., dir=asc|desc, limit=10)
 GROUP(conditions=[...], name="...")
 CHART(items=[...], from=2024-01-01, to=today, timeframe=1d, rebase=100)
+
+# ali samo preizkus strategije
+BACKTEST(items=[...], rank=..., hold=5, every=1m, against=SBITOP)
 ```
 
 | | |
