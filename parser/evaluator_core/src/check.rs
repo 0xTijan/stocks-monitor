@@ -3,12 +3,17 @@
 use crate::timeframe::{Day, Timeframe, parse_day};
 use crate::words::{self, Field, FIELDS, FUNCTIONS, PLAIN, Panel, Plain, SETTINGS, Source, suggestion};
 use parser_core::ast::*;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Longest length of an indicator, in candles
 const MAX_LENGTH: f64 = 10_000.0;
 /// Names with a longer calculation than this are not written out in the id of a formula
 const MAX_SIZE: usize = 60;
+
+/// Uses of definitions with different settings, and how long and how deep they can get
+const MAX_NAMES: usize = 1000;
+const MAX_KEY: usize = 300;
+const MAX_DEPTH: usize = 40;
 
 pub const VOLUME_PANEL: i32 = 6;
 pub const TURNOVER_PANEL: i32 = 7;
@@ -121,7 +126,10 @@ pub struct Step {
 /// A checked script
 #[derive(Debug)]
 pub struct Plan {
+    /// Also every use of a definition with settings, under a name such as `calm(13)`
     pub names: HashMap<String, (Expr, Info)>,
+    functions: HashMap<String, Name>,
+    depth: usize,
     pub steps: Vec<Step>,
     /// Set for BACKTEST, which is the only command then
     pub test: Option<Test>,
@@ -145,19 +153,23 @@ fn wrong<T>(span: Span, message: impl Into<String>) -> Checked<T> {
     Err(ScriptError::at(span, message))
 }
 
-pub fn check(program: Program, today: Day) -> Checked<Plan> {
+pub fn check(mut program: Program, today: Day) -> Checked<Plan> {
     let mut plan = Plan {
-        names: HashMap::new(), steps: vec![], test: None, from: None, to: today, today, timeframe: Timeframe::DAILY, history: false,
+        names: HashMap::new(), functions: HashMap::new(), depth: 0, steps: vec![], test: None, from: None, to: today, today, timeframe: Timeframe::DAILY, history: false,
         symbols: BTreeMap::new(), stocks: false, indexes: false, portfolio: None, notes: vec![],
     };
     let order: Vec<String> = program.names.iter().map(|n| n.name.clone()).collect();
-    for (i, name) in program.names.into_iter().enumerate() {
+    for (i, name) in std::mem::take(&mut program.names).into_iter().enumerate() {
         let mut used = vec![];
         words_in(&name.value, &mut used);
-        if let Some((word, span)) = used.into_iter().find(|(word, _)| order[i..].contains(word)) {
+        let setting = |word: &str| name.params.iter().any(|p| p.name == word);
+        if let Some((word, span)) = used.into_iter().find(|(word, _)| order[i..].contains(word) && !setting(word)) {
             return wrong(span, format!("The name {word} is used before it gets its meaning"));
         }
         plan.add_name(name)?;
+    }
+    for arg in program.commands.iter_mut().flat_map(|c| &mut c.args) {
+        arg.value = plan.resolve(&arg.value, &HashMap::new())?;
     }
 
     let last = program.commands.len() - 1;
@@ -191,10 +203,15 @@ pub fn check(program: Program, today: Day) -> Checked<Plan> {
     Ok(plan)
 }
 
-fn words_in(expr: &Expr, found: &mut Vec<(String, Span)>) {
+/// Words and functions in a calculation
+pub fn words_in(expr: &Expr, found: &mut Vec<(String, Span)>) {
     match &expr.kind {
         ExprKind::Word(word) => found.push((word.clone(), expr.span)),
-        ExprKind::List(parts) | ExprKind::Call(_, parts) => parts.iter().for_each(|p| words_in(p, found)),
+        ExprKind::List(parts) => parts.iter().for_each(|p| words_in(p, found)),
+        ExprKind::Call(name, parts) => {
+            found.push((name.clone(), expr.span));
+            parts.iter().for_each(|p| words_in(p, found));
+        }
         ExprKind::Not(x) | ExprKind::Negative(x) => words_in(x, found),
         ExprKind::Past(a, b) | ExprKind::Binary(a, _, b) => [a, b].iter().for_each(|p| words_in(p, found)),
         _ => {}
@@ -202,21 +219,126 @@ fn words_in(expr: &Expr, found: &mut Vec<(String, Span)>) {
 }
 
 impl Plan {
-    fn add_name(&mut self, Name { name, span, value }: Name) -> Checked<()> {
-        let taken = words::field(&name).is_some() || words::country(&name).is_some() || SETTINGS.contains(&name.as_str())
-            || words::function(&name).is_some() || words::plain(&name).is_some() || CommandKind::find(&name).is_some();
-        if taken {
-            return wrong(span, format!("{name} already means something else. Choose another name"));
+    fn add_name(&mut self, mut name: Name) -> Checked<()> {
+        for (i, (word, span)) in std::iter::once((&name.name, name.span)).chain(name.params.iter().map(|p| (&p.name, p.span))).enumerate() {
+            let taken = words::field(word).is_some() || words::country(word).is_some() || SETTINGS.contains(&word.as_str())
+                || words::function(word).is_some() || words::plain(word).is_some() || CommandKind::find(word).is_some();
+            if taken {
+                return wrong(span, format!("{word} already means something else. Choose another name"));
+            }
+            let twice = if i == 0 { self.names.contains_key(word) || self.functions.contains_key(word) } else { name.params[..i - 1].iter().any(|p| p.name == *word) };
+            if twice {
+                return wrong(span, format!("The name {word} is used twice"));
+            }
         }
-        if self.names.contains_key(&name) {
-            return wrong(span, format!("The name {name} is used twice"));
+        if name.params.is_empty() {
+            let value = self.resolve(&name.value, &HashMap::new())?;
+            return self.insert(name.name, value);
         }
+        for param in &mut name.params {
+            param.default = param.default.as_ref().map(|value| self.resolve(value, &HashMap::new())).transpose()?;
+        }
+        let (word, span, ready) = (name.name.clone(), name.span, name.params.iter().all(|p| p.default.is_some()));
+        self.functions.insert(word.clone(), name);
+        // with its usual settings, mistakes are found before anybody uses it
+        if ready { self.apply(&word, vec![], span).map(|_| ()) } else { Ok(()) }
+    }
+
+    fn insert(&mut self, name: String, value: Expr) -> Checked<()> {
         let info = match &value.kind {
             ExprKind::List(_) | ExprKind::Date(_) | ExprKind::Duration(_) => Info::new(Kind::Other, Scale::Any),
             _ => self.info(&value)?,
         };
         self.names.insert(name, (value, info));
         Ok(())
+    }
+
+    /// Puts the settings of a definition in their places, and a name in the place of everything that uses a definition
+    fn resolve(&mut self, expr: &Expr, settings: &HashMap<String, Expr>) -> Checked<Expr> {
+        let mut inner = |e: &Expr| self.resolve(e, settings);
+        let kind = match &expr.kind {
+            ExprKind::Word(word) => match settings.get(word) {
+                Some(value) => return Ok(value.clone()),
+                None if self.functions.contains_key(word) => return self.apply(word, vec![], expr.span),
+                None => return Ok(expr.clone()),
+            },
+            ExprKind::Call(name, args) => {
+                let args = args.iter().map(inner).collect::<Checked<Vec<_>>>()?;
+                if self.functions.contains_key(name) {
+                    return self.apply(name, args, expr.span);
+                }
+                if self.names.contains_key(name) {
+                    return wrong(expr.span, format!("{name} has no settings, so write it without brackets"));
+                }
+                ExprKind::Call(name.clone(), args)
+            }
+            ExprKind::List(list) => ExprKind::List(list.iter().map(inner).collect::<Checked<_>>()?),
+            ExprKind::Past(a, b) => ExprKind::Past(Box::new(inner(a)?), Box::new(inner(b)?)),
+            ExprKind::Not(x) => ExprKind::Not(Box::new(inner(x)?)),
+            ExprKind::Negative(x) => ExprKind::Negative(Box::new(inner(x)?)),
+            ExprKind::Binary(a, op, b) => ExprKind::Binary(Box::new(inner(a)?), *op, Box::new(inner(b)?)),
+            _ => return Ok(expr.clone()),
+        };
+        Ok(Expr { kind, span: expr.span })
+    }
+
+    /// `calm(13)` becomes a name with this text, which means the definition of `calm` with 13 in it
+    fn apply(&mut self, name: &str, args: Vec<Expr>, span: Span) -> Checked<Expr> {
+        let definition = self.functions[name].clone();
+        let missing = definition.params.iter().skip(args.len()).any(|p| p.default.is_none());
+        if missing || args.len() > definition.params.len() {
+            let params: Vec<&str> = definition.params.iter().map(|p| p.name.as_str()).collect();
+            return wrong(span, format!("{name} needs other things in its brackets: {name}({})", params.join(", ")));
+        }
+        let defaults = definition.params.iter().skip(args.len()).filter_map(|p| p.default.clone());
+        let values: Vec<Expr> = args.iter().cloned().chain(defaults).map(|value| match self.info(&value) {
+            Ok(Info { number: Some(n), .. }) => Expr { kind: ExprKind::Number(n), span: value.span },
+            _ => value,
+        }).collect();
+        let key = format!("{name}({})", values.iter().map(|v| self.label(v, false)).collect::<Vec<_>>().join(", "));
+        if !self.names.contains_key(&key) {
+            if key.len() > MAX_KEY || self.names.len() > MAX_NAMES || self.depth > MAX_DEPTH {
+                return wrong(span, format!("{name} is too long to calculate"));
+            }
+            self.depth += 1;
+            let settings = definition.params.iter().map(|p| p.name.clone()).zip(values).collect();
+            let value = self.resolve(&definition.value, &settings)?;
+            self.insert(key.clone(), value)?;
+            self.depth -= 1;
+        }
+        Ok(Expr { kind: ExprKind::Word(key), span })
+    }
+
+    /// The first word in these definitions that means nothing, also when nothing uses them yet
+    pub fn unknown_in(&self, names: &[Name], symbols: &[String]) -> Option<ScriptError> {
+        for name in names {
+            let mut used = vec![];
+            words_in(&name.value, &mut used);
+            for (word, span) in used {
+                let known = name.params.iter().any(|p| p.name == word) || self.names.contains_key(&word) || self.functions.contains_key(&word)
+                    || words::field(&word).is_some() || words::country(&word).is_some() || SETTINGS.contains(&word.as_str());
+                if known || words::function(&word).is_some() || words::plain(&word).is_some() || symbols.contains(&word.to_uppercase()) {
+                    continue;
+                }
+                // the place of a function includes its brackets
+                let is_function = span.end - span.start > word.len();
+                let message = if is_function { self.unknown_function(&word) } else { self.unknown_word(&word) };
+                return Some(ScriptError::at(span, message));
+            }
+        }
+        None
+    }
+
+    fn unknown_function(&self, name: &str) -> String {
+        let known = FUNCTIONS.iter().map(|f| f.name).chain(PLAIN.iter().map(|p| p.0)).chain(self.functions.keys().map(String::as_str));
+        format!("Unknown function: {name}.{}", suggestion(name, known)).trim_end_matches('.').to_string()
+    }
+
+    /// Whether the chart can draw a definition with its usual settings below any company
+    pub fn can_be_drawn(&mut self, name: &str) -> bool {
+        let word = Expr { kind: ExprKind::Word(name.to_string()), span: Span::default() };
+        let info = self.resolve(&word, &HashMap::new()).and_then(|e| self.info(&e));
+        info.is_ok_and(|i| i.per_item && matches!(i.kind, Kind::Number | Kind::Condition))
     }
 
     /// The value behind a name, or the value itself
@@ -410,9 +532,13 @@ impl Plan {
         let mut words = vec![];
         words_in(expr, &mut words);
         let mut position = false;
-        for (word, _) in words {
+        let mut seen = HashSet::new();
+        while let Some((word, _)) = words.pop() {
+            if !seen.insert(word.clone()) {
+                continue;
+            }
             if let Some((value, _)) = self.names.get(&word) {
-                position |= self.known_then(value, sells).map_err(|e| ScriptError { span: Some(expr.span), ..e })?;
+                words_in(value, &mut words);
                 continue;
             }
             match word.as_str() {
@@ -639,8 +765,7 @@ impl Plan {
             return self.plain(name, *function, example, args, &infos, span);
         }
         let Some(function) = words::function(name) else {
-            let known = FUNCTIONS.iter().map(|f| f.name).chain(PLAIN.iter().map(|p| p.0));
-            return wrong(span, format!("Unknown function: {name}.{}", suggestion(name, known)).trim_end_matches('.').to_string());
+            return wrong(span, self.unknown_function(name));
         };
         let (name, example) = (function.name, function.example);
 
@@ -765,7 +890,7 @@ impl Plan {
 
     /// Message for a symbol that the backend doesn't have
     pub fn unknown_word(&self, word: &str) -> String {
-        let known = FIELDS.iter().map(|f| f.0).chain(self.names.keys().map(|n| n.as_str())).chain(SETTINGS.iter().copied());
+        let known = FIELDS.iter().map(|f| f.0).chain(self.names.keys().map(String::as_str).filter(|n| !n.contains('('))).chain(self.functions.keys().map(String::as_str)).chain(SETTINGS.iter().copied());
         match suggestion(word, known) {
             hint if hint.is_empty() && word == word.to_uppercase() => format!("There is no stock or index with the symbol {word}"),
             hint if hint.is_empty() => format!("Unknown word: {word}"),

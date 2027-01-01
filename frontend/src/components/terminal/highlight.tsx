@@ -5,11 +5,11 @@ const PARTS: [string, RegExp][] = [
   ["string", /"[^"]*"/y],
   ["command", /\b(?:FILTER|SORT|GROUP|CHART|BACKTEST)\b/y],
   ["joint", /&|\b(?:AND|OR|NOT)\b/y],
-  ["function", /\b[A-Z_]+(?=\()/y],
+  ["function", /(?<![\p{L}\p{N}_])[\p{L}_][\p{L}\p{N}_]*(?=\()/uy],
   ["argument", /\b[a-z]+(?==[["\w(-])/y],
   ["word", /\b(?:stocks|indexes|all|asc|desc|prev|portfolio|today|price|open|high|low|close|volume|turnover|change|market_cap|quantity|country|sector|symbol|name|owned|average_price|gain|share|days_held)\b/y],
   // a name gets its meaning: trend = ...
-  ["name", /\b[^\W\d]\w*(?=\s+=\s)/y],
+  ["name", /(?<![\p{L}\p{N}_])[\p{L}_][\p{L}\p{N}_]*(?=\s+=\s)/uy],
   ["number", /\b\d{4}-\d\d-\d\d\b|-?\b\d+(?:\.\d+)?[dwmy]?\b/y],
   ["rest", /\w+|\s+|[^\w\s]/y],
 ];

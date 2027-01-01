@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { loadLogos } from "@/lib/api";
 import { evaluate } from "@/lib/evaluator";
+import { copyText } from "@/lib/own";
 import { hasChart, isTest, usesPortfolio } from "@/lib/script";
 import { Language, t } from "@/lib/language";
 import { Icon } from "@/components/terminal/ui";
@@ -52,17 +53,7 @@ export default function Example({ code, language }: { code: string; language: La
   };
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-    } catch {
-      // browsers only allow the clipboard on safe addresses, which the one for the phone is not
-      const field = Object.assign(document.createElement("textarea"), { value: code });
-      document.body.append(field);
-      field.select();
-      document.execCommand("copy");
-      field.remove();
-    }
-    setCopied(true);
+    setCopied(await copyText(code));
   };
 
   return (

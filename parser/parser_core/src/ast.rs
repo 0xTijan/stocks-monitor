@@ -39,7 +39,16 @@ pub struct Program {
 pub struct Name {
     pub name: String,
     pub span: Span,
+    /// Settings, as in `calm(n=13) = BBWP(n, 252) < 20`
+    pub params: Vec<Param>,
     pub value: Expr,
+}
+
+#[derive(Debug, Clone)]
+pub struct Param {
+    pub name: String,
+    pub span: Span,
+    pub default: Option<Expr>,
 }
 
 #[derive(Debug, Clone)]

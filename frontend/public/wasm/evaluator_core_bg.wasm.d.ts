@@ -1,6 +1,8 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const check_script_wasm: (a: number, b: number, c: any, d: any) => [number, number, number];
+export const complete_script_wasm: (a: number, b: number, c: any) => [number, number, number, number];
 export const evaluate_script_wasm: (a: number, b: number, c: any) => any;
 export const upgrade_script_wasm: (a: number, b: number) => [number, number];
 export const wasm_bindgen_b89698a14a90a9fd___convert__closures_____invoke___js_sys_6d7b02b909fe0054___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined___js_sys_6d7b02b909fe0054___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;

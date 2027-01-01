@@ -164,6 +164,8 @@ button:disabled {
   dialog::backdrop { background: color-mix(in srgb, var(--solid-page) 35%, transparent); }
   [role="menu"] { border: 0; border-radius: 1.4rem; padding: 0.5rem; }
   [role="menuitem"] { border-radius: 1rem; }
+  /* it lies over text that is being read */
+  [role="listbox"] { background: var(--solid-panel); }
   [role="tooltip"] { border-radius: 99px; }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -177,7 +179,7 @@ button:disabled {
 .square {
   button, input:not(.switch, [type="radio"]), select, textarea, [role="menuitem"] { border-radius: 4px; }
   button.bg-accent[aria-pressed="true"] { background: var(--color-selected); color: var(--color-ink); font-weight: 600; }
-  dialog, [role="menu"], [role="tooltip"], [role="toolbar"], [role="alert"], [role="status"] { border-radius: 6px; }
+  dialog, [role="menu"], [role="listbox"], [role="tooltip"], [role="toolbar"], [role="alert"], [role="status"] { border-radius: 6px; }
   dialog.full { border-radius: 0; }
   dialog :is(label, section) { border-radius: 6px; }
   .row, .tile { border-radius: 2px; }

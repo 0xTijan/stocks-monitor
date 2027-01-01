@@ -23,6 +23,8 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | know if a strategy would have worked | [Strategy test](../parser/docs.md#testing-a-strategy) |
 | know how my investments are doing | [Portfolio](#portfolio) |
 | keep an eye on a few companies | [Your own list](#lists-and-saved-charts) |
+| make my own indicator | [Your own indicators](../parser/docs.md#your-own-indicators) |
+| keep my own script | **Save** above the script. It is then in the **Script library** |
 | save a chart with its indicators | **Layouts**, see [Saved charts](#lists-and-saved-charts) |
 | look at it on my phone | [On your phone](#on-your-phone) |
 | move everything to another computer | [Backup](#backup-and-moving-to-another-computer) |
@@ -58,7 +60,7 @@ One candle shows a day, or a longer time if you choose so. The colors depend on 
 
 - **Move through time:** drag the window in the strip below the chart. Drag its edges to zoom.
 - **Change something:** in the Market layout, every underlined word of the sentence opens a menu. In the Classic layout the same choices are in the toolbar.
-- **Indicators:** [what each of them tells](../parser/docs.md#indicators) is explained with pictures.
+- **Indicators:** [what each of them tells](../parser/docs.md#indicators) is explained with pictures. [Make your own](../parser/docs.md#your-own-indicators) with **New indicator** in the same menu.
 
 ### Comparing and ratios
 **Compare** draws companies as lines, with the change in percent since the first visible day. Move the chart, and the comparison starts from the new first day. Your indicators are hidden meanwhile, and return when you remove the comparison.
@@ -171,6 +173,7 @@ Away from home, install [Tailscale](https://tailscale.com) on both devices.
 | Any letter | Find a company |
 | `1` to `5` | Daily, weekly, monthly, quarterly, yearly candles |
 | `Shift` + `Enter` | Run the script |
+| `Ctrl` + `Space` | Show what can be written in the script |
 | `Delete` | Remove the selected drawing |
 | `Escape` | Stop drawing |
 | `Tab`, then arrows | Move a line between two parts of the page |

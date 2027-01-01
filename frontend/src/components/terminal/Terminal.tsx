@@ -9,8 +9,10 @@ import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate, ScriptMistake } from "@/lib/evaluator";
 import { getMetalUnit, MetalUnit, priceFactor, setMetalUnit } from "@/lib/metals";
+import { ownIndicators, OwnIndicator, OwnScript, setOwnIndicators } from "@/lib/own";
+import { Known } from "@/lib/suggest";
 import {
-  buildScript, ChartConfig, freeColor, hasChart, indicatorType, newId, parseScript, scriptTimeframe, TIMEFRAMES, usesPortfolio, withTimeframe,
+  buildScript, ChartConfig, freeColor, hasChart, indicatorType, knownIndicators, newId, parseScript, scriptTimeframe, TIMEFRAMES, usesPortfolio, withTimeframe,
 } from "@/lib/script";
 import { isThemeName, SLOTS, SYSTEM_THEMES, ThemeChoice, ThemeName, THEMES } from "@/lib/theme";
 import { findLens, lensName, lensScript, lensValues, Stat } from "@/lib/market";
@@ -22,6 +24,7 @@ import { Mark, usePortfolios } from "@/components/portfolio/usePortfolios";
 import { SCRIPT_VERSION, upgradeSaved } from "@/lib/upgrade";
 import { DrawingBar, DrawingColumn, SelectedDrawing, TOOLS_WIDTH, toolsWidth } from "./DrawingTools";
 import { IndicatorPicker, IndicatorSettings } from "./IndicatorDialogs";
+import { IndicatorEditor } from "./OwnDialogs";
 import LayoutMenu, { NamedLayout } from "./LayoutMenu";
 import Legend from "./Legend";
 import { Logos } from "./Logo";
@@ -89,7 +92,7 @@ const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
 
 type Popup =
   | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" }
-  | { kind: "settings"; indicator: string };
+  | { kind: "settings"; indicator: string } | { kind: "own"; indicator?: OwnIndicator; code?: string };
 
 /** Are all companies of a chart on the website? Not so when it was saved before SHOW_ONLY was set. */
 const isKnown = ({ config }: Workspace, instruments: Instrument[]) =>
@@ -149,7 +152,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
 
-  const { config, script } = work;
+  // indicators and scripts of the user
+  const [own, setOwn] = useState<OwnIndicator[]>([]);
+  const [scripts, setScripts] = useState<OwnScript[]>([]);
+
+  const { script } = work;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const config = useMemo((): ChartConfig => ({ ...work.config, indicators: knownIndicators(work.config.indicators) }), [work.config, own]);
 
   // The portfolio is a page of its own, with an address, so that Back and bookmarks work
   const [page, setPage] = useState<"charts" | "portfolio">("charts");
@@ -265,6 +274,9 @@ export default function Terminal({ language: saved }: { language: Language }) {
       if (saved) {
         setPanels((p) => ({ ...p, ...(saved.panels as Panels | undefined) }));
         setFees((saved.fees as BrokerFees | undefined) ?? null);
+        setOwnIndicators((saved.indicators as OwnIndicator[] | undefined) ?? []);
+        setOwn(ownIndicators());
+        setScripts((saved.scripts as OwnScript[] | undefined) ?? []);
         setLists((saved.watchlists as WatchlistData[] | undefined) ?? []);
         setLayouts((saved.layouts as Layout[] | undefined) ?? []);
         setDrawings(Object.fromEntries(
@@ -342,7 +354,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         setPanels((p) => ({ ...p, lens: "day" }));
       });
     return () => { active = false; };
-  }, [ready, lens, lensPortfolio, refresh]);
+  }, [ready, lens, lensPortfolio, refresh, own]);
   const lensReady = !lens.script || calculated?.lens === lens.id;
   const values = useMemo(() => {
     if (lens.script) return calculated?.lens === lens.id ? calculated.values : new Map<string, number>();
@@ -376,6 +388,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
   useSaveSoon("panels", panels, ready, save);
 
   const changeLists = (next: WatchlistData[]) => { setLists(next); save("watchlists", next); };
+  const changeScripts = (next: OwnScript[]) => { setScripts(next); save("scripts", next); };
+  const changeOwn = (next: OwnIndicator[]) => { setOwnIndicators(next); setOwn(next); save("indicators", next); };
   const changeLayouts = (next: Layout[]) => { setLayouts(next); save("layouts", next); };
 
   useEffect(() => {
@@ -388,6 +402,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const chartScript = useMemo(() => script ?? buildScript(shownConfig(config)), [script, config]);
   const run = useRef(0);
   const [linkedScreen, setLinkedScreen] = useState<string | null>(null);
+  const known = useMemo((): Known => ({ own, instruments, only }), [own, instruments, only]);
   const needsPortfolio = usesPortfolio(chartScript);
   const waiting = needsPortfolio && !portfolio.data && !portfolio.error;
   const showNotes = (script: string, response: Response) =>
@@ -410,7 +425,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
       .finally(() => id === run.current && setRunning(false));
     // colors change without a new script
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, waiting, chartScript, config, refresh, needsPortfolio ? owns : null]);
+  }, [ready, waiting, chartScript, config, refresh, own, needsPortfolio ? owns : null]);
 
   // Keep the editor in step with the toolbar, unless it holds something else
   const synced = useRef("");
@@ -820,7 +835,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
             </div>
             <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
               {bottomTab === "script"
-                ? <ScriptEditor value={editor} only={only} symbol={current} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
+                ? <ScriptEditor value={editor} known={known} scripts={scripts} onScripts={changeScripts} onIndicator={(code) => setPopup({ kind: "own", code })} only={only} symbol={current} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
                 : test ? <BacktestResult key={language} test={test.result} nameOf={nameOf} feesSet={fees !== null} onFees={() => setPopup({ kind: "preferences" })} onPick={pickSymbol} />
                 : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
             </div>
@@ -862,10 +877,25 @@ export default function Terminal({ language: saved }: { language: Language }) {
           instruments={instruments.filter((i) => !lists.find((l) => l.id === panels.watchlist)?.symbols.includes(i.symbol))}
           onPick={(s) => changeLists(lists.map((l) => (l.id === panels.watchlist ? { ...l, symbols: [...l.symbols, s] } : l)))} />
       )}
-      {popup?.kind === "indicators" && <IndicatorPicker onPick={addIndicator} onClose={() => setPopup(null)} />}
+      {popup?.kind === "indicators" && <IndicatorPicker onPick={addIndicator} onEdit={(indicator) => setPopup({ kind: "own", indicator: indicator ?? undefined })} onClose={() => setPopup(null)} />}
       {popup?.kind === "settings" && config.indicators.some((i) => i.id === popup.indicator) && (
-        <IndicatorSettings indicator={config.indicators.find((i) => i.id === popup.indicator)!} onClose={() => setPopup(null)}
+        <IndicatorSettings onEdit={(indicator) => setPopup({ kind: "own", indicator })} indicator={config.indicators.find((i) => i.id === popup.indicator)!} onClose={() => setPopup(null)}
           onSave={(next) => { setConfig({ indicators: config.indicators.map((i) => (i.id === next.id ? next : i)) }); setPopup(null); }} />
+      )}
+      {popup?.kind === "own" && (
+        <IndicatorEditor indicator={popup.indicator} code={popup.code} known={known} canAdd={!script} onClose={() => setPopup(null)}
+          onSave={(next, add) => {
+            changeOwn(next);
+            if (add) addIndicator(`own:${add.id}`);
+            else setNotice(t("Indicator saved"));
+            setPopup(null);
+          }}
+          onDelete={() => {
+            const before = own;
+            changeOwn(own.filter((o) => o.id !== popup.indicator?.id));
+            setUndo({ text: t("Indicator deleted"), run: () => changeOwn(before) });
+            setPopup(null);
+          }} />
       )}
       {(notice || undo) && (
         <div role="status" className="fixed bottom-16 left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-page shadow-xl md:bottom-12">

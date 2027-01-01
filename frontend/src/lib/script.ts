@@ -1,7 +1,17 @@
-import { Text } from "@/lib/language";
+import { t, Text } from "@/lib/language";
+import { bare, ownIn, OwnIndicator, ownIndicators } from "@/lib/own";
 
 // Translates between the chart toolbar (symbol, timeframe, indicators, comparisons)
 // and the scripting language, in both directions.
+
+interface Call {
+  fn: string;
+  args: number[];
+  style?: "line" | "thin" | "histogram";
+  second?: boolean;
+  /** Made by the user */
+  own?: boolean;
+}
 
 export interface IndicatorType {
   key: string;
@@ -10,9 +20,11 @@ export interface IndicatorType {
   about: Text;
   params: { label: Text; value: number; decimal?: boolean }[];
   /** Functions of the scripting language that this indicator draws */
-  calls: (p: number[]) => { fn: string; args: number[]; style?: "line" | "thin" | "histogram"; second?: boolean }[];
+  calls: (p: number[]) => Call[];
   /** Horizontal guide lines of its panel */
   guides?: number[];
+  /** Made by the user, so its texts have no translation */
+  own?: OwnIndicator;
 }
 
 export const INDICATORS: IndicatorType[] = [
@@ -89,7 +101,33 @@ export const INDICATORS: IndicatorType[] = [
   },
 ];
 
-export const indicatorType = (key: string) => INDICATORS.find((i) => i.key === key)!;
+/** Starts the key of an indicator that the user made */
+const OWN = "own:";
+
+const ownType = (own: OwnIndicator): IndicatorType => ({
+  key: OWN + own.id,
+  name: own.name as Text, short: own.name, about: own.about as Text,
+  params: own.params.map((p) => ({ label: p.name as Text, value: p.value ?? 0, decimal: true })),
+  calls: (args) => [{ fn: own.name, args, own: true }],
+  own,
+});
+
+/** Undefined for one that the user deleted */
+export const findIndicator = (key: string) => INDICATORS.find((i) => i.key === key) ?? ownIndicators().filter((o) => o.drawable && OWN + o.id === key).map(ownType)[0];
+export const indicatorType = (key: string) => findIndicator(key)!;
+/** The user's own ones that a chart can draw */
+export const ownTypes = () => ownIndicators().filter((o) => o.drawable).map(ownType);
+/** A text of an indicator in the chosen language */
+export const sayOf = (type: IndicatorType, text: Text) => (type.own ? text : t(text));
+
+/** Without the indicators that were deleted, and with the settings that their definitions have now */
+export function knownIndicators(indicators: Indicator[]): Indicator[] {
+  return indicators.flatMap((i) => {
+    const type = findIndicator(i.type);
+    if (!type) return [];
+    return [i.params.length === type.params.length ? i : { ...i, params: type.params.map((p, n) => i.params[n] ?? p.value) }];
+  });
+}
 
 export const TIMEFRAMES = [
   { value: "1d", label: "D", name: "Daily" },
@@ -140,9 +178,6 @@ function closing(text: string, open: number): number {
   return text.length;
 }
 
-/** The script with spaces in place of comments and texts in quotes, so that every other part stays where it is */
-const bare = (script: string) => script.replace(/"[^"]*"|#.*/g, (part) => " ".repeat(part.length));
-
 /** Whether a script ends with a chart. Otherwise it is a screen, with a list of results. */
 export const hasChart = (script: string) => /\bCHART\b/.test(bare(script));
 
@@ -150,17 +185,19 @@ export const hasChart = (script: string) => /\bCHART\b/.test(bare(script));
 export const isTest = (script: string) => /\bBACKTEST\b/.test(bare(script));
 
 /** Whether a script needs to know what the user owns. In a strategy test, `gain` and the like are about the test. */
-export const usesPortfolio = (script: string) => (isTest(script) ? /\bportfolio\b/ : /\b(portfolio|owned|average_price|gain|share|days_held)\b/).test(bare(script));
+export const usesPortfolio = (script: string) => {
+  const words = isTest(script) ? /\bportfolio\b/ : /\b(portfolio|owned|average_price|gain|share|days_held)\b/;
+  return [script, ...ownIn(script).map((x) => x.code)].some((code) => words.test(bare(code)));
+};
 
 /** Name of a calculated value for people: "RSI_14" -> "RSI 14" */
 export const readable = (key: string) =>
   key.replace(/\b([A-Z]+)_([\d.,]+)/g, (_, fn, args) => `${fn} ${args.replaceAll(",", " ")}`).replaceAll("_", " ").trim();
 
-const callText = (c: { fn: string; args: number[] }) => `${c.fn}(${c.args.join(", ")})`;
+const callText = (c: Call) => (c.own && c.args.length === 0 ? c.fn : `${c.fn}(${c.args.join(", ")})`);
 
 /** Id of an indicator line in the evaluator's response */
-export const seriesId = (c: { fn: string; args: number[] }, symbol: string) =>
-  `${c.fn}_${c.args.join(",")}_${itemId(symbol)}`;
+export const seriesId = (c: Call, symbol: string) => `${c.own ? callText(c) : `${c.fn}_${c.args.join(",")}`}_${itemId(symbol)}`;
 
 export function buildScript(config: ChartConfig): string {
   // Indicators apply to the items before them, so comparisons come last
@@ -203,19 +240,21 @@ export function parseScript(script: string, paletteSize: number): ChartConfig | 
   const symbol = items?.[0];
   const keywords = ["stocks", "indexes", "all", "prev", "portfolio"];
   // small letters are fields such as `close`, or a symbol that only the engine reads
-  const isSymbol = (s: string) => /^[A-Z\d_]+$/.test(s) && !keywords.includes(s);
+  const own = ownTypes();
+  const isOwn = (s: string) => ownIndicators().some((o) => o.name === s.split("(")[0].trim());
+  const isSymbol = (s: string) => /^[A-Z\d_]+$/.test(s) && !keywords.includes(s) && !isOwn(s);
   if (!items || !symbol) return null;
   if (!isSymbol(symbol) && !/^\(?\s*[A-Z\d_]+(\s*[-+*/]\s*[A-Z\d_]+)+\s*\)?$/.test(symbol)) return null;
 
   const indicators: Indicator[] = [];
   let i = 1;
-  while (i < items.length && items[i].includes("(")) {
+  while (i < items.length && (items[i].includes("(") || isOwn(items[i]))) {
     const rest = items.slice(i).map((s) => s.replace(/\s/g, ""));
-    const args = rest[0].match(/^\w+\(([\d.,]*)\)$/)?.[1];
+    const args = (isOwn(rest[0]) && !rest[0].includes("(") ? "" : rest[0].match(/^[\p{L}\p{N}_]+\(([-\d.,]*)\)$/u)?.[1]);
     if (args === undefined) return null;
     const given = args.split(",").filter(Boolean).map(Number);
     // The indicator whose functions match the most items here
-    const match = INDICATORS
+    const match = [...INDICATORS, ...own]
       .map((type) => {
         const params = type.params.map((p, n) => given[n] ?? p.value);
         const calls = type.calls(params).map((c) => callText(c).replace(/\s/g, ""));

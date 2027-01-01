@@ -1,6 +1,13 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export function check_script_wasm(script: string, saved: any, symbols: any): any;
+
+/**
+ * The script with everything that somebody else needs to run it
+ */
+export function complete_script_wasm(script: string, saved: any): string;
+
 /**
  * Runs a script. A mistake in it rejects the promise with { message, start, end, line }.
  * A bug in the engine panics: the message goes to the global function `onEvaluatorPanic`,
@@ -17,6 +24,8 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly check_script_wasm: (a: number, b: number, c: any, d: any) => [number, number, number];
+    readonly complete_script_wasm: (a: number, b: number, c: any) => [number, number, number, number];
     readonly evaluate_script_wasm: (a: number, b: number, c: any) => any;
     readonly upgrade_script_wasm: (a: number, b: number) => [number, number];
     readonly wasm_bindgen_b89698a14a90a9fd___convert__closures_____invoke___js_sys_6d7b02b909fe0054___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined___js_sys_6d7b02b909fe0054___Function_fn_wasm_bindgen_b89698a14a90a9fd___JsValue_____wasm_bindgen_b89698a14a90a9fd___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;

@@ -24,6 +24,8 @@ pub fn upgrade_script(script: &str) -> Result<String, ScriptError> {
 /// Brackets inside brackets. More than this is a mistake, and would use up the memory of the engine.
 const MAX_DEPTH: usize = 60;
 
+const NAMES_FIRST: &str = "Names get their meaning before the first command";
+
 struct Parser<'a> {
     script: &'a str,
     tokens: Vec<(Token, Span)>,
@@ -92,11 +94,12 @@ impl<'a> Parser<'a> {
 
     fn program(&mut self) -> Result<Program, ScriptError> {
         let mut names: Vec<Name> = Vec::new();
-        while let (Token::Word(name), Token::Op(Op::Eq)) = (self.token().clone(), self.after(1)) {
+        while let Token::Word(name) = self.token().clone() && self.is_definition() {
             let span = self.next().1;
-            self.next();
+            let params = if *self.token() == Token::Open { self.params()? } else { vec![] };
+            self.expect(&Token::Op(Op::Eq))?;
             let value = self.expr(0)?;
-            names.push(Name { name, span, value });
+            names.push(Name { name, span, params, value });
         }
 
         let mut commands = Vec::new();
@@ -104,6 +107,9 @@ impl<'a> Parser<'a> {
         while *self.token() != Token::End {
             commands.push(self.command()?);
             if *self.token() != Token::End && !self.take(&Token::Then) {
+                if self.is_definition() {
+                    return Err(ScriptError::at(self.span(), NAMES_FIRST));
+                }
                 let is_command = matches!(self.token(), Token::Word(w) if CommandKind::find(w).is_some());
                 return Err(if is_command { ScriptError::at(self.span(), "Put & between two commands") } else { self.unexpected() });
             }
@@ -116,8 +122,44 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// `name = ...` or `name(a, b=5) = ...`
+    fn is_definition(&self) -> bool {
+        if *self.after(1) != Token::Open {
+            return *self.after(1) == Token::Op(Op::Eq);
+        }
+        let mut depth = 0;
+        for (i, (token, _)) in self.tokens[self.at..].iter().enumerate() {
+            match token {
+                Token::Open => depth += 1,
+                Token::Close if depth == 1 => return *self.after(i + 1) == Token::Op(Op::Eq),
+                Token::Close => depth -= 1,
+                _ => {}
+            }
+        }
+        false
+    }
+
+    fn params(&mut self) -> Result<Vec<Param>, ScriptError> {
+        self.expect(&Token::Open)?;
+        let mut params = Vec::new();
+        loop {
+            let (Token::Word(name), span) = (self.token().clone(), self.span()) else { return Err(self.unexpected()) };
+            self.next();
+            let default = if self.take(&Token::Op(Op::Eq)) { Some(self.expr(0)?) } else { None };
+            params.push(Param { name, span, default });
+            if !self.take(&Token::Comma) {
+                break;
+            }
+        }
+        self.expect(&Token::Close)?;
+        Ok(params)
+    }
+
     fn command(&mut self) -> Result<Command, ScriptError> {
         let Token::Word(word) = self.token().clone() else { return Err(self.unexpected()) };
+        if self.is_definition() {
+            return Err(ScriptError::at(self.span(), NAMES_FIRST));
+        }
         let span = self.next().1;
         let Some(kind) = CommandKind::find(&word) else {
             return Err(ScriptError::at(span, if CommandKind::find(&word.to_uppercase()).is_some() {

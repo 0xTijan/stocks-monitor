@@ -75,6 +75,8 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | --- | --- |
 | `workspace` | The chart now: symbol, candles, indicators, script, range. With `SHOW_ONLY` it is `workspace:si` or `workspace:hr` |
 | `panels` | Page layout (`page`, and `phonePage` for screens under 768 pixels), sizes of the parts, chosen list and the order of the market line |
+| `indicators` | The user's own indicators: `name`, `code` in the script language, `params`, and `drawable` if the menu can show it |
+| `scripts` | The user's own scripts in the library: `name`, `about`, `code` |
 | `watchlists`, `layouts` | Lists and saved charts |
 | `drawings:KRKG` | Drawings of one symbol. Points are a date and a price, not pixels |
 | `metal-unit` | `oz` or `g` |
@@ -159,7 +161,12 @@ A mistake in a portfolio entry gives the status 400 with `{ "error": "…" }`. T
 - **Saving waits 400 ms** after the last change. If the saved settings could not be loaded, nothing is saved either, so that an empty page can't overwrite them.
 - **The chart** is `lightweight-charts`. `chartModel.ts` turns the answer of the engine into lines, and `PriceChart.tsx` draws them. Drawings are a layer of their own, `DrawingLayer.ts`, which turns dates and prices into pixels on every frame.
 
-The editor is a plain `<textarea>` with see-through letters. Under it lies the same text with colors, made by `highlight.tsx`, which the documentation uses too. Both need exactly the same font and padding.
+### The editor
+`CodeField.tsx` is a plain `<textarea>` with see-through letters. Under it lie two layers with the same text: one with colors, made by `highlight.tsx`, which the documentation uses too, and one that underlines mistakes and knows where the cursor is. All three need exactly the same font and padding.
+
+- **Suggestions** come from `suggest.ts`, without the engine. It looks at the open brackets before the cursor to find out which command and setting it is in. What the words mean is in `words.ts`, and has to match `words.rs`.
+- **Mistakes** come from the engine, 400 ms after the last key. `check_script_wasm` does only steps 1 and 2 below, and compares symbols with those that the page already has. Nothing is downloaded.
+- **Own indicators** are in `own.ts`, outside of React, because every script that runs may need them. In the menu they have the key `own:` and their id, so a new name doesn't remove them from a chart.
 
 Texts are English in the code, and `sl.ts` has the Slovenian ones. The type `Text` is made from its keys, so a missing translation is a TypeScript error.
 
@@ -167,7 +174,7 @@ Themes are objects in `theme.ts`. The server writes them out as CSS variables, a
 
 ## Script engine
 
-About 3,800 lines of Rust, compiled to WebAssembly. It has no parser library. What the language can do is in [Script language](../parser/docs.md). This is how it does it.
+About 4,300 lines of Rust, compiled to WebAssembly. It has no parser library. What the language can do is in [Script language](../parser/docs.md). This is how it does it.
 
 <!-- figure: engine -->
 
@@ -188,6 +195,12 @@ An item is a set of lists with the same length: dates, open, high, low, close, v
 - **AND and OR know three states.** False AND missing is false, true OR missing is true. Everything else with a missing part is missing.
 - **Dividing by zero** gives a missing value.
 - **Indicators skip missing values:** they are calculated from the values that exist, and each result goes back to its place.
+
+### Names with settings
+`calm(n=13) = BBWP(n, 252) < 20` is not a function that runs. While checking, `calm(20)` gets the setting put in its place, and the result is an ordinary name whose text is `calm(20)`. So steps 3 to 5 don't know about settings, and the same use is calculated only once per item.
+
+- **Saved indicators** are written in front of the script (`saved.rs`), only those that it uses, in the order in which they need each other. Names that the script defines itself go first. Places of mistakes are moved back, and a mistake in front of the script is reported as *In your indicator …*.
+- **Limits** protect from definitions that grow without end: 1,000 uses with different settings, 300 characters in one, 40 inside each other.
 
 ### Candles
 The source is daily. A longer candle has the first open, the highest high, the lowest low, the last close, and volume added up. Its date is the first day **of the calendar period**, not the first trading day. So weeks of two exchanges match, even if one of them was closed on Monday.
@@ -252,9 +265,9 @@ With less history than *L*, it uses what there is.
 EMA, RSI, MACD and ATR depend on all earlier prices, so they can differ a little from other websites, which start on another day. After a few times *n* candles the difference is gone.
 
 ### What the website gets back
-`evaluate_script_wasm` returns `matching_items` with their columns, `charts`, `notes` and `backtest`, which is there only after a strategy test.
+`evaluate_script_wasm` returns `matching_items` with their columns, `charts`, `notes` and `backtest`, which is there only after a strategy test. `check_script_wasm` returns `error`, `notes` and the `definitions` of a script, and `complete_script_wasm` the script with the saved indicators that it needs.
 
-- **Ids have a fixed form:** `KRKG` is the price, `RSI_14_KRKG` a line, `KRKG_volume` the volume. The website finds lines by them.
+- **Ids have a fixed form:** `KRKG` is the price, `RSI_14_KRKG` a line, `KRKG_volume` the volume, `calm(13)_KRKG` an own indicator. The website finds lines by them.
 - **Panels:** 0 is the price, 1 RSI, 2 BBWP, 3 MACD, 4 Stochastic, 5 ATR, 6 volume, 7 turnover. From 8 on are your own calculations.
 - **A mistake** has `message`, `start`, `end` and `line`. The places count UTF-16 units, as JavaScript does.
 
@@ -365,6 +378,7 @@ git checkout ../../frontend/public/wasm/package.json
 | A split | `SPLITS` in `priceStore.ts`. The next start corrects the prices that are already saved |
 | An indicator | `indicators.rs`, `FUNCTIONS` in `words.rs`, `indicator()` in `calc.rs`. For the menu also `INDICATORS` in `script.ts` |
 | A word such as `volume` | `FIELDS` in `words.rs`, `field()` in `calc.rs` |
+| What the editor suggests for a word | `words.ts`, and its Slovenian text in `sl.ts` |
 | A message of the engine | Its translation in `SL_ERRORS` in `sl.ts` |
 | A text on the page | `sl.ts`, English and Slovenian |
 | A theme | `THEMES` in `theme.ts` |

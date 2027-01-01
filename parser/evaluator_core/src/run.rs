@@ -410,6 +410,27 @@ mod tests {
     }
 
     #[test]
+    fn definitions_with_settings() {
+        let above = "above(n=2, of=close) = of > MA(of, n)\n";
+        assert_eq!(ids(&format!("{above}FILTER(items=[stocks], conditions=[above(3) AND above])")), "UP TURN");
+        assert_eq!(ids(&format!("{above}FILTER(items=[stocks], conditions=[above(1 + 1, volume)])")), "UP DOWN TURN NEW");
+        // a definition in another, and a setting with the name of something else
+        let script = "n = 99\nhalf(n) = n / 2\nquarter(x) = half(half(x))\nback(n) = close[n]\nSORT(items=[UP], property=quarter(close) + back(2) + n)";
+        assert_eq!(result(script).matching_items[0].extra_data["quarter(close)+back(2)+n"], ExtraValue::Number(15.0 / 4.0 + 13.0 + 99.0));
+        // its lines have names that the website can find
+        assert_eq!(charts(&format!("{above}strength = close / MA(2)\nCHART(items=[UP, above(3), above, strength])")).iter().map(|c| (c.0.as_str(), c.1)).collect::<Vec<_>>(),
+            [("UP", 0), ("above(2, close)_UP", 9), ("above(3, close)_UP", 8), ("strength_UP", 10), ("UP_volume", 0)]);
+        assert_eq!(ids("ratio(a, b) = a / b\nFILTER(items=[ratio(UP, DOWN)], conditions=[price > 0])"), "UP/DOWN");
+    }
+
+    #[test]
+    fn many_definitions_stay_fast() {
+        let chain = |body: &str| (1..30).fold("f0(x) = x\n".to_string(), |all, i| all + &format!("f{i}(x) = {}\n", body.replace('f', &format!("f{}", i - 1)))) + "FILTER(items=[stocks], conditions=[f29(close) > 0])";
+        assert_eq!(ids(&chain("f(x) + f(x)")), "UP DOWN TURN NEW");
+        assert!(try_run(&chain("f(x * 2) + f(x * 3)")).is_err_and(|e| e.message.ends_with("is too long to calculate")));
+    }
+
+    #[test]
     fn columns_keep_their_names() {
         let columns = |script: &str| {
             let mut keys: Vec<String> = result(script).matching_items[0].extra_data.keys().cloned().collect();
@@ -495,6 +516,12 @@ mod tests {
             ("a = 5 a = 6 CHART(items=[UP])", "The name a is used twice", "a"),
             ("a = b + 1 b = 5 CHART(items=[UP])", "The name b is used before it gets its meaning", "b"),
             ("a = a CHART(items=[a])", "The name a is used before it gets its meaning", "a"),
+            ("f(n) = MA(n) CHART(items=[UP, f])", "f needs other things in its brackets: f(n)", "f"),
+            ("f(n) = f(n) CHART(items=[UP, f(3)])", "The name f is used before it gets its meaning", "f(n)"),
+            ("f(n, n) = n CHART(items=[UP])", "The name n is used twice", "n"),
+            ("f(high) = high CHART(items=[UP])", "high already means something else. Choose another name", "high"),
+            ("f(n=0) = MA(n) CHART(items=[UP])", "MA needs lengths of 1 or more", "0"),
+            ("x = MA(5) CHART(items=[UP, x(3)])", "x has no settings, so write it without brackets", "x(3)"),
             ("CHART(items=[UP], from=2026-01-01)", "`from` is later than `to`", "2026-01-01"),
             ("CHART(items=[UP], from=2024-02-31)", "This day does not exist: 2024-02-31", "2024-02-31"),
             ("CHART(items=[5 + 5])", "There is no item here, only a number", "5 + 5"),

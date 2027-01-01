@@ -2,14 +2,17 @@
 
 import { t } from "@/lib/language";
 import { CSSProperties, useRef, useState } from "react";
-import { ScriptMistake } from "@/lib/evaluator";
+import { Definition, ScriptMistake } from "@/lib/evaluator";
 import { Country, INDICATORS } from "@/lib/script";
-import { highlight } from "./highlight";
+import { OwnScript } from "@/lib/own";
+import { Known } from "@/lib/suggest";
+import CodeField, { useCheck } from "./CodeField";
 import Credit from "./Credit";
 import Mistake from "./Mistake";
+import { CopyButton, SaveScript } from "./OwnDialogs";
 import ScriptLibrary from "./ScriptLibrary";
 import Splitter from "./Splitter";
-import { Button, Icon, PrimaryButton } from "./ui";
+import { Button, Icon, Menu, MenuItem, PrimaryButton } from "./ui";
 
 const help = (only: Country | null): [string, string][] => [
   [`FILTER(items=[stocks], conditions=[RSI(14) < 30 AND ${only ? "price > 10" : "country = si"}])`, t("Find items. Use stocks, indexes, all, portfolio (what you own), or symbols. Conditions can use any indicator and {fields}.", { fields: `open, high, low, close, volume, change, market_cap${only ? "" : ", country (si, hr)"}` })],
@@ -18,65 +21,66 @@ const help = (only: Country | null): [string, string][] => [
   [`CHART(items=[${only === "hr" ? "KOEI" : "KRKG"}, RSI(14)], timeframe=1w)`, t("Draw a chart. Optional: from=2024-01-01, to=today, rebase=100. Without items it draws the results so far.")],
   [`BACKTEST(items=[stocks], rank=close / MA(200), hold=5, every=1m, against=${only === "hr" ? "CBX" : "SBITOP"})`, t("Test a strategy on the past. Or use buy=[...] and sell=[...], or add=300 to invest every month.")],
   ["trend = MA(50) / MA(200)", t("Give a calculation a name above the commands, then use the name in them. Everything after # is a comment.")],
+  ["calm(n=13) = BBWP(n, 252) < 20", t("Your own indicator, with settings in brackets. Save keeps it for all scripts and for the chart.")],
   ["close > HIGHEST(high, 252)[1]", t("Calculate with + - * / and brackets. [1] is the value one candle ago, [5] five candles ago.")],
   ["CROSSES_ABOVE(MA(50), MA(200))", t("True on the day when the first rises above the second. CROSSES_BELOW is the opposite.")],
   ["volume > 2 * AVG(volume, 20)", t("Average, highest, lowest or sum of the last candles: AVG, HIGHEST, LOWEST, SUM.")],
   ["owned > 0 AND gain < -10", t("Your portfolio: owned, average_price, gain and share (in %), days_held.")],
 ];
 
-/** The text field and the colors under it need exactly the same letters */
-const TEXT = "col-start-1 row-start-1 m-0 min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] p-3 font-mono text-base leading-relaxed md:text-sm";
-
-export default function ScriptEditor({ value, only, symbol, running, error, notes, helpWidth, onHelpWidth, onChange, onRun }: {
-  value: string; only: Country | null; /** On the chart, for the scripts of the library */ symbol: string; running: boolean; error: Error | null; notes: ScriptMistake[]; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
+export default function ScriptEditor({ value, known, scripts, onScripts, onIndicator, only, symbol, running, error, notes, helpWidth, onHelpWidth, onChange, onRun }: {
+  value: string; known: Known; scripts: OwnScript[]; onScripts: (all: OwnScript[]) => void; /** Saves a definition of the script */ onIndicator: (code: string) => void; only: Country | null; /** On the chart, for the scripts of the library */ symbol: string; running: boolean; error: Error | null; notes: ScriptMistake[]; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
 }) {
   const [showHelp, setHelp] = useState(false);
   const [showLibrary, setLibrary] = useState(false);
+  const [saving, setSaving] = useState(false);
+  /** Name of the own script that was opened or saved last */
+  const [last, setLast] = useState<string>();
+  /** A message that the script was changed after */
+  const [old, setOld] = useState<Error | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const checked = useCheck(value, known);
+  const change = (next: string) => { onChange(next); setOld(error); };
+  const run = (script: string) => { setOld(null); onRun(script); };
+  const isNew = (d: Definition) => !known.own.some((o) => o.name === d.name && o.code === d.code);
   // selects the part that a message is about, unless the script has changed since
   const show = (e: Error) => e instanceof ScriptMistake && e.parts && e.script === value
     ? () => { area.current?.focus(); area.current?.setSelectionRange(e.start!, e.end!); } : undefined;
   const [helpHeight, setHelpHeight] = useState<number>(); // on a phone it is below the script
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {showLibrary && <ScriptLibrary only={only} symbol={symbol} hasScript={value.trim() !== ""} onClose={() => setLibrary(false)}
-        onPick={(code, run) => { setLibrary(false); onChange(code); if (run) onRun(code); else area.current?.focus(); }} />}
+      {showLibrary && <ScriptLibrary only={only} symbol={symbol} hasScript={value.trim() !== ""} own={scripts} onOwn={onScripts} onClose={() => setLibrary(false)}
+        onPick={(code, runs, name) => { setLibrary(false); setLast(name); change(code); if (runs) run(code); else area.current?.focus(); }} />}
+      {saving && <SaveScript code={value} last={last} all={scripts} onClose={() => setSaving(false)}
+        onSave={(s) => { onScripts(scripts.some((x) => x.id === s.id) ? scripts.map((x) => (x.id === s.id ? s : x)) : [...scripts, s]); setLast(s.name); setSaving(false); }} />}
       <div className="flex shrink-0 items-center gap-1 px-2 py-1.5">
-        <PrimaryButton onClick={() => onRun(value)} disabled={!value.trim() || running}>
+        <PrimaryButton onClick={() => run(value)} disabled={!value.trim() || running}>
           <Icon name="play" size={14} filled />{running ? t("Running…") : t("Run")}
         </PrimaryButton>
-        <Button onClick={() => setLibrary(true)}><Icon name="book" size={16} />{t("Script library")}</Button>
+        <Button aria-label={t("Script library")} onClick={() => setLibrary(true)}><Icon name="book" size={16} /><span className="max-md:hidden">{t("Script library")}</span><span className="md:hidden">{t("Library")}</span></Button>
+        <Menu label={t("Save")} button={<><Icon name="save" size={16} /><span className="max-md:hidden">{t("Save")}</span></>}>
+          {(close) => (
+            <>
+              <MenuItem disabled={!value.trim()} onClick={() => { close(); setSaving(true); }}>{t("Save the script in the library")}</MenuItem>
+              {checked?.definitions.map((d) => (
+                <MenuItem key={d.name} disabled={!isNew(d)} onClick={() => { close(); onIndicator(d.code); }}>{t("Save {name} as an indicator", { name: d.name })}</MenuItem>
+              ))}
+            </>
+          )}
+        </Menu>
+        <CopyButton code={value} compact />
         <button type="button" onClick={() => setHelp(!showHelp)} aria-expanded={showHelp} className={`h-9 rounded-full px-2.5 text-sm hover:bg-ink/8 ${showHelp ? "text-accent" : ""}`}>{t("Help")}</button>
-        <span className="ml-auto hidden text-xs text-muted sm:block">{t("Shift + Enter to run")}</span>
+        <span className="ml-auto hidden text-xs text-muted lg:block">{t("Shift + Enter to run")}</span>
       </div>
-      {error && <div role="alert" className="mx-2 mb-1.5 shrink-0 rounded border border-down/50 bg-down/10 px-3 py-2 text-sm"><Mistake error={error} onShow={show(error)} /></div>}
-      {!error && notes.some((n) => n.script === value) && (
+      {error && error !== old && <div role="alert" className="mx-2 mb-1.5 shrink-0 rounded border border-down/50 bg-down/10 px-3 py-2 text-sm"><Mistake error={error} onShow={show(error)} /></div>}
+      {(!error || error === old) && notes.some((n) => n.script === value) && (
         <div role="status" className="mx-2 mb-1.5 max-h-28 shrink-0 space-y-2 overflow-y-auto rounded border border-line bg-raised px-3 py-2 text-sm">
           {notes.map((n) => <Mistake key={n.start} error={n} onShow={show(n)} />)}
         </div>
       )}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* The colors lie under a see-through text field. Both are as high as the text, and the box around them scrolls. */}
-        <div className="grid min-h-24 min-w-0 flex-1 overflow-y-auto" onClick={(e) => { if (e.target === e.currentTarget) area.current?.focus(); }}>
-        <pre aria-hidden className={`${TEXT} pointer-events-none`}>{highlight(value)}{"\n"}</pre>
-        <textarea
-          ref={area}
-          value={value}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          aria-label={t("Script")}
-          placeholder={t("Write a script, or pick one from the library")}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              if (value.trim() && !running) onRun(value);
-            }
-          }}
-          className={`${TEXT} resize-none overflow-hidden bg-transparent text-transparent caret-ink placeholder:text-muted focus:outline-none`}
-        />
-        </div>
+        <CodeField value={value} known={known} checked={checked} area={area} label={t("Script")} placeholder={t("Write a script, or pick one from the library")}
+          className="min-h-24 flex-1" onChange={change} onRun={() => value.trim() && !running && run(value)} />
         {showHelp && <Splitter label={t("Width of the help")} direction="x" target="after" min={200} minOther={240} className="max-md:hidden" onResize={onHelpWidth} onReset={() => onHelpWidth(undefined)} />}
         {showHelp && <Splitter label={t("Height of the help")} direction="y" target="after" min={80} minOther={100} className="md:hidden" onResize={setHelpHeight} onReset={() => setHelpHeight(undefined)} />}
         {showHelp && (

@@ -68,6 +68,16 @@ mod tests {
     }
 
     #[test]
+    fn reads_definitions_with_settings() {
+        let program = parse_script("a = 5\ncalm(n, limit=4 * 5) = BBWP(n, 252) < limit\nb = calm(13)\nCHART(items=[KRKG, calm(13)])").unwrap();
+        let params = |i: usize| program.names[i].params.iter().map(|p| (p.name.as_str(), p.default.as_ref().map(show))).collect::<Vec<_>>();
+        assert_eq!(params(0), []);
+        assert_eq!(params(1), [("n", None), ("limit", Some("(4 * 5)".into()))]);
+        assert_eq!(show(&program.names[1].value), "(BBWP(n, 252) < limit)");
+        assert_eq!(program.names.len(), 3);
+    }
+
+    #[test]
     fn shows_where_a_mistake_is() {
         for (script, message, place) in [
             ("", "The script is empty", ""),
@@ -82,6 +92,10 @@ mod tests {
             ("FILTER(conditions=[30 < RSI(14) < 70])", "Compare two things at a time, for example 30 < RSI(14) AND RSI(14) < 70", "<"),
             ("CHART(items=[\"A])", "This text has no closing quote", "\"A])"),
             ("CHART(items=[KRKG €])", "This sign is not used in scripts: €", "€"),
+            ("f() = 5", "Can't read the script at: ) = 5", ")"),
+            ("f(5) = 5", "Can't read the script at: 5) = 5", "5"),
+            ("CHART(items=[KRKG])\nf(n) = n", "Names get their meaning before the first command", "f"),
+            ("CHART(items=[KRKG]) & f(n) = n", "Names get their meaning before the first command", "f"),
             ("a = 5", "Names alone show nothing. Add a command, for example CHART(items=[...])", "a"),
         ] {
             assert_eq!(mistake(script), (message.to_string(), place.to_string()), "{script}");

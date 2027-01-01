@@ -1,6 +1,49 @@
 /* @ts-self-types="./evaluator_core.d.ts" */
 
 /**
+ * @param {string} script
+ * @param {any} saved
+ * @param {any} symbols
+ * @returns {any}
+ */
+export function check_script_wasm(script, saved, symbols) {
+    const ptr0 = passStringToWasm0(script, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.check_script_wasm(ptr0, len0, saved, symbols);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * The script with everything that somebody else needs to run it
+ * @param {string} script
+ * @param {any} saved
+ * @returns {string}
+ */
+export function complete_script_wasm(script, saved) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(script, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.complete_script_wasm(ptr0, len0, saved);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Runs a script. A mistake in it rejects the promise with { message, start, end, line }.
  * A bug in the engine panics: the message goes to the global function `onEvaluatorPanic`,
  * and the caller has to load a fresh instance (see evaluator-worker.js).
@@ -392,7 +435,7 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 181, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 178, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_b89698a14a90a9fd___convert__closures_____invoke___wasm_bindgen_b89698a14a90a9fd___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_b89698a14a90a9fd___JsError___true_);
             return ret;
         },

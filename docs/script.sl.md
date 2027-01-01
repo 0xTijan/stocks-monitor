@@ -45,7 +45,13 @@ UKAZ(ime=vrednost, ime=vrednost) & UKAZ(ime=vrednost)
 - **Števila** imajo decimalno piko in nobenih ločil tisočic: `0.5`, `1000000000`.
 - **Presledki in nove vrstice** ne pomenijo nič. Uporabite jih za preglednost.
 
-Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 60, z iskanjem in razlago.
+Urejevalnik med pisanjem pomaga:
+
+- **Seznam tega, kar sem sodi,** se odpre sam: ukazi, nastavitve, simboli, indikatorji in vaša imena, vsako s kratko razlago. Izbirate z `↑` in `↓`, `Enter` ali `Tab` izbrano zapiše, `Esc` seznam zapre. Z `Ctrl` + `preslednica` ga odprete, kadar želite. Na telefonu se ga dotaknete.
+- **Vrstica pod skripto** razloži besedo ob kazalcu.
+- **Napake so podčrtane** z rdečo kmalu po tem, ko nehate tipkati, še preden karkoli zaženete. Spodnja vrstica pove, kaj je narobe.
+
+Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 60, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**.
 
 > [!TIP]
 > Tudi graf piše skripte. V menijih izberite podjetje, sveče in indikatorje, nato odprite **Skripta** in videli boste isti graf kot skripto. Spremenite jo in zaženite, meniji ji bodo sledili.
@@ -377,6 +383,41 @@ FILTER(items=[stocks], conditions=[trend > 1 AND padec < -3])   # vsaj 3 % pod v
 - Uporabite črke, številke in `_`. Besede, ki jih jezik že pozna, ne morejo biti imena.
 - Vse za znakom `#` je opomba za ljudi. Skripta je ne upošteva.
 
+## Lastni indikatorji
+
+Ime ima lahko v oklepaju tudi nastavitve. Potem deluje kot `RSI(14)`: isti izračun z različnimi števili.
+
+```dsl
+mirno(n) = BBWP(n, 252) < 20
+moč(kratko, dolgo) = (MA(kratko) / MA(dolgo) - 1) * 100
+
+FILTER(items=[stocks], conditions=[mirno(13) AND moč(50, 200) > 0])
+  & SORT(property=moč(50, 200), dir=desc)
+```
+
+- **Običajno število** napišite za `=`, na primer `mirno(n=13) = ...`. Samo `mirno` potem pomeni `mirno(13)`.
+- **Nastavitev je lahko karkoli,** ne samo število: `nad(kaj, n) = kaj > AVG(kaj, n)` uporabite kot `nad(volume, 20)`.
+- **Eden lahko uporabi drugega,** ki stoji nad njim. Samega sebe ne more.
+- **V izračunu** imajo nastavitve prednost. Če ima skripta svoj `n`, ta ostane, kakršen je.
+
+### Shranjevanje
+Shranjeni indikatorji delujejo v vsaki skripti, ne da bi jih znova pisali. Shranite jih lahko na dva načina:
+
+- **Z grafa:** odprite meni indikatorjev in pritisnite **Nov indikator**. Napišite izračun in izberite **Shrani in dodaj na graf**.
+- **Iz skripte:** nad skripto pritisnite **Shrani** in izberite *Shrani mirno kot indikator*.
+
+V meniju so pod **Moji indikatorji**, z nastavitvami in barvo kot vsi drugi. S svinčnikom jih spremenite ali izbrišete. Sprememba velja takoj povsod: na grafu, v shranjenih grafih in v shranjenih skriptah.
+
+> [!NOTE]
+> Meni nariše samo tiste, ki imajo vrednost za vsako svečo in običajno število za vsako nastavitev. Pri drugih piše *samo v skriptah* in tam tudi delujejo.
+
+Pogoj se nariše kot svoja črta: 1, kjer velja, in 0, kjer ne.
+
+### Deljenje z drugimi
+**Kopiraj** nad skripto kopira skripto skupaj z vašimi indikatorji, ki jih uporablja, zato deluje tudi pri nekom, ki jih nima. Prilepi jo v urejevalnik in zažene. Če želi indikator obdržati, uporabi **Shrani**.
+
+Če skripta določi ime, ki ga imate shranjenega tudi vi, v njej velja njeno. Vaš indikator se ne spremeni.
+
 ## Indikatorji
 
 Prva številka je običajno dolžina v svečah. Kratka se hitro odzove in da več lažnih signalov, dolga je mirna in pozna. Primeri spodaj so narisani z izmišljenimi cenami.
@@ -643,6 +684,8 @@ Sporočilo pokaže vrstico z napako, napačni del pa je podčrtan. Kliknite ga i
 | *Delnice ali indeksa s simbolom X ni* | Pravi simbol najdete z iskanjem |
 | *Neznana beseda: X* | Zatipkali ste se ali pa imena še niste določili |
 | *Neznana funkcija: X* | Imena so pod [Indikatorji](#indikatorji) in [Računanje](#računanje) |
+| *X potrebuje v oklepaju druge podatke: X(a, b)* | Vaš indikator ima drugačne nastavitve. Sporočilo pokaže katere |
+| *V vašem indikatorju X: …* | Napaka ni v tej skripti, temveč v shranjenem indikatorju. Odprite ga s svinčnikom v meniju indikatorjev |
 | *To ni pogoj* | `RSI(14)` je samo število. `RSI(14) < 30` je pogoj |
 | *X tu nima učinka* | Ni napaka, samo opozorilo: skripta je stekla, a brez te nastavitve |
 
@@ -662,6 +705,7 @@ V prvi različici se je vse računalo od leve proti desni. `KRKG + PETG / 2` je 
 
 ```text
 ime = izračun                                     # najprej imena, če jih potrebujete
+ime(a, b=20) = izračun                            # lasten indikator
 FILTER(items=[...], conditions=[...])
 SORT(property=..., dir=asc|desc, limit=10)
 GROUP(conditions=[...], name="...")

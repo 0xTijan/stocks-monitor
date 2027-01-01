@@ -124,6 +124,31 @@ pub struct Mistake {
     pub line: Option<usize>,
 }
 
+/// What is known about a script without running it
+#[derive(Debug, Default, Serialize)]
+pub struct Checked {
+    pub error: Option<Mistake>,
+    pub notes: Vec<Mistake>,
+    pub definitions: Vec<Definition>,
+}
+
+/// A name with its meaning, which can be saved as an indicator
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Definition {
+    pub name: String,
+    pub code: String,
+    pub params: Vec<Setting>,
+    /// Has a value for every candle of any company, so it can be in the menu of the indicators
+    pub drawable: bool,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Setting {
+    pub name: String,
+    /// The usual one, if it is a number
+    pub value: Option<f64>,
+}
+
 impl Mistake {
     pub fn new(error: &parser_core::ast::ScriptError, script: &str) -> Self {
         let place = |byte: usize| script.get(..byte).map(|before| before.encode_utf16().count());

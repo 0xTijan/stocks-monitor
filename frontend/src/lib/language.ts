@@ -32,7 +32,8 @@ export function tError(message: string): string {
   if (message in SL) return SL[message as Text];
   for (const [pattern, text] of SL_ERRORS) {
     const match = message.match(pattern);
-    if (match) return text.replace(/\$(\d)/g, (_, n) => match[n] ?? "");
+    // a message can hold another one: "In your indicator calm: ..."
+    if (match) return text.replace(/\$(\d)/g, (_, n) => (n === "2" && message.startsWith("In your indicator") ? tError(match[2]) : match[n] ?? ""));
   }
   return message;
 }

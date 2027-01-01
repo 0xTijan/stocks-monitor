@@ -1,5 +1,6 @@
 import { t, tError } from "@/lib/language";
-import { BrokerFees, Response } from "@/types/types";
+import { BrokerFees, Note, Response } from "@/types/types";
+import { ownIn, ownIndicators } from "./own";
 import { Position } from "./portfolio";
 
 /** A message about one place in a script */
@@ -17,7 +18,8 @@ export class ScriptMistake extends Error {
 }
 
 interface Job {
-  request: { script: string; context?: { portfolio?: Position[]; fees?: BrokerFees } } | { upgrade: string[] };
+  request: { script: string; context?: { portfolio?: Position[]; fees?: BrokerFees; saved: string[] } } | { upgrade: string[] }
+    | { check: string; saved: string[]; symbols: string[] } | { complete: string; saved: string[] };
   resolve: (result: never) => void;
   reject: (e: Error) => void;
 }
@@ -64,7 +66,24 @@ function send<T>(request: Job["request"]): Promise<T> {
 }
 
 /** Runs a script and returns its charts and matching items. `portfolio` is what the user owns, and `fees` are for strategy tests. */
-export const evaluate = (script: string, portfolio?: Position[], fees?: BrokerFees) => send<Response>({ script, context: { ...(portfolio && { portfolio }), ...(fees && { fees }) } });
+export const evaluate = (script: string, portfolio?: Position[], fees?: BrokerFees) => send<Response>({ script, context: { ...(portfolio && { portfolio }), ...(fees && { fees }), saved: ownIn(script).map((x) => x.code) } });
+
+/** A name with its meaning, as it stands in a script */
+export interface Definition { name: string; code: string; params: { name: string; value?: number }[]; drawable: boolean }
+
+export interface ScriptCheck { script: string; error: ScriptMistake | null; notes: ScriptMistake[]; definitions: Definition[] }
+
+/** Looks for mistakes without running a script. `symbols` are all that exist. `shown` is the part that the user wrote. */
+export async function check(script: string, symbols: string[], shown = script): Promise<ScriptCheck> {
+  const { error, notes, definitions } = await send<{ error?: Note; notes: Note[]; definitions: Definition[] }>({ check: script, saved: saved(), symbols });
+  const mistake = (n: Note) => new ScriptMistake(n.message, shown, n.start, n.end, n.line);
+  return { script: shown, error: error ? mistake(error) : null, notes: notes.map(mistake), definitions };
+}
+
+/** The script with the user's own indicators that it needs, for somebody who doesn't have them */
+export const complete = (script: string) => send<string>({ complete: script, saved: saved() });
+
+const saved = () => ownIndicators().map((x) => x.code);
 
 /** Adds the brackets that scripts from before version 2 need to keep their meaning. See upgrade.ts. */
 export const addBrackets = (scripts: string[]) => send<string[]>({ upgrade: scripts });

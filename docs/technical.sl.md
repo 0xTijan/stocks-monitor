@@ -75,6 +75,8 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | --- | --- |
 | `workspace` | Trenutni graf: simbol, sveče, indikatorji, skripta, obdobje. Pri `SHOW_ONLY` je to `workspace:si` ali `workspace:hr` |
 | `panels` | Postavitev strani (`page`, za zaslone pod 768 pikslov pa `phonePage`), velikosti delov, izbrani seznam in vrstni red na črti trga |
+| `indicators` | Lastni indikatorji: `name`, `code` v jeziku za skripte, `params` in `drawable`, če jih lahko pokaže meni |
+| `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` |
 | `watchlists`, `layouts` | Seznami in shranjeni grafi |
 | `drawings:KRKG` | Risbe enega simbola. Točke so datum in cena, ne piksli |
 | `metal-unit` | `oz` ali `g` |
@@ -159,7 +161,12 @@ Napaka v vnosu portfelja da status 400 z `{ "error": "…" }`. Sporočila so v a
 - **Shranjevanje počaka 400 ms** po zadnji spremembi. Če se shranjene nastavitve niso naložile, se tudi nič ne shrani, da jih prazna stran ne prepiše.
 - **Graf** je `lightweight-charts`. `chartModel.ts` iz odgovora pogona naredi črte, `PriceChart.tsx` pa jih nariše. Risbe so lastna plast, `DrawingLayer.ts`, ki ob vsakem izrisu pretvori datume in cene v piksle.
 
-Urejevalnik je navaden `<textarea>` s prosojnimi črkami. Pod njim leži enako besedilo z barvami, ki jih doda `highlight.tsx`. Uporablja ga tudi dokumentacija. Oba potrebujeta povsem enako pisavo in odmike.
+### Urejevalnik
+`CodeField.tsx` je navaden `<textarea>` s prosojnimi črkami. Pod njim ležita dve plasti z enakim besedilom: ena z barvami, ki jih doda `highlight.tsx` (uporablja ga tudi dokumentacija), druga podčrta napake in ve, kje je kazalec. Vse tri potrebujejo povsem enako pisavo in odmike.
+
+- **Predlogi** pridejo iz `suggest.ts`, brez pogona. Ta iz odprtih oklepajev pred kazalcem ugotovi, v katerem ukazu in nastavitvi je. Pomen besed je v `words.ts` in se mora ujemati z `words.rs`.
+- **Napake** najde pogon, 400 ms po zadnji tipki. `check_script_wasm` naredi samo spodnja koraka 1 in 2 ter primerja simbole s tistimi, ki jih stran že ima. Nič se ne prenese.
+- **Lastni indikatorji** so v `own.ts`, zunaj Reacta, ker jih lahko potrebuje vsaka skripta. V meniju imajo ključ `own:` in svoj id, zato novo ime ne odstrani indikatorja z grafa.
 
 Besedila so v kodi angleška, slovenska so v `sl.ts`. Tip `Text` nastane iz njegovih ključev, zato je manjkajoči prevod napaka v TypeScriptu.
 
@@ -167,7 +174,7 @@ Teme so objekti v `theme.ts`. Strežnik jih zapiše kot spremenljivke CSS, majhn
 
 ## Pogon za skripte
 
-Približno 3.800 vrstic Rusta, prevedenih v WebAssembly. Knjižnice za razčlenjevanje nima. Kaj jezik zna, je opisano v poglavju [Jezik za skripte](script.sl.md). Tukaj je, kako to naredi.
+Približno 4.300 vrstic Rusta, prevedenih v WebAssembly. Knjižnice za razčlenjevanje nima. Kaj jezik zna, je opisano v poglavju [Jezik za skripte](script.sl.md). Tukaj je, kako to naredi.
 
 <!-- figure: engine -->
 
@@ -188,6 +195,12 @@ Simbol je skupina enako dolgih seznamov: datumi, open, high, low, close, volume,
 - **AND in OR poznata tri stanja.** Ne AND manjkajoče je ne, da OR manjkajoče je da. Vse drugo z manjkajočim delom manjka.
 - **Deljenje z nič** da manjkajočo vrednost.
 - **Indikatorji preskočijo manjkajoče vrednosti:** izračunajo se iz tistih, ki obstajajo, vsak rezultat pa se vrne na svoje mesto.
+
+### Imena z nastavitvami
+`mirno(n=13) = BBWP(n, 252) < 20` ni funkcija, ki bi se izvajala. Pri preverjanju se v `mirno(20)` nastavitev vstavi na svoje mesto, rezultat pa je navadno ime z besedilom `mirno(20)`. Koraki od 3 do 5 zato nastavitev ne poznajo, ista uporaba pa se za vsak simbol izračuna samo enkrat.
+
+- **Shranjeni indikatorji** se zapišejo pred skripto (`saved.rs`), samo tisti, ki jih uporablja, v vrstnem redu, v katerem potrebujejo drug drugega. Imena, ki jih skripta določi sama, imajo prednost. Mesta napak se premaknejo nazaj, napaka pred skripto pa se javi kot *V vašem indikatorju …*.
+- **Omejitve** varujejo pred imeni, ki bi rasla brez konca: 1.000 uporab z različnimi nastavitvami, 300 znakov v eni, 40 ene v drugi.
 
 ### Sveče
 Vir je dnevni. Daljša sveča ima prvi open, najvišji high, najnižji low, zadnji close in sešteti volume. Njen datum je prvi dan **koledarskega obdobja**, ne prvi trgovalni dan. Tedni dveh borz se zato ujemajo, tudi če je bila ena v ponedeljek zaprta.
@@ -252,9 +265,9 @@ w_t = \frac{2\sigma_t}{\text{MA}_t}, \qquad \text{BBWP}_t = 100 \cdot \frac{\#\{
 EMA, RSI, MACD in ATR so odvisni od vseh prejšnjih cen, zato se lahko malo razlikujejo od drugih spletnih strani, ki začnejo na drug dan. Po nekajkrat *n* svečah razlika izgine.
 
 ### Kaj dobi stran
-`evaluate_script_wasm` vrne `matching_items` s stolpci, `charts`, `notes` in `backtest`, ki je tam samo po preizkusu strategije.
+`evaluate_script_wasm` vrne `matching_items` s stolpci, `charts`, `notes` in `backtest`, ki je tam samo po preizkusu strategije. `check_script_wasm` vrne `error`, `notes` in `definitions` skripte, `complete_script_wasm` pa skripto s shranjenimi indikatorji, ki jih potrebuje.
 
-- **Oznake imajo stalno obliko:** `KRKG` je cena, `RSI_14_KRKG` črta, `KRKG_volume` promet. Po njih stran najde črte.
+- **Oznake imajo stalno obliko:** `KRKG` je cena, `RSI_14_KRKG` črta, `KRKG_volume` promet, `mirno(13)_KRKG` lasten indikator. Po njih stran najde črte.
 - **Okna:** 0 je cena, 1 RSI, 2 BBWP, 3 MACD, 4 stohastik, 5 ATR, 6 volume, 7 turnover. Od 8 naprej so vaši izračuni.
 - **Napaka** ima `message`, `start`, `end` in `line`. Mesta štejejo enote UTF-16, tako kot JavaScript.
 
@@ -365,6 +378,7 @@ git checkout ../../frontend/public/wasm/package.json
 | Delitev delnic | `SPLITS` v `priceStore.ts`. Že shranjene cene popravi naslednji zagon |
 | Indikator | `indicators.rs`, `FUNCTIONS` v `words.rs`, `indicator()` v `calc.rs`. Za meni še `INDICATORS` v `script.ts` |
 | Beseda, kot je `volume` | `FIELDS` v `words.rs`, `field()` v `calc.rs` |
+| Kaj urejevalnik predlaga za besedo | `words.ts`, slovensko besedilo v `sl.ts` |
 | Sporočilo pogona | Prevod v `SL_ERRORS` v `sl.ts` |
 | Besedilo na strani | `sl.ts`, angleško in slovensko |
 | Tema | `THEMES` v `theme.ts` |

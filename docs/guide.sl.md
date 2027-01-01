@@ -23,6 +23,8 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | vedeti, ali bi strategija delovala | [Preizkus strategije](script.sl.md#preizkus-strategije) |
 | vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
 | spremljati nekaj podjetij | [Svoj seznam](#seznami-in-shranjeni-grafi) |
+| narediti svoj indikator | [Lastni indikatorji](script.sl.md#lastni-indikatorji) |
+| obdržati svojo skripto | **Shrani** nad skripto. Potem je v **Knjižnici skript** |
 | shraniti graf z indikatorji | **Postavitve**, glejte [Shranjeni grafi](#seznami-in-shranjeni-grafi) |
 | vse gledati na telefonu | [Na telefonu](#na-telefonu) |
 | vse preseliti na drug računalnik | [Varnostna kopija](#varnostna-kopija-in-selitev-na-drug-računalnik) |
@@ -58,7 +60,7 @@ Ena sveča pokaže en dan ali daljši čas, če ga izberete. Barve so odvisne od
 
 - **Premikanje po času:** povlecite okno v traku pod grafom. Če povlečete njegova robova, graf povečate.
 - **Spreminjanje:** v postavitvi Trg vsaka podčrtana beseda stavka odpre meni. V klasični postavitvi so iste izbire v orodni vrstici.
-- **Indikatorji:** [kaj pove vsak od njih](script.sl.md#indikatorji), je razloženo s slikami.
+- **Indikatorji:** [kaj pove vsak od njih](script.sl.md#indikatorji), je razloženo s slikami. [Svojega naredite](script.sl.md#lastni-indikatorji) z gumbom **Nov indikator** v istem meniju.
 
 ### Primerjave in razmerja
 **Primerjaj** nariše podjetja s črtami in spremembo v odstotkih od prvega prikazanega dne. Ko graf premaknete, se primerjava začne z novim prvim dnem. Indikatorji so medtem skriti in se vrnejo, ko primerjavo odstranite.
@@ -171,6 +173,7 @@ Zdoma na obe napravi namestite [Tailscale](https://tailscale.com).
 | Katerakoli črka | Poišče podjetje |
 | Od `1` do `5` | Dnevne, tedenske, mesečne, četrtletne, letne sveče |
 | `Shift` + `Enter` | Zažene skripto |
+| `Ctrl` + `preslednica` | Pokaže, kaj lahko napišete v skripto |
 | `Delete` | Odstrani izbrano risbo |
 | `Escape` | Konča risanje |
 | `Tab`, nato puščice | Premakne črto med dvema deloma strani |

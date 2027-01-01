@@ -45,7 +45,13 @@ COMMAND(name=value, name=value) & COMMAND(name=value)
 - **Numbers** have a decimal point and no separators: `0.5`, `1000000000`.
 - **Spaces and new lines** mean nothing. Use them to keep a script readable.
 
-Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 60 ready ones, with search and an explanation of each.
+The editor helps while you type:
+
+- **A list of what fits here** opens by itself: commands, settings, symbols, indicators and your own names, each with a short explanation. `↑` `↓` choose, `Enter` or `Tab` writes it, `Esc` closes the list. `Ctrl` + `Space` opens it whenever you want. On a phone, tap.
+- **The line below the script** explains the word at the cursor.
+- **Mistakes are underlined** in red shortly after you stop typing, before you run anything. The line below says what is wrong.
+
+Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 60 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**.
 
 > [!TIP]
 > The chart writes scripts too. Choose a company, candles and indicators with the menus, then open **Script** to see the same chart as a script. Change it and run it, and the menus follow.
@@ -377,6 +383,41 @@ FILTER(items=[stocks], conditions=[trend > 1 AND dip < -3])   # at least 3% belo
 - Use letters, digits and `_`. Words that the language already knows can't be names.
 - Everything after `#` is a comment for people. The script ignores it.
 
+## Your own indicators
+
+A name can also have settings, in brackets. Then it works like `RSI(14)`: the same calculation with different numbers.
+
+```dsl
+calm(n) = BBWP(n, 252) < 20
+strength(short, long) = (MA(short) / MA(long) - 1) * 100
+
+FILTER(items=[stocks], conditions=[calm(13) AND strength(50, 200) > 0])
+  & SORT(property=strength(50, 200), dir=desc)
+```
+
+- **A usual number** goes after `=`, as in `calm(n=13) = ...`. Then `calm` alone means `calm(13)`.
+- **A setting can be anything,** not only a number: `above(what, n) = what > AVG(what, n)` works as `above(volume, 20)`.
+- **One can use another** that stands above it. None can use itself.
+- **Inside,** the settings go first. If the script has another `n`, it stays as it is.
+
+### Saving them
+Saved indicators work in every script, without writing them again. There are two ways:
+
+- **From the chart:** open the menu of indicators and press **New indicator**. Write the calculation, and **Save and add to the chart**.
+- **From a script:** press **Save** above the script and choose *Save calm as an indicator*.
+
+They are under **My indicators** in the menu, with their settings and color, like all others. The pencil changes or deletes them. A change counts everywhere at once: on the chart, in saved charts and in saved scripts.
+
+> [!NOTE]
+> The menu draws only what has a value for every candle and a usual number for every setting. Others say *only in scripts*, and work there.
+
+A condition is drawn as a line of its own: 1 where it is true, 0 where it is not.
+
+### Sharing
+**Copy** above the script copies it together with your own indicators that it uses, so it also works for somebody who doesn't have them. They paste it in the editor and run it. To keep an indicator, they use **Save**.
+
+If a script defines a name that you have saved too, the one in the script counts there. Yours doesn't change.
+
 ## Indicators
 
 The first number is usually the length in candles. A short length reacts quickly and gives more false signals, a long one is calm and late. The examples below are drawn with invented prices.
@@ -643,6 +684,8 @@ The message shows the line with the mistake, and the wrong part is underlined. C
 | *There is no stock or index with the symbol X* | Find the right symbol with the search |
 | *Unknown word: X* | A typing mistake, or a name that you have not given yet |
 | *Unknown function: X* | See [Indicators](#indicators) and [Calculations](#calculations) for the names |
+| *X needs other things in its brackets: X(a, b)* | Your own indicator has other settings. The message shows which ones |
+| *In your indicator X: …* | The mistake is not in this script but in the saved indicator. Open it with the pencil in the menu of indicators |
 | *This is not a condition* | `RSI(14)` is only a number. `RSI(14) < 30` is a condition |
 | *X does nothing here* | Not a mistake, only a note: the script ran, but without this setting |
 
@@ -662,6 +705,7 @@ In the first version everything was calculated from left to right. `KRKG + PETG 
 
 ```text
 name = calculation                                # names first, if you need them
+name(a, b=20) = calculation                       # your own indicator
 FILTER(items=[...], conditions=[...])
 SORT(property=..., dir=asc|desc, limit=10)
 GROUP(conditions=[...], name="...")
