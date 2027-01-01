@@ -81,7 +81,7 @@ export default function ScriptEditor({ value, only, running, error, helpWidth, o
                 </li>
               ))}
             </ul>
-            <a href="/docs#script" target="_blank" className="mt-4 block text-accent underline">{t("All commands and examples")}</a>
+            <a href="/docs/script" target="_blank" className="mt-4 block text-accent underline">{t("All commands and examples")}</a>
             <Credit className="mt-4 block" />
           </div>
         )}

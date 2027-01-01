@@ -1,6 +1,7 @@
 "use client";
 
 import { Language, setLanguage, t, tData, Text } from "@/lib/language";
+import { Look, LOOK_CLASS, saveLook } from "@/lib/look";
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
 import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
@@ -192,6 +193,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
   };
   const isClassic = panels.page === "classic";
   const glass = panels.glass && !isClassic; // see globals.css
+  const look: Look = isClassic ? "classic" : glass ? "glass" : "market";
+  useEffect(() => { if (ready) saveLook(look); }, [ready, look]);
 
   // ---- loading and saving
   const reloadInstruments = useCallback(
@@ -251,6 +254,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
         const parsed = parseScript(linkedScript, SLOTS);
         next = parsed ? { ...next, script: null, config: parsed } : { ...next, script: /\bCHART\b/.test(linkedScript) ? linkedScript : null };
         if (!parsed) setEditor(linkedScript);
+        // a screen has no chart to show, so it runs as soon as everything it needs is there
+        if (!/\bCHART\b/.test(linkedScript)) setLinkedScreen(linkedScript);
       }
       if (window.location.search) window.history.replaceState(null, "", `/${window.location.hash}`);
       setWork(next);
@@ -352,6 +357,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   // ---- running scripts
   const chartScript = useMemo(() => script ?? buildScript(shownConfig(config)), [script, config]);
   const run = useRef(0);
+  const [linkedScreen, setLinkedScreen] = useState<string | null>(null);
   // `portfolio` in a script means the companies that are owned, as far as they are on the website
   const ownedList = holdings.map((h) => h.symbol).filter((s) => instruments.some((i) => i.symbol === s)).sort().join(",");
   const expand = useCallback((text: string) => expandPortfolio(text, ownedList ? ownedList.split(",") : []), [ownedList]);
@@ -420,6 +426,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
       if (id === run.current) setRunning(false);
     }
   };
+
+  useEffect(() => {
+    if (!ready || !linkedScreen || (/\bportfolio\b/.test(linkedScreen) && !portfolio.data && !portfolio.error)) return;
+    setLinkedScreen(null);
+    runScript(linkedScreen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, linkedScreen, portfolio.data, portfolio.error]);
 
   // ---- changing the chart
   const setConfig = (change: Partial<ChartConfig>) => setWork((w) => ({ ...w, script: null, config: { ...w.config, ...change } }));
@@ -599,7 +612,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   return (
     <Logos.Provider value={logos}>
     <ThemeContext.Provider value={theme}>
-    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${glass ? "glass" : ""} ${isClassic ? "square" : ""} ${isClassic && page === "portfolio" ? "tiles" : ""}`}>
+    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${LOOK_CLASS[look]} ${isClassic && page === "portfolio" ? "tiles" : ""}`}>
       {/* On a phone the headers have no room for it */}
       <Brand className="h-8 shrink-0 justify-center px-3 md:hidden" />
       {page === "portfolio" ? (

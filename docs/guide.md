@@ -1,90 +1,221 @@
 # Guide
 
-## Two page layouts
-Choose one in **Settings** (the gear).
+Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges, with gold and silver. Everything runs and stays on your computer.
 
-- **Market:** all companies on one line at the top, and the chart described as a sentence.
-- **Classic:** the chart first, with a toolbar above it, drawing tools on the left and the companies on the right. Its buttons and panels have straight sides.
+<!-- figure: layouts -->
 
-Both show the same charts, lists and drawings, so you can switch at any time.
+## First steps
 
-## Language
-Choose English or Slovenian in **Settings**. Numbers, dates and this documentation change too. The descriptions of the companies are only in English. Every device remembers its own language.
+1. **Open a company.** Type any letter and pick it from the list, or click a logo on the market line.
+2. **Change the chart.** Press `1` to `5` for daily to yearly candles, and add an indicator.
+3. **Make it yours.** Open **Settings** (the gear) for the layout, the colors and the language.
+4. **Record what you own.** Open **Portfolio** and add your first purchase.
+5. **Ask the whole market a question.** Open **Script** below the chart and pick one of the **Examples**.
 
-## Themes
-**Settings** has nine light themes and ten dark ones. The quiet ones are Adriatic, Paper, Karst, Lavender, Night sea, Black, Graphite, Pine and Teran. The loud ones have a pattern behind the page: Soča, Honeycomb, Riso, Spritz, Blueprint, Phosphor, Neon, Licitar, White gold and Black gold. Paper, Black and Graphite use green for rising and red for falling prices. "Same as my computer" switches between Adriatic and Black.
+## What do you want to do?
 
-**Glass bubbles** makes the Market layout see-through, rounder and shinier, in the colors of the chosen theme.
-
-## On your phone
-Choose **Settings > Open on your phone** and scan the code with the phone's camera. The phone must be on the same Wi-Fi, and the computer must stay on. Away from home, use Tailscale on both devices.
-
-## Sizes
-Drag any line between two parts of the page to resize them: the market, the companies, the company details, the chart, its indicator panels and history strip, the script and its help. In the Classic layout, drag the drawing tools wider to see their names.
-
-- Double-click a line for the normal size. The lines between the price and the indicators have no double-click.
-- With the keyboard, move to a line with `Tab` and use the arrow keys.
-- **Settings > Reset sizes** puts everything back.
+| I want to… | How |
+| --- | --- |
+| see who moved today | [Market line](#the-market-line), by the day's change |
+| know if a company beats the market | Search for `KRKG / SBITOP`. The line rises when Krka does better |
+| compare several companies | **Compare** on the chart, see [Comparing](#comparing-and-ratios) |
+| find companies by my own rules | [Script language](../parser/docs.md), with ready recipes |
+| know how my investments are doing | [Portfolio](#portfolio) |
+| keep an eye on a few companies | [Your own list](#lists-and-saved-charts) |
+| save a chart with its indicators | **Layouts**, see [Saved charts](#lists-and-saved-charts) |
+| look at it on my phone | [On your phone](#on-your-phone) |
+| move everything to another computer | [Backup](#backup-and-moving-to-another-computer) |
 
 ## The market line
-Every logo is a company. Its place shows how it is doing, by the order you choose after "The market by": the day's change, a year, the distance from the all-time high, low volatility, RSI, or your own formula such as `EMA(20) / EMA(100)`.
 
-- Click a logo to open its chart.
-- The all-time high is the highest close of all prices saved in the app. A fall to a third, a quarter and so on in one day counts as a stock split, so older prices are divided to match.
-- Low volatility uses `BBWP(13, 252)`, from 0 to 100. The quietest companies are on the right, and first in the list.
-- Companies outside the chosen list fade. After a screen, only the matches stay in color.
-- A few extreme values wait at the edge of the line. Point at a logo for its exact value.
-- The small marks below the line show how the main indexes, gold and silver are doing.
+Every logo is a company. Its place shows how it is doing: falling ones on the left, rising ones on the right.
+
+<!-- figure: market-line -->
+
+Choose what the order means in the menu after "The market by":
+
+| Order | What it shows |
+| --- | --- |
+| The day's change, a year | Change of the price in percent |
+| Distance from the all-time high | How far below its highest close a company is. 0% is at the top |
+| Low volatility | The calmest companies, compared with their own last year, are on the right |
+| RSI | How strongly the price has been rising lately, from 0 to 100 |
+| Your own formula | Such as `EMA(20) / EMA(100)`, see [Calculations](../parser/docs.md#calculations) |
+
+- Click a logo to open its chart. Point at it for the exact value.
+- The small marks below the line are the main indexes, gold and silver.
+- After a screen, only the companies it found stay in color. Companies outside the chosen list fade as well.
+- A few extreme values wait at the edge, so that the others have room.
+
+The all-time high is the highest close saved in the app. When a price falls to a third, a quarter and so on in one day, the app takes it as a share split.
 
 ## The chart
-In the Market layout, every underlined word of the sentence opens a menu. In the Classic layout the same choices are in the toolbar.
 
-- Hollow candles rise, solid candles fall. Their colors depend on the theme.
-- Drag the window in the strip below the chart to move through the years. Drag its edges to zoom.
-- **Compare** draws the companies as lines, with the change in percent since the first visible day. Your indicators and chart style are hidden meanwhile, and return when you remove the comparison.
-- For a ratio, search for two symbols with a slash: `KRKG / SBITOP`.
-- **Draw** has lines, rectangles, Fibonacci levels, text and a measuring tool. Drawings are saved per symbol.
+<!-- figure: candles -->
 
-## Gold and silver
-Both have daily prices in euros since 2015. Find them with the search, in the list "Gold and silver", or as `GOLD` and `SILVER` in scripts. Charts, indicators, comparisons and ratios such as `GOLD / SILVER` work as for a company, but there is no volume.
+One candle shows a day, or a longer time if you choose so. The colors depend on the theme.
 
-- **Settings > Weight of gold and silver** switches between troy ounces (31.1 g) and grams. Prices, your purchases and your drawings all change with it.
-- The price comes from the futures traded in New York, in dollars, turned into euros at the rate of the same day. It can differ a little from the prices you see elsewhere, and coins and small bars cost more in a shop.
-- The prices come from Yahoo Finance, a free source without a guarantee. If it stops working, everything already saved stays.
-- Older candles of silver, from before about two years ago, are less exact: some days have only one price.
-- They are not among the companies, so a screen of all `stocks` leaves them out.
+- **Move through time:** drag the window in the strip below the chart. Drag its edges to zoom.
+- **Change something:** in the Market layout, every underlined word of the sentence opens a menu. In the Classic layout the same choices are in the toolbar.
+- **Indicators:** [what each of them tells](../parser/docs.md#indicators) is explained with pictures.
+
+### Comparing and ratios
+**Compare** draws companies as lines, with the change in percent since the first visible day. Move the chart, and the comparison starts from the new first day. Your indicators are hidden meanwhile, and return when you remove the comparison.
+
+A **ratio** divides one price by another. Type two symbols with a slash in the search: `KRKG / SBITOP`. This shows the performance against the market, without its ups and downs.
+
+### Drawing
+**Draw** has lines, rectangles, Fibonacci levels, text and a measuring tool. Drawings are saved for every symbol and stay when you change the candles. Click one to select it, and press `Delete` to remove it.
+
+### Lists and saved charts
+- **Your own lists:** create them in the menu above the companies.
+- **My holdings** is a list that the app keeps for you, from your portfolio.
+- **Layouts** saves the whole chart: symbol, candles, indicators and the visible dates.
 
 ## Portfolio
-Open it with the **Portfolio** button. Type in what you bought, sold and received, and the app follows the value with the saved prices.
 
-- **Several portfolios:** make one for each broker or family member. "All portfolios" adds them together.
-- **The chart:** choose an area, a line or candles, and open it full screen. A candle covers a day, a week or a month of the value at the end of each day. Deposits and withdrawals show as a gap between candles, so a candle is what you really gained or lost.
-- **Cash:** with **Track cash** on, enter deposits and withdrawals too. The app tells you when a deposit seems to be missing. With it off, only the companies count.
-- **How it is split:** the pie shows companies, sectors or countries. With more than eight, the smallest share one slice, and the list still has each of them.
-- **Average price:** every purchase and its fees go into one average. The profit of a sale is measured against it.
-- **Free shares:** enter them as a purchase with the price 0. They count as profit in euros, but do not lift the percentage.
-- **Gold and silver:** enter them as a purchase, with the weight and the price of one ounce or gram. Choose **Ounces** or **Grams** in the window, whatever the setting is. The history shows each entry as you typed it.
-- **Return:** the percentage leaves out the effect of money you add or take out, so you can compare it with an index. The yearly return on your money does count when and how much you put in.
-- **Before 2023** you can type Croatian prices in kuna. They become euros at the official rate, 7.5345.
-- **Share splits:** the app finds most of them and corrects your number of shares, shown in the history. Add the others yourself with **Share split**, such as when ten shares become one.
-- **On the charts:** purchases, sales, dividends and your average price are marked. Turn this off in **Settings**. Companies you own have a dot on the market line, and their own list, "My holdings".
-- **In scripts:** `portfolio` means the companies you own, as in `FILTER(items=[portfolio], conditions=[RSI(14) > 70])`.
-- The eye next to the total hides all amounts. **Export** saves all entries as a file for Excel.
+Type in what you bought, sold and received. The app then follows the value with the saved prices.
 
-The portfolio always counts everything you own, also when `SHOW_ONLY` hides one country from the rest of the app.
+### Setting it up
+1. Create a portfolio. Make one for each broker or family member. **All portfolios** adds them together.
+2. Decide about **Track cash**. With it on, you also enter deposits and withdrawals, and the app knows how much money is waiting. With it off, only what you own counts.
+3. Add your purchases, oldest first, with **Add an entry**. **Save and add another** keeps the window open.
+4. Add sales and dividends. The dividend is the whole amount you received, not the one per share.
 
-## Lists and saved charts
-- Create your own lists from the menu above the companies.
-- **Layouts** saves the current chart: symbol, candles, indicators and visible dates.
+| Special case | What to enter |
+| --- | --- |
+| Free shares | A purchase with the price 0. They count as profit in euros, but don't lift the percentage |
+| Croatian shares before 2023 | Choose **Kuna**. The app uses the official rate, 7.5345 |
+| Gold and silver | A purchase with the weight and the price, in ounces or grams |
+| Share split | Nothing, the app finds most of them and shows them in the history. Add a missing one with **Share split** |
+| A fee for the account | **Fee**. The fees of a purchase belong to the purchase |
+
+### How the numbers are calculated
+
+**Average price.** All purchases with their fees go into one average. A sale doesn't change it.
+
+```math
+\text{average price} = \frac{\text{paid for the shares you own, with fees}}{\text{number of shares you own}}
+```
+
+**Gain on sold shares.** What you got, minus what those shares cost you on average.
+
+```math
+\text{gain} = \text{shares sold} \cdot (\text{sale price} - \text{average price}) - \text{fees}
+```
+
+**Return in percent.** The days are multiplied together, and money you add or take out is left out. So a deposit doesn't look like a gain, and you can compare the result with an index.
+
+```math
+\text{return} = \left(1 + \frac{g_1}{V_0}\right)\left(1 + \frac{g_2}{V_1}\right) \cdots \left(1 + \frac{g_n}{V_{n-1}}\right) - 1
+```
+
+Here *g* is the gain of a day and *V* the value on the evening before.
+
+**Yearly return on your money.** This one does count when and how much you put in. It is the yearly interest at which a bank would have given you the same result for the same deposits. It needs at least a year.
+
+**Yearly ups and downs.** How much the value swings. The larger, the more restless.
+
+```math
+\text{yearly volatility} = \text{standard deviation of daily returns} \cdot \sqrt{252}
+```
+
+> [!NOTE]
+> The percentage and the amount in euros can have different signs. If you put in most of your money just before a fall, you can lose euros although the percentage is above zero.
+
+### Against an index
+Your return includes dividends. SBITOP and CBX don't, so they look a little worse than they are. SBITR and CBXTR include them, which makes them the fairer comparison.
+
+### Reading the page
+- **Candles** of the value cover a day, a week or a month. Deposits show as a gap between candles, so a candle is what you really gained or lost.
+- **How it is split** shows companies, sectors or countries. With more than eight, the smallest share one slice.
+- **On the charts**, your purchases, sales, dividends and average price are marked. Turn this off in **Settings**.
+- **The eye** next to the total hides all amounts. **Export** saves every entry as a file for Excel.
+
+Taxes are not calculated. The portfolio counts everything you own, also when `SHOW_ONLY` hides one country from the rest of the app.
+
+## Gold and silver
+
+Daily prices in euros since 2015. Search for them, open the list "Gold and silver", or use `GOLD` and `SILVER` in scripts. They have no volume, and a screen of all `stocks` leaves them out.
+
+- **Ounce or gram:** choose it in **Settings > Weight of gold and silver**. One troy ounce is 31.1 grams. In the portfolio you can choose for every entry, and the history shows it as you typed it.
+- **Where the price comes from:** futures traded in New York, turned from dollars into euros at the rate of the same day. Coins and small bars cost more in a shop.
+- **Older silver is less exact.** Some days from before about two years ago have only one price.
+- The source is Yahoo Finance, which is free and without a guarantee. If it stops working, everything already saved stays.
+
+## On your phone
+
+1. Start the app on your computer, and leave it on.
+2. Connect the phone to the same Wi-Fi.
+3. Open **Settings > Open on your phone** and scan the code with the camera.
+
+Away from home, install [Tailscale](https://tailscale.com) on both devices.
+
+> [!WARNING]
+> The app has no password. Don't open its port to the internet.
+
+## Look and language
+
+- **Layouts:** Market describes the chart with a sentence and shows all companies on top. Classic has a toolbar and straight sides. Both use the same charts, lists and drawings.
+- **Themes:** nine light and ten dark ones, from quiet to loud. Paper, Black and Graphite use green and red for prices. "Same as my computer" switches between Adriatic and Black.
+- **Glass bubbles** make the Market layout see-through and shiny, in the colors of any theme.
+- **Language:** English or Slovenian, for every device separately. Descriptions of companies are only in English.
+- **Sizes:** drag any line between two parts of the page. Double-click it for the normal size, or use **Settings > Reset sizes**.
 
 ## Keyboard
+
 | Key | What it does |
 | --- | --- |
 | Any letter | Find a company |
 | `1` to `5` | Daily, weekly, monthly, quarterly, yearly candles |
+| `Shift` + `Enter` | Run the script |
 | `Delete` | Remove the selected drawing |
 | `Escape` | Stop drawing |
-| `Shift` + `Enter` | Run the script |
+| `Tab`, then arrows | Move a line between two parts of the page |
 
-## Prices
-New prices are downloaded when you start the app, every hour while it is open, and with the refresh button. Everything is stored in the database on your computer.
+## Prices and your data
+
+New prices are downloaded when you start the app, every hour while it is open, and with the refresh button. Without internet, the app works with what it has.
+
+Prices, portfolios, lists and drawings are in a database on your computer. Nobody else sees them.
+
+### Backup and moving to another computer
+The code is on GitHub, but your portfolio is not. Save a copy now and then. In a terminal:
+
+```text
+pg_dump stocks_monitor > stocks-backup.sql
+```
+
+On the new computer, before you start the app for the first time:
+
+```text
+createdb stocks_monitor
+psql stocks_monitor < stocks-backup.sql
+```
+
+If PostgreSQL asks for a login, add `-h localhost -U` and your user name to each command, as in `pg_dump -h localhost -U postgres stocks_monitor > stocks-backup.sql`.
+
+### Settings in a file
+These go in `backend/.env`. Start the app again after a change.
+
+| Line | What it does |
+| --- | --- |
+| `SHOW_ONLY=si` | Shows only Slovenia (`hr` for Croatia). Prices of both are still saved |
+| `SHOW_BRANDING=true` and `BRANDING_NAME=My Stocks` | Shows your own name on the pages |
+| `DB_USER=...` and `DB_PASSWORD=...` | The login for PostgreSQL |
+
+## Problems and answers
+
+**A price is from yesterday or older.** On weekends and holidays nothing is traded, and some companies trade only on some days. Otherwise press the refresh button. What failed to download is tried again within an hour.
+
+**A company has a short history.** The app can only show what the exchange publishes. Companies that were listed recently have few prices, and the long indicators have nothing to draw yet.
+
+**The portfolio says that a purchase is missing.** You sold more shares than you had on that day. Look for a missing purchase, a wrong date or a share split.
+
+**The portfolio says that a deposit is missing.** With **Track cash** on, you spent more than you put in. Add the deposit, or turn off **Track cash**.
+
+**The phone can't open the page.** Check that both are on the same Wi-Fi, not on a guest network, and that the computer isn't asleep. A firewall on the computer may have to allow port 3000.
+
+**"PostgreSQL is not running".** Start it and run the app again. On Linux: `sudo systemctl start postgresql`.
+
+**A script finds nothing, or too much.** See [When something goes wrong](../parser/docs.md#when-something-goes-wrong).

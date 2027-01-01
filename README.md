@@ -39,7 +39,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md). The chart and the script stay in step.
 - **Settings:** English or Slovenian, two page layouts (Market and Classic), nineteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
 
-More in the [guide](docs/guide.md), which is also in the app at http://localhost:3000/docs.
+More in the [guide](docs/guide.md). In the app it is at http://localhost:3000/docs, where you can search it and run the examples.
 
 Everything you save is stored in the same local database.
 

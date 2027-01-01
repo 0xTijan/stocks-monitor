@@ -1,90 +1,221 @@
 # Vodnik
 
-## Dve postavitvi strani
-Izberete jo v **Nastavitvah** (zobnik).
+Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zlatom in srebrom. Vse teče in ostane na vašem računalniku.
 
-- **Trg:** vsa podjetja na eni črti na vrhu, graf pa je opisan s stavkom.
-- **Klasična:** najprej graf z orodno vrstico, levo orodja za risanje, desno podjetja. Gumbi in polja imajo ravne robove.
+<!-- figure: layouts -->
 
-Obe prikazujeta iste grafe, sezname in risbe, zato ju lahko kadarkoli zamenjate.
+## Prvi koraki
 
-## Jezik
-V **Nastavitvah** izberite angleščino ali slovenščino. Spremenijo se tudi zapis številk in datumov ter ta dokumentacija. Opisi podjetij so na voljo samo v angleščini. Vsaka naprava si zapomni svoj jezik.
+1. **Odprite podjetje.** Pritisnite katerokoli črko in ga izberite s seznama ali kliknite logotip na črti trga.
+2. **Spremenite graf.** S tipkami od `1` do `5` izberete dnevne do letne sveče, nato dodajte še indikator.
+3. **Uredite po svoje.** V **Nastavitvah** (zobnik) izberete postavitev, barve in jezik.
+4. **Vpišite, kaj imate.** Odprite **Portfelj** in dodajte prvi nakup.
+5. **Vprašajte ves trg.** Pod grafom odprite **Skripta** in izberite enega od **Primerov**.
 
-## Teme
-V **Nastavitvah** je devet svetlih in deset temnih tem. Umirjene so Jadran, Papir, Kras, Sivka, Nočno morje, Črna, Grafit, Bor in Teran. Žive imajo za stranjo vzorec: Soča, Satovje, Riso, Spritz, Načrt, Fosfor, Neon, Licitar, Zlato na belem in Zlato na črnem. Papir, Črna in Grafit rast kažejo zeleno, padec pa rdeče. »Enako kot računalnik« preklaplja med temama Jadran in Črna.
+## Kaj želite narediti?
 
-**Stekleni mehurčki** naredijo postavitev Trg prosojno, bolj okroglo in sijočo, v barvah izbrane teme.
-
-## Na telefonu
-Izberite **Nastavitve > Odpri na telefonu** in s kamero telefona skenirajte kodo. Telefon mora biti v istem omrežju Wi-Fi, računalnik pa mora ostati prižgan. Zdoma na obeh napravah uporabite Tailscale.
-
-## Velikosti
-Povlecite katerokoli črto med dvema deloma strani: trg, podjetja, podatke o podjetju, graf z okni indikatorjev in trakom zgodovine, skripto in njeno pomoč. V klasični postavitvi razširite orodja za risanje, da vidite njihova imena.
-
-- Dvojni klik na črto vrne običajno velikost. Črte med ceno in indikatorji dvojnega klika nimajo.
-- S tipkovnico se na črto premaknete s `Tab`, nato uporabite puščice.
-- **Nastavitve > Ponastavi velikosti** vse vrne na začetek.
+| Želim … | Kako |
+| --- | --- |
+| videti, kdo se je danes premaknil | [Črta trga](#črta-trga) po dnevni spremembi |
+| vedeti, ali podjetje prehiteva trg | Poiščite `KRKG / SBITOP`. Črta raste, ko gre Krki bolje |
+| primerjati več podjetij | **Primerjaj** na grafu, glejte [Primerjave](#primerjave-in-razmerja) |
+| najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) s pripravljenimi recepti |
+| vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
+| spremljati nekaj podjetij | [Svoj seznam](#seznami-in-shranjeni-grafi) |
+| shraniti graf z indikatorji | **Postavitve**, glejte [Shranjeni grafi](#seznami-in-shranjeni-grafi) |
+| vse gledati na telefonu | [Na telefonu](#na-telefonu) |
+| vse preseliti na drug računalnik | [Varnostna kopija](#varnostna-kopija-in-selitev-na-drug-računalnik) |
 
 ## Črta trga
-Vsak logotip je podjetje. Njegovo mesto pove, kako mu gre, glede na izbiro ob besedi »Trg«: dnevna sprememba, sprememba v enem letu, oddaljenost od najvišje cene doslej, nizka volatilnost, RSI ali lastna formula, na primer `EMA(20) / EMA(100)`.
 
-- Kliknite logotip in odpre se graf podjetja.
-- Najvišja cena doslej je najvišja zaključna cena med vsemi, ki so shranjene v aplikaciji. Padec na tretjino, četrtino in podobno v enem dnevu šteje kot delitev delnic, zato se starejše cene ustrezno delijo.
-- Nizka volatilnost uporablja `BBWP(13, 252)`, od 0 do 100. Najmirnejša podjetja so desno in prva na seznamu.
-- Podjetja zunaj izbranega seznama zbledijo. Po iskanju s skripto ostanejo obarvani samo zadetki.
-- Nekaj skrajnih vrednosti počaka na robu črte. Natančno vrednost vidite, ko pokažete na logotip.
-- Oznake pod črto kažejo glavne indekse, zlato in srebro.
+Vsak logotip je podjetje. Njegovo mesto pove, kako mu gre: levo so tista, ki padajo, desno tista, ki rastejo.
+
+<!-- figure: market-line -->
+
+Kaj pomeni vrstni red, izberete v meniju ob besedi »Trg«:
+
+| Vrstni red | Kaj pokaže |
+| --- | --- |
+| Dnevna sprememba, eno leto | Spremembo cene v odstotkih |
+| Oddaljenost od najvišje cene doslej | Koliko pod svojo najvišjo zaključno ceno je podjetje. 0 % je na vrhu |
+| Nizka volatilnost | Desno so najmirnejša podjetja v primerjavi s svojim zadnjim letom |
+| RSI | Kako močno cena v zadnjem času raste, od 0 do 100 |
+| Lastna formula | Na primer `EMA(20) / EMA(100)`, glejte [Računanje](script.sl.md#računanje) |
+
+- Kliknite logotip in odpre se graf. Ko pokažete nanj, vidite natančno vrednost.
+- Male oznake pod črto so glavni indeksi, zlato in srebro.
+- Po iskanju s skripto ostanejo obarvana samo najdena podjetja. Zbledijo tudi tista zunaj izbranega seznama.
+- Nekaj skrajnih vrednosti počaka na robu, da imajo druge dovolj prostora.
+
+Najvišja cena doslej je najvišja zaključna cena, ki je shranjena v aplikaciji. Če cena v enem dnevu pade na tretjino, četrtino in podobno, aplikacija to šteje kot delitev delnic.
 
 ## Graf
-V postavitvi Trg vsaka podčrtana beseda stavka odpre meni. V klasični postavitvi so iste izbire v orodni vrstici.
 
-- Votle sveče rastejo, polne padajo. Barve so odvisne od teme.
-- Po letih se premikate z vlečenjem okna v traku pod grafom. Robove okna povlecite za povečavo.
-- **Primerjaj** nariše podjetja s črtami in spremembo v odstotkih od prvega prikazanega dne. Indikatorji in vrsta grafa so medtem skriti in se vrnejo, ko primerjavo odstranite.
-- Za razmerje poiščite dva simbola s poševnico: `KRKG / SBITOP`.
-- **Riši** ponuja črte, pravokotnike, Fibonaccijeve nivoje, besedilo in meritev. Risbe se shranijo za vsak simbol posebej.
+<!-- figure: candles -->
 
-## Zlato in srebro
-Oba imata dnevne cene v evrih od leta 2015. Najdete ju z iskanjem, na seznamu »Zlato in srebro« ali v skriptah kot `GOLD` in `SILVER`. Grafi, indikatorji, primerjave in razmerja, na primer `GOLD / SILVER`, delujejo kot pri podjetjih, le prometa ni.
+Ena sveča pokaže en dan ali daljši čas, če ga izberete. Barve so odvisne od teme.
 
-- **Nastavitve > Teža zlata in srebra** preklaplja med unčami (31,1 g) in grami. Z njo se spremenijo cene, vaši nakupi in risbe.
-- Cena izhaja iz terminskih pogodb v New Yorku, v dolarjih, in je v evre preračunana po tečaju istega dne. Lahko se malo razlikuje od cen drugje, kovanci in majhne palice pa so v trgovini dražji.
-- Cene prihajajo s strani Yahoo Finance, ki je brezplačen vir brez jamstva. Če preneha delovati, vse že shranjeno ostane.
-- Starejše sveče srebra, izpred približno dveh let, so manj natančne: nekateri dnevi imajo samo eno ceno.
-- Nista med podjetji, zato ju iskanje med vsemi `stocks` izpusti.
+- **Premikanje po času:** povlecite okno v traku pod grafom. Če povlečete njegova robova, graf povečate.
+- **Spreminjanje:** v postavitvi Trg vsaka podčrtana beseda stavka odpre meni. V klasični postavitvi so iste izbire v orodni vrstici.
+- **Indikatorji:** [kaj pove vsak od njih](script.sl.md#indikatorji), je razloženo s slikami.
+
+### Primerjave in razmerja
+**Primerjaj** nariše podjetja s črtami in spremembo v odstotkih od prvega prikazanega dne. Ko graf premaknete, se primerjava začne z novim prvim dnem. Indikatorji so medtem skriti in se vrnejo, ko primerjavo odstranite.
+
+**Razmerje** deli eno ceno z drugo. V iskanje vpišite dva simbola s poševnico: `KRKG / SBITOP`. Tako vidite, kako gre podjetju v primerjavi s trgom, brez nihanja samega trga.
+
+### Risanje
+**Riši** ponuja črte, pravokotnike, Fibonaccijeve nivoje, besedilo in meritev. Risbe se shranijo za vsak simbol in ostanejo, ko zamenjate dolžino sveč. Risbo izberete s klikom in odstranite s tipko `Delete`.
+
+### Seznami in shranjeni grafi
+- **Svoje sezname** ustvarite v meniju nad podjetji.
+- **Moje delnice** je seznam, ki ga aplikacija ureja sama po vašem portfelju.
+- **Postavitve** shranijo cel graf: simbol, sveče, indikatorje in prikazane datume.
 
 ## Portfelj
-Odprete ga z gumbom **Portfelj**. Vpišete, kaj ste kupili, prodali in prejeli, aplikacija pa s shranjenimi cenami spremlja vrednost.
 
-- **Več portfeljev:** naredite po enega za vsakega posrednika ali družinskega člana. »Vsi portfelji« jih sešteje.
-- **Graf:** izberite ploskev, črto ali sveče in ga odprite čez cel zaslon. Sveča zajame en dan, teden ali mesec vrednosti ob koncu vsakega dne. Pologi in dvigi so vidni kot presledek med svečami, zato sveča kaže, kaj ste zares pridobili ali izgubili.
-- **Denar:** z vključeno možnostjo **Spremljaj denar** vpisujte tudi pologe in dvige. Aplikacija vas opozori, če kakšen polog verjetno manjka. Brez te možnosti štejejo samo podjetja.
-- **Razdelitev:** tortni diagram kaže podjetja, dejavnosti ali države. Če jih je več kot osem, si najmanjši delijo en kos, na seznamu pa so še vedno vsi.
-- **Povprečna cena:** vsi nakupi s stroški tvorijo eno povprečje. Dobiček prodaje se meri glede nanj.
-- **Brezplačne delnice:** vpišite jih kot nakup s ceno 0. V evrih štejejo kot dobiček, odstotka pa ne dvignejo.
-- **Zlato in srebro:** vpišite ju kot nakup, s težo in ceno ene unče ali grama. V oknu izberite **Unčah** ali **Gramih**, ne glede na nastavitev. Zgodovina pokaže vsak vnos tako, kot ste ga vpisali.
-- **Donos:** odstotek ne upošteva denarja, ki ga dodate ali dvignete, zato ga lahko primerjate z indeksom. Letni donos vašega denarja pa upošteva, kdaj in koliko ste vložili.
-- **Pred letom 2023** lahko hrvaške cene vpišete v kunah. V evre se pretvorijo po uradnem tečaju 7,5345.
-- **Delitve delnic:** večino najde aplikacija in popravi število delnic, kar vidite v zgodovini. Druge dodajte sami z vnosom **Delitev delnic**, na primer ko iz desetih delnic nastane ena.
-- **Na grafih** so označeni nakupi, prodaje, dividende in vaša povprečna cena. Izklopite jih v **Nastavitvah**. Podjetja, ki jih imate, imajo na črti trga piko in svoj seznam »Moje delnice«.
-- **V skriptah** beseda `portfolio` pomeni vaša podjetja, na primer `FILTER(items=[portfolio], conditions=[RSI(14) > 70])`.
-- Oko ob skupnem znesku skrije vse zneske. **Izvozi** shrani vse vnose v datoteko za Excel.
+Vpišete, kaj ste kupili, prodali in prejeli, aplikacija pa s shranjenimi cenami spremlja vrednost.
 
-Portfelj vedno upošteva vse, kar imate, tudi kadar `SHOW_ONLY` v preostali aplikaciji skrije eno državo.
+### Kako začeti
+1. Ustvarite portfelj. Naredite po enega za vsakega posrednika ali družinskega člana. **Vsi portfelji** jih sešteje.
+2. Odločite se o možnosti **Spremljaj denar**. Če je vključena, vpisujete tudi pologe in dvige, aplikacija pa ve, koliko denarja čaka. Brez nje šteje samo to, kar imate.
+3. Z gumbom **Dodaj vnos** vpišite nakupe, najprej najstarejše. **Shrani in dodaj še enega** pusti okno odprto.
+4. Dodajte prodaje in dividende. Dividenda je celoten prejeti znesek, ne znesek na delnico.
 
-## Seznami in shranjeni grafi
-- Lastne sezname ustvarite v meniju nad podjetji.
-- **Postavitve** shranijo trenutni graf: simbol, sveče, indikatorje in prikazano obdobje.
+| Poseben primer | Kaj vpišete |
+| --- | --- |
+| Brezplačne delnice | Nakup s ceno 0. V evrih štejejo kot dobiček, odstotka pa ne dvignejo |
+| Hrvaške delnice pred letom 2023 | Izberite, da so cene v **kunah**. Aplikacija uporabi uradni tečaj 7,5345 |
+| Zlato in srebro | Nakup s težo in ceno, v unčah ali gramih |
+| Delitev delnic | Nič, večino najde aplikacija in jih pokaže v zgodovini. Manjkajočo dodajte z vnosom **Delitev delnic** |
+| Strošek računa | **Strošek**. Stroški nakupa spadajo k nakupu |
+
+### Kako se računajo številke
+
+**Povprečna cena.** Vsi nakupi s stroški tvorijo eno povprečje. Prodaja ga ne spremeni.
+
+```math
+\text{povprečna cena} = \frac{\text{plačano za delnice, ki jih imate, s stroški}}{\text{število delnic, ki jih imate}}
+```
+
+**Dobiček pri prodanih delnicah.** Kar ste dobili, minus to, kar so vas te delnice v povprečju stale.
+
+```math
+\text{dobiček} = \text{prodane delnice} \cdot (\text{prodajna cena} - \text{povprečna cena}) - \text{stroški}
+```
+
+**Donos v odstotkih.** Dnevi se množijo med seboj, denar, ki ga dodate ali dvignete, pa se ne upošteva. Zato polog ni videti kot dobiček in rezultat lahko primerjate z indeksom.
+
+```math
+\text{donos} = \left(1 + \frac{g_1}{V_0}\right)\left(1 + \frac{g_2}{V_1}\right) \cdots \left(1 + \frac{g_n}{V_{n-1}}\right) - 1
+```
+
+Pri tem je *g* dobiček dneva, *V* pa vrednost prejšnji večer.
+
+**Letni donos vašega denarja.** Ta upošteva, kdaj in koliko ste vložili. To so letne obresti, s katerimi bi za enake pologe enak rezultat dobili na banki. Potrebuje vsaj eno leto.
+
+**Letno nihanje.** Koliko se vrednost spreminja. Večje je, bolj je nemirna.
+
+```math
+\text{letna volatilnost} = \text{standardni odklon dnevnih donosov} \cdot \sqrt{252}
+```
+
+> [!NOTE]
+> Odstotek in znesek v evrih imata lahko različen predznak. Če ste večino denarja vložili tik pred padcem, ste lahko v evrih v izgubi, čeprav je odstotek nad ničlo.
+
+### Primerjava z indeksom
+Vaš donos vključuje dividende. SBITOP in CBX jih ne, zato sta videti malo slabša, kot sta v resnici. SBITR in CBXTR jih vključujeta, zato je primerjava z njima bolj poštena.
+
+### Kako brati stran
+- **Sveče** vrednosti zajamejo dan, teden ali mesec. Pologi so vidni kot presledek med svečami, zato sveča kaže, kaj ste zares pridobili ali izgubili.
+- **Razdelitev** pokaže podjetja, dejavnosti ali države. Če jih je več kot osem, si najmanjši delijo en kos.
+- **Na grafih** so označeni nakupi, prodaje, dividende in vaša povprečna cena. Izklopite jih v **Nastavitvah**.
+- **Oko** ob skupnem znesku skrije vse zneske. **Izvozi** shrani vse vnose v datoteko za Excel.
+
+Davki se ne računajo. Portfelj vedno upošteva vse, kar imate, tudi kadar `SHOW_ONLY` v preostali aplikaciji skrije eno državo.
+
+## Zlato in srebro
+
+Dnevne cene v evrih od leta 2015. Poiščite ju, odprite seznam »Zlato in srebro« ali v skriptah uporabite `GOLD` in `SILVER`. Prometa nimata, iskanje med vsemi `stocks` pa ju izpusti.
+
+- **Unča ali gram:** izberete v **Nastavitve > Teža zlata in srebra**. Ena unča je 31,1 grama. V portfelju lahko izberete pri vsakem vnosu, zgodovina pa ga pokaže tako, kot ste ga vpisali.
+- **Od kod je cena:** iz terminskih pogodb v New Yorku, iz dolarjev v evre po tečaju istega dne. Kovanci in majhne palice so v trgovini dražji.
+- **Starejše srebro je manj natančno.** Nekateri dnevi izpred približno dveh let imajo samo eno ceno.
+- Vir je Yahoo Finance, ki je brezplačen in brez jamstva. Če preneha delovati, vse že shranjeno ostane.
+
+## Na telefonu
+
+1. Zaženite aplikacijo na računalniku in ga pustite prižganega.
+2. Telefon povežite z istim omrežjem Wi-Fi.
+3. Odprite **Nastavitve > Odpri na telefonu** in kodo skenirajte s kamero.
+
+Zdoma na obe napravi namestite [Tailscale](https://tailscale.com).
+
+> [!WARNING]
+> Aplikacija nima gesla. Njenih vrat ne odpirajte na internet.
+
+## Videz in jezik
+
+- **Postavitvi:** Trg graf opiše s stavkom in na vrhu pokaže vsa podjetja. Klasična ima orodno vrstico in ravne robove. Obe uporabljata iste grafe, sezname in risbe.
+- **Teme:** devet svetlih in deset temnih, od umirjenih do živih. Papir, Črna in Grafit imajo za cene zeleno in rdečo. »Enako kot računalnik« preklaplja med temama Jadran in Črna.
+- **Stekleni mehurčki** naredijo postavitev Trg prosojno in sijočo, v barvah katerekoli teme.
+- **Jezik:** slovenščina ali angleščina, za vsako napravo posebej. Opisi podjetij so samo v angleščini.
+- **Velikosti:** povlecite katerokoli črto med dvema deloma strani. Dvojni klik vrne običajno velikost, **Nastavitve > Ponastavi velikosti** pa vse.
 
 ## Tipkovnica
+
 | Tipka | Kaj naredi |
 | --- | --- |
 | Katerakoli črka | Poišče podjetje |
-| `1` do `5` | Dnevne, tedenske, mesečne, četrtletne in letne sveče |
+| Od `1` do `5` | Dnevne, tedenske, mesečne, četrtletne, letne sveče |
+| `Shift` + `Enter` | Zažene skripto |
 | `Delete` | Odstrani izbrano risbo |
 | `Escape` | Konča risanje |
-| `Shift` + `Enter` | Zažene skripto |
+| `Tab`, nato puščice | Premakne črto med dvema deloma strani |
 
-## Cene
-Nove cene se prenesejo ob zagonu aplikacije, vsako uro, ko je odprta, in z gumbom za osvežitev. Vse je shranjeno v bazi na vašem računalniku.
+## Cene in vaši podatki
+
+Nove cene se prenesejo ob zagonu aplikacije, vsako uro, ko je odprta, in z gumbom za osvežitev. Brez interneta aplikacija deluje s tem, kar že ima.
+
+Cene, portfelji, seznami in risbe so v podatkovni bazi na vašem računalniku. Nihče drug jih ne vidi.
+
+### Varnostna kopija in selitev na drug računalnik
+Koda je na GitHubu, vaš portfelj pa ne. Občasno shranite kopijo. V terminalu:
+
+```text
+pg_dump stocks_monitor > stocks-backup.sql
+```
+
+Na novem računalniku, preden prvič zaženete aplikacijo:
+
+```text
+createdb stocks_monitor
+psql stocks_monitor < stocks-backup.sql
+```
+
+Če PostgreSQL zahteva prijavo, vsakemu ukazu dodajte `-h localhost -U` in svoje uporabniško ime, na primer `pg_dump -h localhost -U postgres stocks_monitor > stocks-backup.sql`.
+
+### Nastavitve v datoteki
+Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
+
+| Vrstica | Kaj naredi |
+| --- | --- |
+| `SHOW_ONLY=si` | Pokaže samo Slovenijo (`hr` za Hrvaško). Cene obeh se še vedno shranjujejo |
+| `SHOW_BRANDING=true` in `BRANDING_NAME=Moje delnice` | Na straneh pokaže vaše ime |
+| `DB_USER=...` in `DB_PASSWORD=...` | Prijava v PostgreSQL |
+
+## Težave in odgovori
+
+**Cena je včerajšnja ali starejša.** Ob koncih tedna in praznikih se ne trguje, z nekaterimi podjetji pa se trguje samo nekatere dni. Sicer pritisnite gumb za osvežitev. Kar se ni preneslo, aplikacija v eni uri poskusi znova.
+
+**Podjetje ima kratko zgodovino.** Aplikacija lahko pokaže samo to, kar objavi borza. Podjetja, ki so na borzi kratek čas, imajo malo cen, zato dolgi indikatorji še nimajo česa narisati.
+
+**Portfelj pravi, da manjka nakup.** Prodali ste več delnic, kot ste jih tisti dan imeli. Poiščite manjkajoči nakup, napačen datum ali delitev delnic.
+
+**Portfelj pravi, da manjka polog.** Z vključeno možnostjo **Spremljaj denar** ste porabili več, kot ste vložili. Dodajte polog ali možnost izklopite.
+
+**Telefon ne odpre strani.** Preverite, ali sta obe napravi v istem omrežju Wi-Fi, ne v omrežju za goste, in ali računalnik ne spi. Morda mora požarni zid na računalniku dovoliti vrata 3000.
+
+**»PostgreSQL is not running«.** Zaženite ga in nato znova aplikacijo. V Linuxu: `sudo systemctl start postgresql`.
+
+**Skripta ne najde ničesar ali najde preveč.** Glejte [Ko gre kaj narobe](script.sl.md#ko-gre-kaj-narobe).

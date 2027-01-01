@@ -153,7 +153,7 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
         <section>
           <h3 className="mb-2 font-semibold">{t("Documentation")}</h3>
           <ul className="space-y-1">
-            {[["/docs#guide", t("Guide"), t("What everything does, and the keyboard keys")], ["/docs#script", t("Script language"), t("Every command, indicator and example")]].map(([href, name, about]) => (
+            {[["/docs", t("Guide"), t("What everything does, and the keyboard keys")], ["/docs/script", t("Script language"), t("Every command, indicator and example")]].map(([href, name, about]) => (
               <li key={href}>
                 <a href={href} target="_blank" className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-raised">
                   <Icon name="book" /><span><span className="block font-medium">{name}</span><span className="block text-xs text-muted">{about}</span></span>
