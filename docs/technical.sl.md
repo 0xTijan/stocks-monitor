@@ -322,7 +322,8 @@ Model teče v Ollami. Zaledje (`services/ai.ts`) sporočila samo posreduje, zato
 - **Trg na kratko** uporablja isti `useSummary.ts` s podatki iz `lookAtMarket` in se shrani pod `marketSummary`. `GET /market/last-day` vrne le tisto, s čimer se je zadnji dan trgovalo, ker je shranjena sprememba drugih podjetij od starejšega dne. Počaka, da je dan na kratko končan, zato model nikoli ne piše obojega hkrati.
 - **Dan na kratko** napiše `useSummary.ts`. Počaka na cene in novice skript, naloži podatke `today` in z `writeSummary` prosi za nekaj stavkov. Rezultat se shrani v `user_data` pod `summary`, z dnevom, uro, jezikom in vrednostjo portfelja. Znova se napiše za nov trgovalni dan, za drug jezik ali po 17. uri, če dan še ni bil končan in se je vrednost spremenila. Vprašanje v klepetu ga ustavi, po odgovoru pa se začne znova.
 - **Razloži** v oknu podjetja (`Explain.tsx`) z `writeSummary` pošlje podatke funkcije `business` iz `lib/facts.ts`: letno tabelo, koliko podjetje stane, oceno in kaj izstopa. Iste podatke ima iskanje `company`. Nič se ne shrani. Oba povzetka počakata, da je razlaga končana.
-- **Dva klepeta, ista pravila.** Klepeta ob skripti in na strani portfelja imata ista `rules`, zato Ollama ohrani, kar je že prebrala. Razlikujeta se le stavek o strani in portfelj, ki se pregleda.
+- **Klepet o podjetju** (`CompanyChat.tsx`) je isti `useChat`, kraj pa je `company:` in ISIN. Prvo vprašanje nosi podatke okna (`lookAtCompany`), zato modelu ni treba prositi zanje. Znova se pošljejo, ko to vprašanje ne gre več v spomin.
+- **Trije klepeti, ista pravila.** Klepeti ob skripti, na strani portfelja in o podjetju imajo ista `rules`, zato Ollama ohrani, kar je že prebrala. Razlikujejo se le stavek o strani in podatki, ki se pregledajo.
 - **Preverjanje in popravljanje.** `ask` v odgovoru poišče skripte in jih da funkciji `check`, tako kot urejevalnik. Ob napaki dobi model sporočilo pogona in skripto napiše znova, največ dvakrat. Zamenja se samo skripta, besedilo okoli nje ostane.
 - **Nič v odgovoru ni HTML.** `AiText.tsx` iz nekaj znakov Markdowna naredi elemente Reacta. Skripta se izvede šele po kliku.
 - **Primerjava modelov:** `lib/aiTest.ts` ima 48 prošenj, 34 od njih z našo skripto. Odgovor je pravilen, če najde isto, in v istem vrstnem redu, če je naša razvrščena. Filtri se izvedejo za štiri različne dni, ker bi dva različna lahko po naključju našla isto. Grafi se primerjajo po črtah, preizkusi strategij pa po končni vrednosti in številu poslov. Pri vprašanjih o podatkih in pri vnosih vzorec pove, kaj je treba poiskati ali zapisati.
@@ -443,7 +444,7 @@ R = \prod_{t} \frac{V_t}{V_{t-1} + F_t} - 1
 ```
 
 ### V brskalniku
-Pogon teče v delavcu (Web Worker), zato počasna skripta ne zamrzne strani. Delavec odgovore API-ja hrani 5 minut, da nov indikator ne naloži cen še enkrat. Nove cene ga izpraznijo.
+Pogon teče v delavcu (Web Worker), zato počasna skripta ne zamrzne strani. Delavec odgovore API-ja hrani 5 minut, da nov indikator ne naloži cen še enkrat. Nove cene ga izpraznijo. Pogon dobi shranjeno besedilo samo in ne kopije, ker bi kopije pri veliko skriptah napolnile pomnilnik zavihka.
 
 Če se pogon sesuje, njegovemu pomnilniku ni več mogoče zaupati. Delavca zato zamenja nov, ki izvede skripte, ki so čakale.
 

@@ -40,7 +40,7 @@ router.get('/chats/:id', async (req, res) => {
 const save = async (req: Request, res: Response) => {
     const { place, title, messages } = req.body ?? {};
     const id = req.params.id === undefined ? null : idOf(req);
-    if (!PLACES.includes(place) || typeof title !== 'string' || !title.trim() || !Array.isArray(messages)) {
+    if (!(PLACES.includes(place) || /^company:[A-Z0-9]{12}$/.test(place)) || typeof title !== 'string' || !title.trim() || !Array.isArray(messages)) {
         res.status(400).json({ error: 'place, title or messages are missing' });
         return;
     }

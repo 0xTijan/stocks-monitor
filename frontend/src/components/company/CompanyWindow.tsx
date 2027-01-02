@@ -1,19 +1,23 @@
 "use client";
 
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { Instrument, loadFundamentals, loadReported } from "@/lib/api";
+import { AiStatus, Instrument, loadFundamentals, loadReported } from "@/lib/api";
+import type { Sources } from "@/lib/facts";
 import { changeColor, formatDate, formatPercent, formatPrice } from "@/lib/format";
 import {
   BALANCE, DIVIDENDS, Group, Loaded, Moment, numbersOf, Part, RESULTS, Row, rowsFor, show, VALUATION,
 } from "@/lib/fundamentals";
 import { t, Text } from "@/lib/language";
 import { Position } from "@/lib/portfolio";
+import type { Known } from "@/lib/suggest";
 import Logo from "../terminal/Logo";
 import { Button, Dialog, Icon } from "../terminal/ui";
+import type { EntryStart } from "../portfolio/EntryDialog";
 import About from "./About";
 import Bars from "./Bars";
 import Compare from "./Compare";
-import Explain, { ExplainAi } from "./Explain";
+import CompanyChat from "./CompanyChat";
+import Explain from "./Explain";
 import FairValue from "./FairValue";
 import { MyPosition, Score, StandsOut } from "./Judgement";
 import NumbersTable, { toBars } from "./NumbersTable";
@@ -33,13 +37,20 @@ const TILES: [CompanyTab, string][] = [
 ];
 const DRAWN: [CompanyTab, string][] = [["results", "revenue"], ["results", "owners_profit"], ["results", "free_cash"], ["balance", "owners_equity"], ["dividends", "dividend"]];
 
+export interface CompanyAi {
+  status: AiStatus; known: Known; sources: Sources; running: boolean; /** It answers in another chat now */ isBusy: boolean;
+  /** Another writer has to wait */ onWriting: (now: boolean) => void;
+  /** On a wide screen the chat stands next to the numbers */ isOpen: boolean; onOpen: (open: boolean) => void;
+  portfolio: number | undefined; onEntry: (start: Omit<EntryStart, "portfolio">) => void; onInsert: (code: string) => void; onRun: (code: string) => void; onRetryConnection: () => void;
+}
+
 /** Everything the app knows about the business of a company */
 export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", onReported, ai, onClose }: {
   instrument: Instrument; instruments: Instrument[]; start?: CompanyTab;
   /** What the user owns of it */ position: Position | undefined; hideMoney: boolean;
   /** Symbols it was compared with the last time */ compared: string[]; onCompared: (symbols: string[]) => void; /** The window of another company */ onOpen: (symbol: string) => void;
   /** Dividends or earnings per share were changed, which scripts use too */ onReported: () => void;
-  /** Null without a model */ ai: ExplainAi | null;
+  /** Null without a model */ ai: CompanyAi | null;
   onClose: () => void;
 }) {
   const { isin, price } = instrument;
@@ -50,6 +61,17 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
   const [editing, setEditing] = useState(false);
   /** Years without any number yet, to type in */
   const [added, setAdded] = useState<number[]>([]);
+
+  /** On a small screen the chat covers the numbers */
+  const [asking, setAsking] = useState(false);
+  const [isAnswering, setAnswering] = useState(false);
+  const [isExplaining, setExplaining] = useState(false);
+  const isWriting = isAnswering || isExplaining;
+  const onWriting = ai?.onWriting;
+  useEffect(() => {
+    onWriting?.(isWriting);
+    return () => onWriting?.(false);
+  }, [isWriting, onWriting]);
 
   const load = useCallback(async () => {
     const [numbers, reported] = await Promise.all([loadFundamentals(isin), loadReported(isin)]);
@@ -68,7 +90,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
     return { ...numbers, numbers, sources: Object.fromEntries(numbers.years.map((y) => [y.year, y.source])) };
   }, [data, added, instrument]);
 
-  const go = (to: CompanyTab, row?: string) => { setTab(to); if (row) setPicked((p) => ({ ...p, [to]: row })); };
+  const go = (to: CompanyTab, row?: string) => { setTab(to); setAsking(false); if (row) setPicked((p) => ({ ...p, [to]: row })); };
   const heading = (
     <div className="flex min-w-0 items-center gap-3">
       <Logo symbol={instrument.symbol} size={36} />
@@ -134,7 +156,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
         <div className="space-y-5">
           {all.length === 0 && nothing}
           {all.length > 0 && <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2"><Score numbers={numbers} /><StandsOut numbers={numbers} onRow={openRow} /></div>}
-          {ai && all.length > 0 && <Explain instrument={instrument} numbers={numbers} ai={ai} />}
+          {ai && all.length > 0 && <Explain instrument={instrument} numbers={numbers} known={ai.known} isReady={ai.status.state === "ready"} isBusy={ai.isBusy || isAnswering} onWriting={setExplaining} />}
           {position && position.owned > 0 && <MyPosition numbers={numbers} position={position} price={price} hideMoney={hideMoney} />}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{TILES.flatMap(find).map(tile)}</div>
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
@@ -179,14 +201,29 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
   }
 
   return (
-    <Dialog title={t("Fundamentals of {name}", { name: instrument.name })} heading={heading} size="max-w-5xl" tall onClose={onClose}>
-      <div className="swipe flex shrink-0 gap-1 overflow-x-auto border-b border-line px-2">
+    <Dialog title={t("Fundamentals of {name}", { name: instrument.name })} heading={heading} size={ai?.isOpen ? "max-w-5xl lg:max-w-[88rem]" : "max-w-5xl"} tall onClose={onClose}>
+      <div className="flex shrink-0 items-center border-b border-line">
+      <div className="swipe flex min-w-0 flex-1 gap-1 overflow-x-auto px-2">
         {TABS.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={(e) => { go(id); setEditing(false); setAdded([]); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }}
-            className={`h-10 shrink-0 rounded-none! border-b-2 px-2.5 text-sm ${tab === id ? "border-accent font-semibold" : "border-transparent text-muted hover:text-ink"}`}>{t(label)}</button>
+            className={`h-10 shrink-0 rounded-none! border-b-2 px-2.5 text-sm ${tab === id && !asking ? "border-accent font-semibold" : "border-transparent text-muted hover:text-ink"}`}>{t(label)}</button>
         ))}
       </div>
-      <div key={tab} className="min-h-0 flex-1 overflow-y-auto p-5 text-sm max-md:p-3">{content}</div>
+        {ai && (
+          <div className="shrink-0 px-1.5">
+            <Button active={asking} className="lg:hidden" onClick={() => setAsking(!asking)}><Icon name="chat" size={16} />{t("Ask")}</Button>
+            <Button active={ai.isOpen} className="max-lg:hidden" onClick={() => ai.onOpen(!ai.isOpen)}><Icon name="chat" size={16} />{t("Ask the AI")}</Button>
+          </div>
+        )}
+      </div>
+      <div className="flex min-h-0 flex-1">
+        <div key={tab} className={`min-h-0 min-w-0 flex-1 overflow-y-auto p-5 text-sm max-md:p-3 ${asking ? "max-lg:hidden" : ""}`}>{content}</div>
+        {ai && (
+          <section aria-label={t("Ask about {name}", { name: instrument.name })} className={`min-h-0 min-w-0 max-lg:flex-1 lg:w-96 lg:shrink-0 lg:border-l lg:border-line ${asking ? "flex" : "hidden"} ${ai.isOpen ? "lg:flex" : "lg:hidden"}`}>
+            <CompanyChat instrument={instrument} numbers={shown?.numbers ?? null} tab={tab} data={ai.sources.portfolio} ai={ai} onAnswering={setAnswering} />
+          </section>
+        )}
+      </div>
     </Dialog>
   );
 }

@@ -39,9 +39,9 @@ function Script({ code, known, inEditor, running, onInsert, onRun }: { code: str
 
 const Code = ({ code }: { code: string }) => <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">{highlight(code)}</pre>;
 
-export default function AiChat({ ai, chat, known, script, hasMistake, place = "script", topic, hasResults, running, data, portfolio, onEntry, onInsert, onRun, onRetryConnection, onClose }: {
+export default function AiChat({ ai, chat, known, script, hasMistake, place = "script", company, topic, hasResults, running, data, portfolio, onEntry, onInsert, onRun, onRetryConnection, onClose }: {
   ai: AiStatus; chat: Chat; known: Known; /** In the editor */ script: string; hasMistake: boolean; /** Name of what the chart shows, if it is one thing */ topic: string; /** Of a script, on the page */ hasResults: boolean; running: boolean;
-  place?: ChatPlace; data: PortfolioData | null; /** Where a new entry goes */ portfolio: number | undefined; onEntry: (start: Omit<EntryStart, "portfolio">) => void;
+  place?: ChatPlace; /** In its window */ company?: { name: string; paysDividend: boolean }; data: PortfolioData | null; /** Where a new entry goes */ portfolio: number | undefined; onEntry: (start: Omit<EntryStart, "portfolio">) => void;
   onInsert: (code: string) => void; onRun: (code: string) => void; onRetryConnection: () => void; onClose?: () => void;
 }) {
   const [text, setText] = useState("");
@@ -70,7 +70,9 @@ export default function AiChat({ ai, chat, known, script, hasMistake, place = "s
         : <Code key={p.from} code={p.code} />
   ));
   const isPortfolio = place === "portfolio";
-  const ideas: string[] = isPortfolio ? [t("What are the risks in my portfolio?"), t("How am I doing against the index?"), t("Which investment helped me the most, and which the least?")] : [
+  const ideas: string[] = company ? [
+    t("Is it expensive?"), t("How safe is it?"), t("Where are its sales and profit going?"), ...(company.paysDividend ? [t("Can it keep paying its dividend?")] : []), t("What do P/E, P/B and ROE tell me here?"), t("Find companies with similar numbers"),
+  ] : isPortfolio ? [t("What are the risks in my portfolio?"), t("How am I doing against the index?"), t("Which investment helped me the most, and which the least?")] : [
     ...(hasResults ? [t("What do these results tell me?")] : []),
     ...(script.trim() ? [t(hasMistake ? "Fix the mistake in my script" : "Explain my script")] : []),
     ...(topic ? [t("What speaks for and what against {name}?", { name: topic })] : []), t("What happened on the market on the last trading day?"), t("How is my portfolio doing?"),
@@ -80,7 +82,7 @@ export default function AiChat({ ai, chat, known, script, hasMistake, place = "s
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col text-sm">
       <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line pl-3 pr-1">
-        <h2 className={isPortfolio ? "font-display text-lg font-semibold" : "font-semibold"}>{t(isPortfolio ? "Ask about your portfolio" : "AI chat")}</h2>
+        <h2 className={company ? "truncate font-semibold" : isPortfolio ? "font-display text-lg font-semibold" : "font-semibold"}>{company ? t("Ask about {name}", { name: company.name }) : t(isPortfolio ? "Ask about your portfolio" : "AI chat")}</h2>
         {ai.model && <span className="min-w-0 truncate text-xs text-muted" title={ai.model}>{ai.model}</span>}
         <div className="ml-auto flex items-center">
           {(messages.length > 0 || step) && <IconButton icon="plus" label={t("New conversation")} onClick={() => { chat.reset(); area.current?.focus(); }} />}
@@ -108,9 +110,9 @@ export default function AiChat({ ai, chat, known, script, hasMistake, place = "s
           </div>
         ) : messages.length === 0 && (
           <>
-            <p className="text-muted">{isPortfolio ? t("You can also write what you bought, sold or received, such as “yesterday I bought 10 Krka at 250 €”. The form is filled in for you, and you save it.") : t("Ask about companies, your portfolio or the results, or describe what you want to find, test or draw. The app looks up the facts and checks the scripts.")}</p>
+            <p className="text-muted">{company ? t("The AI gets the numbers of this window. It can look up prices, other companies and your portfolio too. It explains, but it doesn’t know the future.") : isPortfolio ? t("You can also write what you bought, sold or received, such as “yesterday I bought 10 Krka at 250 €”. The form is filled in for you, and you save it.") : t("Ask about companies, your portfolio or the results, or describe what you want to find, test or draw. The app looks up the facts and checks the scripts.")}</p>
             {ai.cloud && <p role="note" className="rounded-lg border border-line bg-raised p-2 text-xs">{t("This model runs on the servers of Ollama. What you write, the script in the editor, and what the AI looks up, also in your portfolio, leave your computer.")}</p>}
-            <div className={`flex items-start gap-1.5 ${isPortfolio ? "flex-wrap" : "flex-col"}`}>
+            <div className={`flex items-start gap-1.5 ${isPortfolio || company ? "flex-wrap" : "flex-col"}`}>
               {ideas.map((idea) => <button key={idea} type="button" onClick={() => send(idea)} className="rounded-2xl border border-line px-3 py-1.5 text-left hover:bg-ink/8 max-md:py-2">{idea}</button>)}
             </div>
           </>

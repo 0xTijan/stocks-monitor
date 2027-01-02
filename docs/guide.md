@@ -305,6 +305,14 @@ A rule whose number is missing doesn't count, so a score can be 12 of 17. A part
 #### Explain it
 With an [AI model](#ai-chat) the page **Overview** has the button **Explain it**. The AI on your computer then says in a few sentences how the business is doing, how safe it is, and whether the price is high or low compared with its past. Under **Where this comes from** are the numbers it got. The app marks every number that isn't among them. It is an explanation and no advice.
 
+#### Ask about the company
+With an AI model there is also a chat in this window, next to the numbers. **Ask the AI** hides and shows it. On a phone, **Ask** opens it in place of the numbers, and any tab brings them back.
+
+- **It already has the numbers:** the last five years, what the company costs, its score and what stands out. So you can just ask *"Is it expensive?"* or *"Can it keep paying its dividend?"*
+- **It can look up more:** *"And compared with Petrol?"*, prices, or what you own.
+- **Every company has its own conversations.** The older ones are behind the clock.
+- **Scripts and purchases** work as in the [other chats](#ai-chat). **Run** closes the window and shows the result.
+
 #### My position
 If you own the company, **Overview** also shows your part of its yearly profit, and P/E and the dividend yield at the price that you paid. Amounts stay hidden if you hid them in the portfolio.
 

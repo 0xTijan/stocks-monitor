@@ -75,7 +75,7 @@ const BOTTOM = 280;
 const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
+interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
 
 const START: Workspace = {
   config: {
@@ -131,7 +131,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
   const [summary, setSummary] = useState<Summary | null>(null);
   /** The companies that each one is compared with in its window */
   const [compared, setCompared] = useState<Record<string, string[]>>({});
@@ -993,7 +993,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
       {popup?.kind === "company" && companyOf(popup.symbol) && <CompanyWindow key={popup.symbol} instrument={companyOf(popup.symbol)!} instruments={instruments} position={positions?.find((p) => p.symbol === popup.symbol)} hideMoney={panels.portfolio.hideMoney}
         compared={compared[popup.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [popup.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }}
-        ai={hasAi ? { known, isReady: ai?.state === "ready", isBusy: isTalking, onWriting: setExplaining } : null} onClose={() => setPopup(null)} />}
+        ai={hasAi ? {
+          status: ai, known, sources: { ...sources, shown: null }, running, isBusy: isTalking, onWriting: setExplaining, portfolio: entryTools.portfolio, onRetryConnection: connectAi,
+          isOpen: panels.companyChat, onOpen: (open) => setPanels((p) => ({ ...p, companyChat: open })),
+          onEntry: (start) => { setPopup(null); entryTools.onEntry(start); },
+          onInsert: (code) => { setPopup(null); showCharts(); insertScript(code); },
+          onRun: (code) => { setPopup(null); showCharts(); setEditor(code); runScript(code); },
+        } : null} onClose={() => setPopup(null)} />}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}

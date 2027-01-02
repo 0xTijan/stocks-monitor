@@ -12,14 +12,22 @@ self.fetch = async (request, options) => {
   if (!url.includes("/api/")) return originalFetch(request, options);
 
   const hit = cache.get(url);
-  if (hit && Date.now() - hit.time < CACHE_MS) return new Response(hit.text);
+  if (hit && Date.now() - hit.time < CACHE_MS) return answer(hit.text);
+  // prices of another day have another address, so the old ones would stay forever
+  for (const [old, { time }] of cache) if (Date.now() - time >= CACHE_MS) cache.delete(old);
 
   const response = await originalFetch(request, options);
   if (!response.ok) return response;
   const text = await response.text();
   cache.set(url, { time: Date.now(), text });
-  return new Response(text);
+  return answer(text);
 };
+/** Gives the engine the saved text itself. A real body would be a new copy of all prices for every script, which the browser clears away too late. */
+function answer(text) {
+  const response = new Response(null);
+  response.text = () => Promise.resolve(text);
+  return response;
+}
 
 let current = null;
 self.onEvaluatorPanic = (message) => {

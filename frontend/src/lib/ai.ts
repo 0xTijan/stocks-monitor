@@ -149,6 +149,8 @@ const found = (looked: Looked[], most = FACTS) => {
   const each = Math.floor(most / looked.length);
   return `[From the app, not from the user. What it found:]\n\n${looked.map(factsText).map((x) => (x.length > each ? `${x.slice(0, each)}\n(the rest is missing)` : x)).join("\n\n")}`;
 };
+/** A question together with facts that the page shows anyway, so that the model doesn't have to look them up */
+export const withFacts = (looked: Looked[], text: string) => (looked.length > 0 ? `${found(looked)}\n\n[The message of the user, who has these facts on the page. Answer it with them if they are enough.]\n${text}` : text);
 /** A message as the model knows it: with the facts that came before the answer */
 export const asMessages = ({ role, text, looked }: Said): AiMessage[] => [
   ...(looked?.length ? [{ role: "assistant" as const, content: asked(looked) }, { role: "user" as const, content: found(looked, FACTS / 3) }] : []),
@@ -191,7 +193,8 @@ const LOOKUP = new RegExp(`^\\s*(?:${LOOKUPS.join("|")})\\b`, "i");
 /** What an answer wants to look up: single lines, or a whole script. Small models sometimes write script instead of lookup, or forget the marks. */
 export function lookupsIn(answer: string): string[] {
   const all = parts(answer);
-  const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+  // sometimes the word stands under the marks, and not next to them
+  const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter((l, i) => l && !(i === 0 && /^lookup:?$/i.test(l)));
   const isList = (text: string) => lines(text).length > 0 && lines(text).every((l) => LOOKUP.test(l) && l.length < 120 && !/[.!?]$/.test(l));
   const blocks = all.filter((p) => p.code !== null && (p.kind === "lookup" || (p.kind !== "entry" && isList(p.code))));
   if (blocks.length === 0) return all.length === 1 && all[0].code === null && isList(answer) ? lines(answer).slice(0, AT_ONCE) : [];
@@ -243,24 +246,28 @@ function withDates(text: string, question: string): string {
   return text;
 }
 
-interface Lookups { /** Without it, an answer that asks for facts is returned as it is */ look?: (ask: string, isScript: boolean) => Promise<Looked>; onLooked?: (looked: Looked[]) => void; /** What the user wrote */ question?: string }
+interface Lookups { /** Without it, an answer that asks for facts is returned as it is */ look?: (ask: string, isScript: boolean) => Promise<Looked>; onLooked?: (looked: Looked[]) => void; /** What the user wrote */ question?: string; /** Facts that it got with the question */ given?: Looked[] }
 /** Everything before a lookup is only the model talking to itself */
 const shown = (text: string) => (/^[ \t]*```l/m.test(text) || LOOKUP.test(text) && text.length < 120 ? "" : text);
 /** "Which company is the cheapest?" wants an answer and not a script. Small models often write the script anyway, and then it is run for them. */
 const wantsAnswer = (question: string) => /\?\s*$/.test(question) && !/s[ck]ript|nariš|draw|chart|graf|preizkus|test|popravi|fix|razlož|explain/i.test(question);
 const scriptsFor = (question: string, text: string) => (!wantsAnswer(question) ? [] : parts(text).flatMap((p) => (p.code && isScript(p.code) && !/\bCHART\b/.test(bare(p.code)) ? [p.code] : [])).slice(0, 1));
+/** An answer without one of its blocks */
+const without = (text: string, p: Part) => `${text.slice(0, p.from).replace(/[ \t]*```[^\n]*\n$/, "")}${text.slice(p.to).replace(/^[ \t]*```[ \t]*/, "")}`;
 const isAsking = (text: string) => parts(text).some((p) => p.kind === "lookup" && p.closed);
 
 /**
  * Asks the model, and brings it the facts that it wants to look up. Then checks the scripts in its answer, and lets it correct
  * the ones with a mistake. `fixes` says how often that was needed.
  */
-export async function ask({ symbols, look, onLooked, question = "", ...given }: Ask & Lookups & { symbols: string[] }): Promise<{ text: string; fixes: number; looked: Looked[] }> {
+export async function ask({ symbols, look, onLooked, question = "", given: has = [], ...given }: Ask & Lookups & { symbols: string[] }): Promise<{ text: string; fixes: number; looked: Looked[] }> {
   const request = { ...given, until: isAsking, onText: (text: string) => given.onText?.(shown(text)) };
   const looked: Looked[] = [];
   let text = await stream(request);
   for (let round = 1; look; round++) {
     const all = lookupsIn(text);
+    // it has answered already, and only asks again for what it knows
+    if (all.every((x) => has.some((l) => l.ask === x)) && parts(text).some((p) => p.code === null && p.text.trim().length > 40)) all.length = 0;
     if (all.length === 0 && looked.length === 0) all.push(...scriptsFor(question, text));
     if (all.length === 0) {
       // a question, but the answer is a chart
@@ -285,8 +292,10 @@ export async function ask({ symbols, look, onLooked, question = "", ...given }: 
     request.onStep?.("waiting");
     text = await stream(request);
   }
+  // what is left of a lookup next to an answer
+  if (parts(text).some((p) => p.code === null)) for (const p of parts(text).reverse()) if (p.code !== null && p.kind !== "entry" && !isScript(p.code) && lookupsIn(`\`\`\`\n${p.code}\n\`\`\``).length > 0) text = without(text, p);
   // a block with nothing but a comment, such as "# no script needed"
-  for (const p of parts(text).reverse()) if (p.code !== null && !bare(p.code).trim()) text = `${text.slice(0, p.from).replace(/[ \t]*```[^\n]*\n$/, "")}${text.slice(p.to).replace(/^[ \t]*```[ \t]*/, "")}`;
+  for (const p of parts(text).reverse()) if (p.code !== null && !bare(p.code).trim()) text = without(text, p);
   // the items of a later command are always those that are left, but small models like to write them
   text = text.replace(/(&\s*(?:FILTER|SORT|GROUP)\(\s*)items(?:\s*=\s*\[\s*(?:prev|items)?\s*\])?\s*,\s*/g, "$1");
   text = withDates(text, question);

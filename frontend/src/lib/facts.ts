@@ -105,6 +105,12 @@ export function business(i: Instrument, numbers: Numbers): Facts[] {
   ];
 }
 
+/** What the window of a company knows about it, in the form of a lookup */
+export function lookAtCompany(i: Instrument, numbers: Numbers): Looked {
+  const rows: Cell[][] = [[text("Price"), num(i.price, "money")], [text("the day’s change"), num(i.change, "percent")], [text("Market value"), num(valueOf("market_value", numbers.now), "big")], [text("Sector"), i.sector ?? null]];
+  return { ask: `company ${i.symbol}`, facts: [{ title: `${i.name} (${i.symbol})`, rows: rows.filter((r) => r[1] !== null) }, ...business(i, numbers)] };
+}
+
 async function company(i: Instrument): Promise<Facts[]> {
   const isStock = i.kind === "stock";
   const script = (conditions: string) => evaluate(`FILTER(items=[${i.symbol}], conditions=[${conditions}])`).then((r) => r.matching_items?.[0]);

@@ -197,12 +197,13 @@ export interface AiStatus {
   cloud: boolean;
 }
 export interface ChatMessage { role: "user" | "assistant"; text: string; /** What the answer is made from */ looked?: Looked[]; /** Numbers in it that don't come from there */ strange?: string[] }
-export type ChatPlace = "script" | "portfolio";
+/** Every company has its own conversations, by its ISIN */
+export type ChatPlace = "script" | "portfolio" | `company:${string}`;
 export interface ChatInfo { id: number; title: string; updated: string }
 
 export const loadAi = () => getJson<AiStatus>("/api/ai");
 export const loadAiModels = () => getJson<string[]>("/api/ai/models");
-export const loadChats = (place: ChatPlace) => getJson<ChatInfo[]>(`/api/ai/chats?place=${place}`);
+export const loadChats = (place: ChatPlace) => getJson<ChatInfo[]>(`/api/ai/chats?place=${encodeURIComponent(place)}`);
 export const loadChat = (id: number) => getJson<{ id: number; title: string; messages: ChatMessage[] }>(`/api/ai/chats/${id}`);
 export const saveChat = (id: number | null, place: ChatPlace, title: string, messages: ChatMessage[]): Promise<{ id: number }> =>
   send(id === null ? "POST" : "PUT", `/ai/chats${id === null ? "" : `/${id}`}`, { place, title, messages });

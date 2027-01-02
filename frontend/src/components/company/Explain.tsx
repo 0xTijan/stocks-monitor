@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { writeSummary } from "@/lib/ai";
 import { Instrument } from "@/lib/api";
-import { business, type Facts, factsText, Looked, strangeNumbers } from "@/lib/facts";
+import { factsText, lookAtCompany, Looked, strangeNumbers } from "@/lib/facts";
 import { Numbers } from "@/lib/fundamentals";
 import { t } from "@/lib/language";
 import { Known } from "@/lib/suggest";
 import { SummaryText } from "../terminal/DaySummary";
 import { Button, Icon } from "../terminal/ui";
 
-export interface ExplainAi { known: Known; isReady: boolean; /** It answers in a chat now */ isBusy: boolean; onWriting: (now: boolean) => void }
-
 /** The AI tells what the numbers of the company mean, when it is asked to */
-export default function Explain({ instrument, numbers, ai: { known, isReady, isBusy, onWriting } }: { instrument: Instrument; numbers: Numbers; ai: ExplainAi }) {
+export default function Explain({ instrument, numbers, known, isReady, isBusy, onWriting }: {
+  instrument: Instrument; numbers: Numbers; known: Known; isReady: boolean; /** It answers in a chat now */ isBusy: boolean; onWriting: (now: boolean) => void;
+}) {
   const [current, setCurrent] = useState<{ text: string; looked: Looked[]; strange?: string[] } | null>(null);
   const [draft, setDraft] = useState("");
   const [writing, setWriting] = useState(false);
@@ -28,8 +28,7 @@ export default function Explain({ instrument, numbers, ai: { known, isReady, isB
     setWriting(true);
     onWriting(true);
     try {
-      const price: Facts = { title: `${instrument.name} (${instrument.symbol})`, rows: [[{ text: "Price" }, instrument.price === null ? null : { n: instrument.price, as: "money" }], [{ text: "Sector" }, instrument.sector ?? null]] };
-      const looked: Looked[] = [{ ask: `company ${instrument.symbol}`, facts: [{ ...price, rows: price.rows.filter((r) => r[1] !== null) }, ...business(instrument, numbers)] }];
+      const looked = [lookAtCompany(instrument, numbers)];
       const text = await writeSummary({ about: "company", known, looked, signal, onText: setDraft });
       const strange = strangeNumbers(text, factsText(looked[0]), true);
       if (!signal.aborted) setCurrent({ text, looked, ...(strange.length > 0 && { strange }) });

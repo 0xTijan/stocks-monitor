@@ -305,6 +305,14 @@ Pravilo, za katero manjka število, ne šteje, zato je ocena lahko 12 od 17. Del
 #### Razloži
 Z [modelom UI](#klepet-z-ui) je na strani **Pregled** gumb **Razloži**. UI na vašem računalniku v nekaj stavkih pove, kako gre podjetju, kako varno je in ali je cena glede na preteklost visoka ali nizka. Pod **Od kod so podatki** so števila, ki jih je dobila. Aplikacija označi vsako število, ki ga ni med njimi. To je razlaga in ne nasvet.
 
+#### Vprašajte o podjetju
+Z modelom UI je v tem oknu ob številih tudi klepet. Gumb **Vprašaj UI** ga skrije in pokaže. Na telefonu ga **Vprašaj** odpre namesto števil, s katerim koli zavihkom pa se vrnete nanje.
+
+- **Števila že ima:** zadnjih pet let, koliko podjetje stane, oceno in kaj izstopa. Zato lahko kar vprašate *»Je drago?«* ali *»Lahko dividendo še naprej izplačuje?«*
+- **Poišče lahko še več:** *»Kaj pa v primerjavi s Petrolom?«*, cene ali kaj imate v portfelju.
+- **Vsako podjetje ima svoje pogovore.** Starejši so za uro.
+- **Skripte in nakupi** delujejo kot v [drugih klepetih](#klepet-z-ui). **Zaženi** zapre okno in pokaže rezultat.
+
 #### Moja naložba
 Če imate podjetje v portfelju, **Pregled** pokaže tudi vaš del letnega dobička ter P/E in dividendni donos pri ceni, ki ste jo plačali. Zneski ostanejo skriti, če ste jih skrili v portfelju.
 

@@ -163,7 +163,7 @@ ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_tried TEXT;  -- newest r
 -- Table: ai_chats (conversations with the local AI)
 CREATE TABLE IF NOT EXISTS ai_chats (
     id SERIAL PRIMARY KEY,
-    place TEXT NOT NULL,         -- where it was written: 'script' or 'portfolio'
+    place TEXT NOT NULL,         -- where it was written: 'script', 'portfolio' or 'company:' and the ISIN
     title TEXT NOT NULL,
     messages JSONB NOT NULL,     -- [{ role: 'user' | 'assistant', text }]
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()

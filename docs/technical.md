@@ -322,7 +322,8 @@ The model runs in Ollama. The backend (`services/ai.ts`) only passes messages on
 - **The market in short** uses the same `useSummary.ts` with the facts of `lookAtMarket`, and is saved under `marketSummary`. `GET /market/last-day` only returns what was traded on the newest day, because the saved change of other companies is from an older day. It waits until the day in short is done, so the model never writes both at once.
 - **The day in short** is written by `useSummary.ts`. It waits for prices and the news of the scripts, loads the lookup `today`, and asks for a few sentences with `writeSummary`. The result is saved in `user_data` under `summary`, with the day, the time, the language and the value of the portfolio. It is written again for a new trading day, another language, or after 17:00 if the day wasn't over and the value has changed. A question in a chat stops it, and it starts again after the answer.
 - **Explain it** in the window of a company (`Explain.tsx`) sends the facts of `business` in `lib/facts.ts` with `writeSummary`: the yearly table, what the company costs, its score and what stands out. The lookup `company` has the same facts. Nothing is saved. Both summaries wait until it is done.
-- **Two chats, the same rules.** The chats of the script panel and of the portfolio page have the same `rules`, so Ollama keeps what it has read. Only the sentence about the page differs, and which portfolio is looked at.
+- **The chat of a company** (`CompanyChat.tsx`) is the same `useChat`, with the place `company:` and the ISIN. The first question carries the facts of the window (`lookAtCompany`), so the model doesn't have to ask for them. They are sent again when that question no longer fits into what is remembered.
+- **Three chats, the same rules.** The chats of the script panel, the portfolio page and a company have the same `rules`, so Ollama keeps what it has read. Only the sentence about the page differs, and which portfolio is looked at.
 - **Check and correct.** `ask` finds the scripts in an answer and gives them to `check`, like the editor. If there is a mistake, the model gets the message of the engine and writes the script again, up to two times. Only the block is replaced, the text around it stays.
 - **Nothing in an answer is HTML.** `AiText.tsx` makes React elements from a few signs of Markdown. A script runs only after a click.
 - **Comparing models:** `lib/aiTest.ts` has 48 requests, 34 of them with a script of ours. An answer is right if it finds the same, in the same order if ours is sorted. Screens are run on four different days, because two different ones could find the same by chance. Charts are compared by their lines, strategy tests by their final value and number of trades. For questions about facts and for entries, a pattern says what has to be looked up or written.
@@ -443,7 +444,7 @@ R = \prod_{t} \frac{V_t}{V_{t-1} + F_t} - 1
 ```
 
 ### In the browser
-The engine runs in a Web Worker, so a slow script doesn't freeze the page. The worker keeps answers of the API for 5 minutes, so that another indicator doesn't load the prices again. New prices empty it.
+The engine runs in a Web Worker, so a slow script doesn't freeze the page. The worker keeps answers of the API for 5 minutes, so that another indicator doesn't load the prices again. New prices empty it. The engine gets the saved text itself and not a copy, because the copies of many scripts would fill the memory of the tab.
 
 If the engine crashes, its memory can't be trusted any more. The worker is then replaced, and the scripts that were waiting run in the new one.
 

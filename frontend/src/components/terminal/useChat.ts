@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AiStep, ask, asMessages, isScript, parts, recent, rules, question } from "@/lib/ai";
+import { AiStep, ask, asMessages, isScript, parts, recent, rules, question, withFacts } from "@/lib/ai";
 import { ChatInfo, ChatMessage, ChatPlace, deleteChat, loadChat, loadChats, loadTradingDays, saveChat } from "@/lib/api";
 import { check } from "@/lib/evaluator";
 import { factsText, look, Looked, Sources, strangeNumbers } from "@/lib/facts";
@@ -7,9 +7,10 @@ import { t } from "@/lib/language";
 import { Known } from "@/lib/suggest";
 
 /** The conversation with the AI. It goes on while another part of the page is shown. */
-export function useChat({ place, known, script, problem, page, sources }: {
+export function useChat({ place, known, script, problem, page, sources, facts }: {
   place: ChatPlace; known: Known; /** In the editor */ script: string; /** What the last run of it said, in English */ problem?: string;
   /** What else is on the page, in English */ page: string; sources: Sources;
+  /** What the page shows, and every conversation starts with */ facts?: Looked;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [id, setId] = useState<number | null>(null);
@@ -47,17 +48,20 @@ export function useChat({ place, known, script, problem, page, sources }: {
       // "Only those with a P/E under 10" is about the script of the last answer. Small models change the one in the editor instead, if they see it again.
       const goesOn = script === told.current && !/editor|urejeval/i.test(history.at(-1)!.text) && parts(history.at(-2)?.text ?? "").some((p) => p.code !== null && isScript(p.code));
       told.current = script;
+      // once in a conversation, as long as it is remembered
+      const given = facts && !sent.some((m) => m.looked?.some((l) => l.ask === facts.ask)) ? [facts] : [];
       const day = (await loadTradingDays().catch(() => null))?.days[0];
       const time = day ? ` The newest prices are of ${day}.${day.slice(0, 4) !== String(new Date().getFullYear()) ? ` So "this year" means ${day.slice(0, 4)} for prices.` : ""}` : "";
-      const { text, looked } = await ask({
+      const { text, looked: found } = await ask({
         messages: [
           { role: "system", content: rules(known) },
-          ...sent.flatMap((m, i) => asMessages(i === sent.length - 1 ? { role: m.role, text: question(m.text, goesOn ? "" : script, mistake, page + time) } : m)),
+          ...sent.flatMap((m, i) => asMessages(i === sent.length - 1 ? { role: m.role, text: withFacts(given, question(m.text, goesOn ? "" : script, mistake, page + time)) } : m)),
         ],
         symbols, signal: control.signal, onStep: setStep,
-        question: history.at(-1)!.text, look: (ask, isScript) => look(ask, now.current, isScript), onLooked: setLooked,
+        question: history.at(-1)!.text, given, look: (ask, isScript) => look(ask, now.current, isScript), onLooked: (found) => setLooked([...given, ...found]),
         onText: (text) => { written = text; setDraft(text); },
       });
+      const looked = [...given, ...found];
       const strange = strangeNumbers(text, [...looked.map(factsText), script, ...sent.map((m) => m.text)].join("\n"), looked.length > 0);
       done = [...history, { role: "assistant", text, ...(looked.length > 0 && { looked }), ...(strange.length > 0 && { strange }) }];
     } catch (e) {
