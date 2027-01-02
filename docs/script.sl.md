@@ -49,6 +49,7 @@ Urejevalnik med pisanjem pomaga:
 
 - **Seznam tega, kar sem sodi,** se odpre sam: ukazi, nastavitve, simboli, indikatorji in vaša imena, vsako s kratko razlago. Izbirate z `↑` in `↓`, `Enter` ali `Tab` izbrano zapiše, `Esc` seznam zapre. Z `Ctrl` + `preslednica` ga odprete, kadar želite. Na telefonu se ga dotaknete.
 - **Vrstica pod skripto** razloži besedo ob kazalcu.
+- **Miško ustavite na simbolu,** na primer `KRKG`, in pokaže se kartica z imenom, ceno, spremembami in glavnimi števili. Klik nanjo odpre podjetje v novem zavihku. Brez miške postavite kazalec v simbol: povezava je v spodnji vrstici.
 - **Napake so podčrtane** z rdečo kmalu po tem, ko nehate tipkati, še preden karkoli zaženete. Spodnja vrstica pove, kaj je narobe.
 
 Če raje s svojimi besedami opišete, kaj želite, skripto napiše [UI](guide.sl.md#klepet-z-ui).

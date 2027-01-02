@@ -52,6 +52,7 @@ import { useChat } from "./useChat";
 import Sentence from "./Sentence";
 import Settings, { PageLayout } from "./Settings";
 import Splitter from "./Splitter";
+import { Stats } from "./SymbolCard";
 import SymbolSearch from "./SymbolSearch";
 import Toolbar, { RangeButtons } from "./Toolbar";
 import { ThemeContext } from "./theme-context";
@@ -874,6 +875,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   return (
     <Logos.Provider value={logos}>
+    <Stats.Provider value={stats}>
     <ThemeContext.Provider value={theme}>
     <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${LOOK_CLASS[look]} ${isClassic && page === "portfolio" ? "tiles" : ""}`}>
       {/* On a phone the headers have no room for it */}
@@ -1172,6 +1174,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
       )}
     </main>
     </ThemeContext.Provider>
+    </Stats.Provider>
     </Logos.Provider>
   );
 }

@@ -21,6 +21,7 @@ const PATHS = {
   settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
   trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7",
   refresh: "M19 12a7 7 0 1 1-2-4.9M19 4v4h-4",
+  external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
   shrink: "M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7",
   left: "M14.5 6l-6 6 6 6",

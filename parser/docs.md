@@ -49,6 +49,7 @@ The editor helps while you type:
 
 - **A list of what fits here** opens by itself: commands, settings, symbols, indicators and your own names, each with a short explanation. `↑` `↓` choose, `Enter` or `Tab` writes it, `Esc` closes the list. `Ctrl` + `Space` opens it whenever you want. On a phone, tap.
 - **The line below the script** explains the word at the cursor.
+- **Rest the mouse on a symbol** such as `KRKG` to see a card with its name, price, changes and main numbers. A click on the card opens the company in a new tab. Without a mouse, put the cursor in the symbol: the line below has the link.
 - **Mistakes are underlined** in red shortly after you stop typing, before you run anything. The line below says what is wrong.
 
 If you would rather describe what you want in your own words, [the AI](../docs/guide.md#ai-chat) writes the script.

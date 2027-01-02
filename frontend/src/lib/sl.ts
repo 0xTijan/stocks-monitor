@@ -172,6 +172,7 @@ export const SL = {
   "Owners of {name} on {date}": "Lastniki {name} na dan {date}",
   "Part of all shares": "Delež vseh delnic",
   "The ten largest accounts today": "Deset največjih računov danes", "choose the company on the page of the Croatian share register.": "podjetje izberite na strani hrvaškega registra delnic.",
+  "Open in a new tab": "Odpri v novem zavihku",
   "Back to all companies (Esc)": "Nazaj na vsa podjetja (Esc)", "Dividend {amount}": "Dividenda {amount}", "Report of {year}": "Poročilo za {year}", "Report of {year}: {amount} a share": "Poročilo za {year}: {amount} na delnico",
   "R": "P", "Yearly report": "Letno poročilo", "Since the start of the line": "Od začetka črte", "Price from {from} to {until}: {change}": "Cena od {from} do {until}: {change}",
   "Explain it": "Razloži", "Explain it again": "Razloži znova", "The explanation could not be written.": "Razlage ni bilo mogoče napisati.", "The AI is reading the numbers…": "UI bere števila …",

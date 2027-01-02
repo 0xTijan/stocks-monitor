@@ -1,10 +1,11 @@
 "use client";
 
-import { KeyboardEvent, ReactNode, RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { KeyboardEvent, PointerEvent, ReactNode, RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { check, ScriptCheck, ScriptMistake } from "@/lib/evaluator";
 import { t } from "@/lib/language";
 import { explain, Known, suggest, Suggestion, Suggestions } from "@/lib/suggest";
 import { highlight } from "./highlight";
+import SymbolCard, { symbolLink } from "./SymbolCard";
 import { Icon } from "./ui";
 
 /** The text field and the layers under it need exactly the same letters */
@@ -25,6 +26,38 @@ export function useCheck(script: string, known: Known, wrap: (script: string) =>
   return found?.value === script && found.known === known ? found.result : null;
 }
 
+/** How long the mouse rests on a symbol before its card comes, and how long there is to move from one to the other */
+const CARD_AFTER = 350;
+const CARD_STAYS = 250;
+
+/** The card of the symbol under the mouse. The text field lies over the colored letters, so the place of the mouse is compared with theirs. */
+function useSymbolCard(known: Known) {
+  const colors = useRef<HTMLPreElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** What the mouse is on, or on its way to */
+  const over = useRef<Element | null>(null);
+  const [card, setCard] = useState<{ symbol: string; place: DOMRect } | null>(null);
+  const wait = (then: () => void, ms: number) => { clearTimeout(timer.current); timer.current = setTimeout(then, ms); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const close = () => { clearTimeout(timer.current); over.current = null; setCard(null); };
+  const leave = () => { over.current = null; wait(() => setCard(null), CARD_STAYS); };
+  const move = (e: PointerEvent) => {
+    // a finger writes, and a pressed button selects
+    if (e.pointerType !== "mouse" || e.buttons > 0) return;
+    const isOn = (r: DOMRect) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    const found = [...(colors.current?.querySelectorAll<HTMLElement>("[data-symbol]") ?? [])].find((s) => [...s.getClientRects()].some(isOn)) ?? null;
+    if (found === over.current) return;
+    if (!found) { leave(); return; }
+    over.current = found;
+    wait(() => { if (found.isConnected) setCard({ symbol: found.dataset.symbol!, place: found.getBoundingClientRect() }); }, CARD_AFTER);
+  };
+  const shown = card && known.instruments.find((i) => i.symbol === card.symbol);
+  return {
+    colors, move, leave, close,
+    card: shown && <SymbolCard key={shown.symbol} instrument={shown} place={card.place} onEnter={() => clearTimeout(timer.current)} onLeave={leave} onOpen={close} />,
+  };
+}
+
 /** A text field for scripts, with colors, suggestions, marked mistakes, and a line below that explains the word at the cursor */
 export default function CodeField({ value, known, checked, area, label, placeholder, className = "", onChange, onRun }: {
   value: string; known: Known; checked: ScriptCheck | null; area: RefObject<HTMLTextAreaElement | null>; label: string; placeholder?: string; className?: string;
@@ -35,6 +68,8 @@ export default function CodeField({ value, known, checked, area, label, placehol
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState<Suggestions | null>(null);
   const [active, setActive] = useState(-1);
+  const hover = useSymbolCard(known);
+  const symbols = useMemo(() => new Set(known.instruments.map((i) => i.symbol)), [known.instruments]);
   // what the cursor has to select after a suggestion was written
   const next = useRef<[number, number] | null>(null);
   useLayoutEffect(() => {
@@ -60,6 +95,12 @@ export default function CodeField({ value, known, checked, area, label, placehol
     setAt(from + s.select[1]);
   };
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && hover.card && !open) {
+      e.preventDefault();
+      e.stopPropagation();
+      hover.close();
+      return;
+    }
     if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) {
       if (!onRun) return;
       e.preventDefault();
@@ -110,8 +151,8 @@ export default function CodeField({ value, known, checked, area, label, placehol
   return (
     <div className={`flex min-h-0 min-w-0 flex-col ${className}`}>
       {/* The colors lie under a see-through text field. All layers are as high as the text, and the box around them scrolls. */}
-      <div className="grid min-h-0 flex-1 overflow-y-auto" onScroll={() => open && setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) area.current?.focus(); }}>
-        <pre aria-hidden className={`${TEXT} pointer-events-none`}>{highlight(value)}{"\n"}</pre>
+      <div className="grid min-h-0 flex-1 overflow-y-auto" onScroll={() => { hover.close(); if (open) setOpen(null); }} onClick={(e) => { if (e.target === e.currentTarget) area.current?.focus(); }}>
+        <pre ref={hover.colors} aria-hidden className={`${TEXT} pointer-events-none`}>{highlight(value, (text) => symbols.has(text))}{"\n"}</pre>
         <pre aria-hidden className={`${TEXT} pointer-events-none text-transparent`}>{layer}{"\n"}</pre>
         <textarea
           ref={area}
@@ -125,7 +166,11 @@ export default function CodeField({ value, known, checked, area, label, placehol
           aria-activedescendant={open && active >= 0 ? `${id}${active}` : undefined}
           aria-describedby={`${id}line`}
           placeholder={placeholder}
+          onPointerMove={hover.move}
+          onPointerLeave={hover.leave}
+          onPointerDown={hover.close}
           onChange={(e) => {
+            hover.close();
             const place = e.target.selectionStart;
             const typed = (e.nativeEvent as InputEvent).inputType ?? "";
             onChange(e.target.value);
@@ -147,9 +192,13 @@ export default function CodeField({ value, known, checked, area, label, placehol
         {message ? (
           <button type="button" role="status" onClick={() => show(message)} className={`text-left hover:underline ${checked!.error ? "text-down" : ""}`}>{message.message}</button>
         ) : meaning ? (
-          <p className="truncate"><code className="font-mono text-accent">{meaning.code}</code> {meaning.word ? t(meaning.word.about) : meaning.text}</p>
+          <p className="truncate">
+            <code className="font-mono text-accent">{meaning.code}</code> {meaning.word ? t(meaning.word.about) : meaning.text}
+            {symbols.has(meaning.code) && <> · <a href={symbolLink(meaning.code)} target="_blank" className="text-accent underline">{t("Open in a new tab")}</a></>}
+          </p>
         ) : checked && !open && value.trim() ? <p className="flex items-center gap-1"><Icon name="check" size={14} />{t("No mistakes found")}</p> : <p className="truncate max-md:hidden">{t("Ctrl + Space shows what you can write")}</p>}
       </div>
+      {!open && hover.card}
       {open && <List id={id} list={open.list} active={active} caret={caret} onPick={pick} />}
     </div>
   );

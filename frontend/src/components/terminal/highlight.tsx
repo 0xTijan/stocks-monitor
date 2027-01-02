@@ -15,15 +15,15 @@ const PARTS: [string, RegExp][] = [
   ["rest", /\w+|\s+|[^\w\s]/y],
 ];
 
-/** The script in colors */
-export function highlight(code: string): ReactNode[] {
+/** The script in colors. Names that `isSymbol` knows are marked, so that they can be found on the screen. */
+export function highlight(code: string, isSymbol?: (text: string) => boolean): ReactNode[] {
   const parts: ReactNode[] = [];
   for (let at = 0; at < code.length;) {
     for (const [kind, pattern] of PARTS) {
       pattern.lastIndex = at;
       const text = pattern.exec(code)?.[0];
       if (!text) continue;
-      parts.push(kind === "rest" ? text : <span key={at} className={`dsl-${kind}`}>{text}</span>);
+      parts.push(kind === "rest" ? (isSymbol?.(text) ? <span key={at} data-symbol={text}>{text}</span> : text) : <span key={at} className={`dsl-${kind}`}>{text}</span>);
       at += text.length;
       break;
     }

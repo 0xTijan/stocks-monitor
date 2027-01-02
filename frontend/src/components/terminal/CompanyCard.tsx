@@ -16,7 +16,7 @@ const PERIODS: { id: Period; label: Text }[] = [
 ];
 
 /** P/E and dividend yield of today, calculated by the same engine as in scripts. Missing when they are not known. */
-function useValuation({ symbol, kind }: Instrument, refresh: number) {
+export function useValuation({ symbol, kind }: Instrument, refresh: number) {
   const [values, setValues] = useState<{ pe?: number; dividend_yield?: number }>({});
   useEffect(() => {
     if (kind !== "stock") return;

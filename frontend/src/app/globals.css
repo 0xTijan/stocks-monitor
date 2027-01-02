@@ -173,7 +173,7 @@ button:disabled {
   [role="menu"] { border: 0; border-radius: 1.4rem; padding: 0.5rem; }
   [role="menuitem"] { border-radius: 1rem; }
   /* it lies over text that is being read */
-  [role="listbox"] { background: var(--solid-panel); }
+  [role="listbox"], [popover].card { background: var(--solid-panel); }
   [role="tooltip"] { border-radius: 99px; }
 
   @media (prefers-reduced-transparency: reduce) {
