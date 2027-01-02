@@ -55,7 +55,10 @@ import Splitter from "./Splitter";
 import { Stats } from "./SymbolCard";
 import NewsPage from "../news/NewsPage";
 import { useArticles } from "../news/useArticles";
-import type { NewsVisit } from "@/lib/articles";
+import { useMyArticles } from "../news/useMyArticles";
+import { useTitles } from "../news/useTitles";
+import type { ArticleChange } from "../news/ArticleDays";
+import type { Article, NewsDays, NewsTitle, NewsVisit } from "@/lib/articles";
 import SymbolSearch from "./SymbolSearch";
 import Toolbar, { RangeButtons } from "./Toolbar";
 import { ThemeContext } from "./theme-context";
@@ -85,7 +88,7 @@ const BOTTOM = 280;
 const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { focus: Focus; /** Of the market line in the fundamentals focus */ businessLens: string; /** Measures in the list next to a company there */ businessColumns: string[]; /** A P/E up to this part of the usual one is good */ goodValue: number; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
+interface Panels { focus: Focus; /** Of the market line in the fundamentals focus */ businessLens: string; /** Measures in the list next to a company there */ businessColumns: string[]; /** A P/E up to this part of the usual one is good */ goodValue: number; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** On the chart too */ newsMarks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
 
 /** In the editor at the start of the fundamentals focus */
 const BUSINESS_SCRIPT = "FILTER(items=[stocks], conditions=[pe < 12 AND roe > 10])\n  & SORT(property=pe, dir=asc)";
@@ -112,6 +115,7 @@ type Tab = "market" | "chart" | "script" | "results" | "chat";
 /** In the address, before the symbol */
 const COMPANY = "#company/";
 const NO_MARKS: Mark[] = [];
+const NO_TITLES: NewsTitle[] = [];
 const NO_VALUES = new Map<string, number>();
 const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
   { tab: "market", label: "Market", icon: "market" },
@@ -122,7 +126,7 @@ const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
 ];
 
 type Popup =
-  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" } | { kind: "company"; symbol: string } | { kind: "columns" } | { kind: "fill" }
+  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" } | { kind: "company"; symbol: string; tab?: CompanyTab; days?: NewsDays } | { kind: "columns" } | { kind: "fill" }
   | { kind: "measure"; measure?: Measure; code?: string; from: "market" | "columns" }
   | { kind: "settings"; indicator: string } | { kind: "own"; indicator?: OwnIndicator; code?: string };
 
@@ -146,7 +150,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ focus: "technical", businessLens: "pe", businessColumns: [], goodValue: 0.8, table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ focus: "technical", businessLens: "pe", businessColumns: [], goodValue: 0.8, table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, newsMarks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
   const [summary, setSummary] = useState<Summary | null>(null);
   /** The companies that each one is compared with in its window */
   const [compared, setCompared] = useState<Record<string, string[]>>({});
@@ -483,9 +487,12 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const news = useNews({ ready: ready && checked, scripts, own, instruments, only, portfolio: owns, refresh,
     onNew: (n) => setNotice(n === 1 ? t("There is news from one of your scripts") : t("News from your scripts: {n}", { n })) });
   const loadNews = useRef(news.load);
-  const companyNews = useCompanyNews({ active: ready && isBusiness, instruments, refresh, language, limit: panels.goodValue });
+  // the companies in the portfolio and in the user's own lists
+  const followed = useMemo(() => { const symbols = new Set([...owned, ...lists.flatMap((l) => l.symbols)]); return instruments.filter((i) => i.kind === "stock" && symbols.has(i.symbol)).map((i) => i.isin).sort().join(); }, [instruments, owned, lists]);
+  const myArticles = useMyArticles({ ready, isins: followed, language, onNew: () => setNotice(t("There is news about your companies")) });
+  const companyNews = useCompanyNews({ active: ready && isBusiness, instruments, refresh, language, limit: panels.goodValue, articles: myArticles.items, followed });
   const loadSeen = useRef(companyNews.load);
-  const unread = isBusiness ? news.unread + companyNews.unread.length : news.unread;
+  const unread = news.unread + companyNews.unread.length;
 
   useEffect(() => {
     if (!notice) return;
@@ -655,8 +662,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
     showCharts();
   };
 
-  const openCompany = (symbol: string) => {
-    if (!isBusiness) { setPopup({ kind: "company", symbol }); return; }
+  const openCompany = (symbol: string, tab?: CompanyTab, days?: NewsDays) => {
+    if (!isBusiness) { setPopup({ kind: "company", symbol, tab, days }); return; }
     setPopup(null);
     setTab("market");
     if (test) setBottomTab("script"); // a strategy test would cover it
@@ -779,12 +786,14 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const current = isBusiness ? study?.symbol ?? opened : script ? "" : config.symbol;
   const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stat={stats.get(instrument.symbol)}
     holding={holdings.find((h) => h.symbol === instrument.symbol)} hideMoney={panels.portfolio.hideMoney} refresh={refresh}
-    plain={isBusiness} onNumbers={() => openCompany(instrument.symbol)}
+    plain={isBusiness} onNumbers={() => openCompany(instrument.symbol)} onNews={() => openCompany(instrument.symbol, "news")}
     onPortfolio={() => { setPopup(null); showPortfolio(); }}
     onAddTrade={() => { setPopup(null); showPortfolio(); setEntry({ type: "buy", symbol: instrument.symbol }); }} />;
   const single = panels.marks && model?.item && !model.percent ? model.item : null;
   const average = holdings.find((h) => h.symbol === single);
   const companyOf = (symbol: string) => instruments.find((i) => i.symbol === symbol && i.kind === "stock");
+  /** The company of the chart, when its news are marked there */
+  const written = panels.newsMarks && !isBusiness && model?.item && !model.percent ? companyOf(model.item) : undefined;
   const nameOf = (symbol: string) => instruments.find((i) => i.symbol === symbol)?.name ?? symbol;
   const setRange = (range: Range) => {
     setWork((w) => ({ ...w, range }));
@@ -804,6 +813,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
     else setSize("bottom", Math.max(120, size));
   };
 
+  const marked = useTitles(written?.isin, articles.overview?.newest);
+  const titles = written ? marked : NO_TITLES;
   const marks = useMemo(() => (single ? marksOf(single) : NO_MARKS), [single, marksOf]);
 
   if (!ready) return <main className="flex h-dvh flex-col items-center justify-center gap-4 bg-page text-muted"><Brand large className="max-w-[90vw]" /><p>{t("Loading…", undefined, language)}</p></main>;
@@ -837,12 +848,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
     onRun: (code: string) => { setPopup(null); showCharts(); setEditor(code); runScript(code); },
     onEditor: () => { setPopup(null); showCharts(); showPanel("script"); },
   };
+  const markMine = (a: Article, change: ArticleChange) => { myArticles.mark(a, change).then(() => articles.reload(), () => setNotice(t("Your last change could not be saved. Is the backend running?"))); };
   const articlesCount = articles.count;
   const articlesIcon = <span className="relative"><Icon name="news" />{articlesCount > 0 && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-accent" />}</span>;
   const articlesLabel = articlesCount > 0 ? t("News, {n} new", { n: articlesCount }) : t("News");
   const articlesButton = <Button className="max-md:hidden" title={articlesLabel} aria-label={articlesLabel} onClick={showNews}>{articlesIcon}<span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>{t("News")}</span></Button>;
   const newsButton = (
-    <Button title={isBusiness ? t("What’s new") : t("News from your scripts")} className={isClassic && page === "charts" && unread > 0 ? "max-md:order-first" : ""} aria-label={unread > 0 ? t("What’s new, {n} unread", { n: unread }) : isBusiness ? t("What’s new") : t("News from your scripts")} onClick={() => setPopup({ kind: "news" })}>
+    <Button title={t("What’s new")} className={isClassic && page === "charts" && unread > 0 ? "max-md:order-first" : ""} aria-label={unread > 0 ? t("What’s new, {n} unread", { n: unread }) : t("What’s new")} onClick={() => setPopup({ kind: "news" })}>
       <span className="relative"><Icon name="bell" />
         {unread > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[0.65rem] font-semibold leading-none text-page">{unread > 9 ? "9+" : unread}</span>}
       </span>
@@ -872,9 +884,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const about = instrument && !isBusiness && <IconButton icon="info" label={t("About {name}", { name: instrument.name })} className="md:hidden" onClick={() => setPopup({ kind: "about" })} />;
 
   /** The business of a company, as a window or in the middle of the page */
-  const business = (i: Instrument, inPage: boolean) => (
+  const business = (i: Instrument, inPage: boolean, tab?: CompanyTab, days?: NewsDays) => (
     <CompanyWindow theme={theme} key={inPage ? `${i.symbol}:${jumps}` : i.symbol} instrument={i} instruments={instruments} position={positions?.find((p) => p.symbol === i.symbol)} hideMoney={panels.portfolio.hideMoney}
-      {...(inPage && { page: { refresh }, start: companyTab, onTab: setCompanyTab })}
+      {...(inPage ? { page: { refresh }, start: companyTab, onTab: setCompanyTab } : { start: tab, startDays: days })} newsMarks={panels.newsMarks}
+      news={{ sources: articles.overview?.sources ?? [], since: articles.since, owned, onOpened: articles.reload, onNotice: setNotice }}
       compared={compared[i.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [i.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }}
       ai={hasAi ? {
         status: ai, known, sources: { ...sources, shown: null }, running, isBusy: isTalking, onWriting: setExplaining, portfolio: entryTools.portfolio, onRetryConnection: connectAi,
@@ -1023,6 +1036,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
                   tool={item ? tool : "cursor"}
                   drawingColor={drawingColor}
                   marks={marks} average={average ? average.cost / average.shares : null}
+                  news={titles} onNews={(days) => openCompany(written!.symbol, "news", days)}
                   drawings={itemDrawings}
                   selected={selected}
                   onDrawings={changeDrawings}
@@ -1120,13 +1134,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {popup?.kind === "symbol" && <SymbolSearch title={t(isBusiness ? "Find a company" : "Change symbol")} instruments={instruments} initial={popup.initial} allowRatio={!isBusiness} onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings focus={focus} onFocus={fixedFocus ? null : setFocus} goodValue={panels.goodValue} onGoodValue={(goodValue) => setPanels((p) => ({ ...p, goodValue }))} ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} recap={panels.recap} onRecap={(on) => setPanels((p) => ({ ...p, recap: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
+        <Settings focus={focus} onFocus={fixedFocus ? null : setFocus} goodValue={panels.goodValue} onGoodValue={(goodValue) => setPanels((p) => ({ ...p, goodValue }))} ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} recap={panels.recap} onRecap={(on) => setPanels((p) => ({ ...p, recap: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} newsMarks={panels.newsMarks} onNewsMarks={(on) => setPanels((p) => ({ ...p, newsMarks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />
       )}
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
-      {popup?.kind === "company" && companyOf(popup.symbol) && business(companyOf(popup.symbol)!, false)}
+      {popup?.kind === "company" && companyOf(popup.symbol) && business(companyOf(popup.symbol)!, false, popup.tab, popup.days)}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}
@@ -1142,9 +1156,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
         <IndicatorSettings onEdit={(indicator) => setPopup({ kind: "own", indicator })} indicator={config.indicators.find((i) => i.id === popup.indicator)!} onClose={() => setPopup(null)}
           onSave={(next) => { setConfig({ indicators: config.indicators.map((i) => (i.id === next.id ? next : i)) }); setPopup(null); }} />
       )}
-      {popup?.kind === "news" && !isBusiness && <NewsDialog {...scriptNews} onClose={() => setPopup(null)} />}
+      {popup?.kind === "news" && !isBusiness && <NewsDialog {...scriptNews} mine={{ items: myArticles.items, loading: myArticles.loading, isEmpty: !followed, unread: companyNews.unread, onRead: companyNews.markRead, sources: articles.overview?.sources ?? [], instruments, owned,
+        onOpen: pickSymbol, onMark: markMine, onAll: () => { setPopup(null); showNews(); } }} onClose={() => setPopup(null)} />}
       {popup?.kind === "news" && isBusiness && (
-        <CompanyNews news={companyNews} owned={owned} limit={panels.goodValue} scriptsUnread={news.unread} scripts={<ScriptNews {...scriptNews} />}
+        <CompanyNews news={companyNews} owned={owned} limit={panels.goodValue} scriptsUnread={news.unread} scripts={<ScriptNews {...scriptNews} />} sources={articles.overview?.sources ?? []} onArticle={(a) => markMine(a, { opened: true })}
           onOpen={(symbol, tab) => { setCompanyTab(tab); setJumps((n) => n + 1); openCompany(symbol); }} onSettings={() => setPopup({ kind: "preferences" })} onClose={() => setPopup(null)} />
       )}
       {popup?.kind === "columns" && <ColumnsDialog columns={columns.map((l) => l.id)} measures={measures} ready={isBusiness ? BUSINESS_LENSES : LENSES} isClassic={isClassic && !isBusiness} onClose={() => setPopup(null)}

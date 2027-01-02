@@ -99,7 +99,7 @@ function FeesForm({ fees, onFees }: { fees: BrokerFees | null; onFees: (fees: Br
   );
 }
 
-export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, newsMarks, onNewsMarks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   focus: Focus;
   /** Null when .env decides */ onFocus: ((f: Focus) => void) | null;
   goodValue: number;
@@ -115,6 +115,8 @@ export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, s
   layout: PageLayout;
   glass: boolean;
   marks: boolean;
+  newsMarks: boolean;
+  onNewsMarks: (on: boolean) => void;
   theme: ThemeChoice;
   language: Language;
   metalUnit: MetalUnit;
@@ -184,6 +186,10 @@ export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, s
           <label className="mt-3 flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 hover:border-muted">
             <span><span className="block font-semibold">{t("My trades on the chart")}</span><span className="block text-xs text-muted">{t("Purchases, sales, dividends and your average price, from the portfolio")}</span></span>
             <input type="checkbox" role="switch" className="switch" checked={marks} onChange={(e) => onMarks(e.target.checked)} />
+          </label>
+          <label className="mt-3 flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 hover:border-muted">
+            <span><span className="block font-semibold">{t("News on the chart")}</span><span className="block text-xs text-muted">{t("Marks with N below the price of a company. A click opens the news of those days.")}</span></span>
+            <input type="checkbox" role="switch" className="switch" checked={newsMarks} onChange={(e) => onNewsMarks(e.target.checked)} />
           </label>
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-muted">{t("Drag the lines between the parts of the page to resize them.")}</p>

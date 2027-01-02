@@ -123,6 +123,17 @@ A **ratio** divides one price by another. Type two symbols with a slash in the s
 > [!NOTE]
 > The sources only offer their newest articles. News from before you installed this, or from a longer time when the app was off, are missing. The app finds the companies by their names, so sometimes it misses one or connects the wrong one.
 
+### One company
+
+- **On the chart,** marks with **N** at the bottom of the price show when there was news about the company. Point at one to read the titles, and click it to open the news of those days. Marks that would be too close become one. You can hide them in **Settings**, under **News on the chart**.
+- **In its window,** the tab **News** has everything about it. The button **News** on the card of the company opens it directly.
+
+### The bell
+
+The number on the **bell** counts what is new about your companies and in your scripts. Your companies are those in your portfolio and in your own lists. Lists that a script fills don't count.
+
+Opening the window marks the news as read. What is older than 14 days doesn't count as new. In the [fundamentals focus](#whats-new) the same window also has dividends, yearly reports and good prices.
+
 ## News from your scripts
 
 The app can watch the market for you. It runs your saved scripts after every price update and tells you what changed on their lists.
@@ -131,7 +142,7 @@ The app can watch the market for you. It runs your saved scripts after every pri
 2. Press **Save** and choose what you want to hear about: only what is new on the list, or also what is no longer on it.
 3. The **bell** at the top shows how many news you haven't read.
 
-In the window of the bell, click a company to open its chart, or **Whole list** to run the script. At the bottom you choose which scripts you follow.
+In the window of the bell, open **Your scripts**. Click a company to open its chart, or **Whole list** to run the script. At the bottom you choose which scripts you follow.
 
 - **Every trading day is compared with the one before.** The first news therefore come at once, about the last trading day.
 - **The app must be open.** If it was closed, it looks at the days you missed the next time you open it, up to ten trading days.
@@ -313,6 +324,7 @@ In this focus the bell opens one list with everything new about the companies. T
 
 | Kind | What it shows |
 | --- | --- |
+| **In the media** | Articles about the companies in your portfolio and in your own lists |
 | **Announcements** | What companies sent to the exchanges in the last four months. A click opens the official page. |
 | **Dividends** | Those ahead stand on top, with the days until the first day without the dividend or until the payment. Below are those of the last year. |
 | **Yearly reports** | The newest report of each company, with the change of sales and profit |
@@ -376,6 +388,7 @@ Open it with **Fundamentals** on the card of a company, in the details of a hold
 | **Comparison** | The company next to its own past, and next to up to four others |
 | **Fair value** | A calculator for the price that would be right today |
 | **Owners** | [Who owns the company](#owners) and who decides |
+| **News** | [Articles and announcements](#news) about the company |
 | **About the company** | A description, its reports as PDF and its latest announcements |
 
 - **Click a row** to see what the number means, and a chart of it over the years.

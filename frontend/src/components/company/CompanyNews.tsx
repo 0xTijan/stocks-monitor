@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { CompanyItem, daysBetween, DividendItem, NewsKind, nextDay, ValueItem } from "@/lib/companyNews";
 import { changeColor, dayOf, formatDate, formatPercent, formatPrice, formatTwo, withEuro, withPercent } from "@/lib/format";
+import { Article, NewsSource, sourceName } from "@/lib/articles";
 import { t, Text } from "@/lib/language";
 import Logo from "../terminal/Logo";
 import type { CompanyNewsState } from "../terminal/useCompanyNews";
@@ -10,8 +11,8 @@ import { Button, Dialog, inputClass } from "../terminal/ui";
 import type { CompanyTab } from "./CompanyWindow";
 
 type Shown = "all" | NewsKind | "scripts";
-const KINDS: [Shown, Text][] = [["all", "All"], ["announcements", "Announcements"], ["dividends", "Dividends"], ["reports", "Yearly reports"], ["value", "Good value"], ["scripts", "Your scripts"]];
-const TABS: Record<NewsKind, CompanyTab> = { announcements: "about", dividends: "dividends", reports: "results", value: "valuation" };
+const KINDS: [Shown, Text][] = [["all", "All"], ["articles", "In the media"], ["announcements", "Announcements"], ["dividends", "Dividends"], ["reports", "Yearly reports"], ["value", "Good value"], ["scripts", "Your scripts"]];
+const TABS: Record<NewsKind, CompanyTab> = { articles: "news", announcements: "news", dividends: "dividends", reports: "results", value: "valuation" };
 /** Days at once */
 const FIRST = 15;
 
@@ -36,8 +37,14 @@ function Trend({ item: { last, yearly } }: { item: ValueItem }) {
   );
 }
 
-function content(i: CompanyItem, open: () => void): ReactNode {
+function content(i: CompanyItem, open: () => void, sources: NewsSource[], onOpened: (i: CompanyItem) => void): ReactNode {
   switch (i.kind) {
+    case "articles": return (
+      <>
+        <a className={link} href={i.article.url} target="_blank" rel="noopener noreferrer" onClick={() => onOpened(i)} onAuxClick={(e) => { if (e.button === 1) onOpened(i); }}>{i.article.title}</a>
+        <span className="block text-xs text-muted">{sourceName(i.article, sources)}</span>
+      </>
+    );
     case "announcements": return (
       <>
         <a className={link} href={i.url} target="_blank" rel="noopener noreferrer">{i.title}</a>
@@ -75,8 +82,8 @@ const Payout = ({ item: i, open }: { item: DividendItem; open: () => void }) => 
 );
 
 /** What is new about the companies: announcements, dividends, yearly reports and good prices. The news from scripts are one tab further. */
-export default function CompanyNews({ news, owned, limit, scriptsUnread, scripts, onOpen, onSettings, onClose }: {
-  news: CompanyNewsState; /** Symbols in the portfolio */ owned: Set<string>; limit: number; scriptsUnread: number; /** The news from scripts */ scripts: ReactNode;
+export default function CompanyNews({ news, owned, limit, scriptsUnread, scripts, sources, onArticle, onOpen, onSettings, onClose }: {
+  news: CompanyNewsState; /** Symbols in the portfolio */ owned: Set<string>; limit: number; scriptsUnread: number; /** The news from scripts */ scripts: ReactNode; /** Of the articles */ sources: NewsSource[]; /** Was opened */ onArticle: (a: Article) => void;
   onOpen: (symbol: string, tab: CompanyTab) => void; onSettings: () => void; onClose: () => void;
 }) {
   const [shown, setShown] = useState<Shown>("all");
@@ -108,12 +115,13 @@ export default function CompanyNews({ news, owned, limit, scriptsUnread, scripts
           {owned.has(i.instrument.symbol) && <span className="shrink-0 rounded-full border border-line px-1.5 text-xs text-muted">{t("yours")}</span>}
           {fresh.has(i.id) && <span className="size-2 shrink-0 rounded-full bg-accent"><span className="sr-only">{t("Unread")}</span></span>}
         </p>
-        {content(i, () => onOpen(i.instrument.symbol, TABS[i.kind]))}
+        {content(i, () => onOpen(i.instrument.symbol, TABS[i.kind]), sources, (x) => { if (x.kind === "articles" && !x.article.opened) onArticle(x.article); })}
       </div>
       {side}
     </li>
   );
   const empty: Record<NewsKind, string> = {
+    articles: t("There are no articles about the companies in your portfolio and in your own lists yet."),
     announcements: t("No announcements are saved yet. After the first start it takes a few minutes until all companies are checked."),
     dividends: t("No dividends in the last year."), reports: t("No yearly reports in the last year."),
     value: t("No company has a P/E of {n} of its usual one or less.", { n: part }),
@@ -132,6 +140,7 @@ export default function CompanyNews({ news, owned, limit, scriptsUnread, scripts
         {shown === "scripts" ? scripts : (
           <>
             {owned.size > 0 && <label className="mb-3 flex w-fit items-center gap-2"><input type="checkbox" className="accent-accent" checked={mine} onChange={(e) => setMine(e.target.checked)} />{t("Only companies that I own")}</label>}
+            {shown === "articles" && past.length > 0 && <p className="mb-3 text-muted">{t("About the companies in your portfolio and in your own lists.")}</p>}
             {shown === "value" && (
               <p className="mb-3 max-w-prose text-muted">{t("Companies whose P/E is {n} of their usual one or less. The usual one is the middle one of past years. It is a reason to look closer and no advice.", { n: part })}{" "}
                 <button type="button" className="text-accent underline" onClick={onSettings}>{t("Change the limit")}</button></p>

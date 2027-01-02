@@ -194,6 +194,13 @@ export const readNews = async (q: NewsQuery) => {
     };
 };
 
+const MOST_TITLES = 2000;
+/** Everything about one company, with only what a mark on a chart needs. The newest first. */
+export const readTitles = async (language: 'en' | 'sl', isin: string) => {
+    const { rows } = await pool.query(`WITH ${EVERYTHING()} SELECT published, day_only, title FROM everything WHERE $4 = ANY(isins) ORDER BY published DESC, id DESC LIMIT ${MOST_TITLES}`, [language, shownIds, null, isin]);
+    return rows.map(r => ({ published: r.published, dayOnly: r.day_only, title: r.title }));
+};
+
 const WEEK_DAYS = 7;
 const MOST_COMPANIES = 8;
 /** How much is new, when the last one came, which companies were in the news of the week, and how the sources are doing */

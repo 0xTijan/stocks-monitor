@@ -10,10 +10,13 @@ import {
 import { getLanguage, t, Text } from "@/lib/language";
 import { Position } from "@/lib/portfolio";
 import type { Known } from "@/lib/suggest";
+import type { NewsDays } from "@/lib/articles";
 import type { Theme } from "@/lib/theme";
 import Logo from "../terminal/Logo";
 import { Button, Dialog, Icon } from "../terminal/ui";
 import type { EntryStart } from "../portfolio/EntryDialog";
+import CompanyArticles, { CompanyArticlesTools } from "../news/CompanyArticles";
+import { useTitles } from "../news/useTitles";
 import About from "./About";
 import Bars from "./Bars";
 import Compare from "./Compare";
@@ -28,9 +31,9 @@ import PriceLine from "./PriceLine";
 import ReportedLists from "./ReportedLists";
 import Statement from "./Statement";
 
-export type CompanyTab = "overview" | "valuation" | "results" | "balance" | "dividends" | "owners" | "compare" | "fair" | "about";
+export type CompanyTab = "overview" | "news" | "valuation" | "results" | "balance" | "dividends" | "owners" | "compare" | "fair" | "about";
 const TABS: [CompanyTab, Text][] = [
-  ["overview", "Overview"], ["valuation", "Valuation"], ["results", "Results"], ["balance", "Balance sheet"], ["dividends", "Dividends"], ["owners", "Owners"], ["compare", "Comparison"], ["fair", "Fair value"], ["about", "About the company"],
+  ["overview", "Overview"], ["news", "News"], ["valuation", "Valuation"], ["results", "Results"], ["balance", "Balance sheet"], ["dividends", "Dividends"], ["owners", "Owners"], ["compare", "Comparison"], ["fair", "Fair value"], ["about", "About the company"],
 ];
 const INCOME: Part[] = ["income", "cash"];
 const POSITION: Part[] = ["balance"];
@@ -49,8 +52,8 @@ export interface CompanyAi {
 }
 
 /** Everything the app knows about the business of a company */
-export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", onTab, onReported, ai, theme, page, onClose }: {
-  instrument: Instrument; instruments: Instrument[]; start?: CompanyTab; onTab?: (tab: CompanyTab) => void;
+export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", startDays = null, onTab, news, newsMarks, onReported, ai, theme, page, onClose }: {
+  instrument: Instrument; instruments: Instrument[]; start?: CompanyTab; /** Of the news */ startDays?: NewsDays | null; news: CompanyArticlesTools; /** Also as marks below the price */ newsMarks: boolean; onTab?: (tab: CompanyTab) => void;
   /** Set when it is a part of the page and not a window */ page?: { refresh: number }; theme: Theme;
   /** What the user owns of it */ position: Position | undefined; hideMoney: boolean;
   /** Symbols it was compared with the last time */ compared: string[]; onCompared: (symbols: string[]) => void; /** The window of another company */ onOpen: (symbol: string) => void;
@@ -62,6 +65,8 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
   const [data, setData] = useState<(Loaded & { owners: CompanyOwners | null | undefined }) | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState(start);
+  const [newsDays, setNewsDays] = useState(startDays);
+  const titles = useTitles(page && newsMarks ? isin : undefined, page?.refresh);
   const [picked, setPicked] = useState<Partial<Record<CompanyTab, string>>>({});
   const [editing, setEditing] = useState(false);
   /** Years without any number yet, to type in */
@@ -95,7 +100,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
     return { ...numbers, numbers, sources: Object.fromEntries(numbers.years.map((y) => [y.year, y.source])) };
   }, [data, added, instrument]);
 
-  const go = (to: CompanyTab, row?: string) => { setTab(to); onTab?.(to); setAsking(false); if (row) setPicked((p) => ({ ...p, [to]: row })); };
+  const go = (to: CompanyTab, row?: string) => { setTab(to); setNewsDays(null); onTab?.(to); setAsking(false); if (row) setPicked((p) => ({ ...p, [to]: row })); };
   const heading = (
     <div className="flex min-w-0 items-center gap-3">
       <Logo symbol={instrument.symbol} size={36} />
@@ -112,7 +117,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
   if (shown && data) {
     const { kind, years, all, now, dividends, scale, sources, numbers } = shown;
     const withToday = [now, ...all];
-    const groups: Record<Exclude<CompanyTab, "overview" | "owners" | "compare" | "fair" | "about">, Group[]> =
+    const groups: Record<Exclude<CompanyTab, "overview" | "news" | "owners" | "compare" | "fair" | "about">, Group[]> =
       { valuation: rowsFor(VALUATION, kind), results: rowsFor(RESULTS, kind), balance: rowsFor(BALANCE, kind), dividends: rowsFor(DIVIDENDS, kind) };
     const columns: Record<keyof typeof groups, Moment[]> = { valuation: withToday, results: all, balance: all, dividends };
     const table = (of: keyof typeof groups, canEdit = false) => (
@@ -159,7 +164,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
       );
       content = (
         <div className="space-y-5">
-          {page && <PriceLine symbol={instrument.symbol} theme={theme} refresh={page.refresh} reported={data.reported} years={years} onMark={go} />}
+          {page && <PriceLine symbol={instrument.symbol} theme={theme} refresh={page.refresh} reported={data.reported} years={years} news={titles} onMark={(kind, days) => { go(kind); if (days) setNewsDays(days); }} />}
           {all.length === 0 && nothing}
           {all.length > 0 && <div className="grid gap-x-8 gap-y-5 @3xl:grid-cols-2"><Score numbers={numbers} /><StandsOut numbers={numbers} onRow={openRow} /></div>}
           {ai && all.length > 0 && <Explain instrument={instrument} numbers={numbers} known={ai.known} isReady={ai.status.state === "ready"} isBusy={ai.isBusy || isAnswering} onWriting={setExplaining} />}
@@ -207,6 +212,8 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
       </>
     );
   }
+
+  if (tab === "news") content = <CompanyArticles {...news} instrument={instrument} instruments={instruments} days={newsDays} onDays={setNewsDays} onOpen={onOpen} />;
 
   const body = (
     <div className="@container/body flex min-h-0 flex-1 flex-col">

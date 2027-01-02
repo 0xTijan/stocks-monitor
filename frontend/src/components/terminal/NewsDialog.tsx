@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import { t } from "@/lib/language";
 import { canWatch, News, NewsItem } from "@/lib/news";
 import { OwnScript } from "@/lib/own";
+import MyArticles, { MyArticlesProps } from "../news/MyArticles";
 import Logo from "./Logo";
 import { Button, Dialog, Icon, inputClass } from "./ui";
 
@@ -25,9 +26,23 @@ export interface ScriptNewsProps {
   onScripts: (all: OwnScript[]) => void; onRead: () => void; onPick: (symbol: string) => void; onRun: (code: string) => void; onEditor: () => void;
 }
 
-/** What changed in the results of the scripts that the user follows */
-export default function NewsDialog({ onClose, ...news }: ScriptNewsProps & { onClose: () => void }) {
-  return <Dialog title={t("News from your scripts")} size="max-w-2xl" onClose={onClose}><div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm"><ScriptNews {...news} /></div></Dialog>;
+/** What is new about the companies of the user, and in the results of the scripts that they follow */
+export default function NewsDialog({ mine, onClose, ...news }: ScriptNewsProps & { mine: MyArticlesProps; onClose: () => void }) {
+  const unread = news.items.filter((i) => !i.read).length;
+  const [shown, setShown] = useState<"companies" | "scripts">(mine.unread.length === 0 && unread > 0 ? "scripts" : "companies");
+  const tabs = [["companies", "Your companies", mine.unread.length], ["scripts", "Your scripts", unread]] as const;
+  return (
+    <Dialog title={t("What’s new")} size="max-w-2xl" tall onClose={onClose}>
+      <div className="flex shrink-0 items-center gap-1 border-b border-line px-3 py-2" role="group" aria-label={t("Kind of news")}>
+        {tabs.map(([id, name, count]) => (
+          <button key={id} type="button" aria-pressed={id === shown} onClick={() => setShown(id)} className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm hover:bg-ink/8 ${id === shown ? "bg-selected font-semibold" : "text-muted"}`}>
+            {t(name)}{id !== shown && count > 0 && <span className="text-xs text-accent">{count}</span>}
+          </button>
+        ))}
+      </div>
+      <div key={shown} className="min-h-0 flex-1 overflow-y-auto p-4 text-sm max-md:p-3">{shown === "companies" ? <MyArticles {...mine} /> : <ScriptNews {...news} />}</div>
+    </Dialog>
+  );
 }
 
 export function ScriptNews({ items, states, running, scripts, nameOf, onScripts, onRead, onPick, onRun, onEditor }: ScriptNewsProps) {

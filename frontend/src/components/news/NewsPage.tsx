@@ -1,14 +1,16 @@
 "use client";
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { checkNews, Instrument, loadNews, markNews } from "@/lib/api";
-import { Article, dayOfArticle, EXCHANGE, NewsOverview, NewsTime, NewsTopic, sourceName, timeOf, timeSpan } from "@/lib/articles";
+import { checkNews, Instrument } from "@/lib/api";
+import { EXCHANGE, NewsOverview, NewsTime, NewsTopic, timeSpan } from "@/lib/articles";
 import { dayOf, formatDate } from "@/lib/format";
 import { getLanguage, t, tData, Text } from "@/lib/language";
 import { Section } from "../portfolio/Insights";
 import Brand from "../terminal/Brand";
 import Logo from "../terminal/Logo";
-import { Button, Icon, IconButton, inputClass } from "../terminal/ui";
+import { Button, Icon, inputClass } from "../terminal/ui";
+import ArticleDays from "./ArticleDays";
+import { useArticleList } from "./useArticleList";
 
 const TOPICS: [NewsTopic, Text][] = [["companies", "Companies"], ["economy", "Economy"], ["saved", "Saved"]];
 const TIMES: [NewsTime, Text][] = [["any", "Any time"], ["today", "Today"], ["week", "Last 7 days"], ["month", "Last 30 days"], ["days", "Choose days"]];
@@ -43,44 +45,25 @@ export default function NewsPage({ instruments, owned, lists, since, overview, o
   // as text, so that a new price doesn't load the list again
   const isins = who === "" || topic === "economy" ? null : companies.filter((c) => (who === MINE ? owned.has(c.symbol) : lists.find((l) => l.id === who)?.symbols.includes(c.symbol) ?? c.isin === who)).map((c) => c.isin).join();
 
-  const [list, setList] = useState<{ items: Article[]; next: string | null; /** The newest one at that time */ newest: string | null } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [nonce, setNonce] = useState(0);
-  const asked = useRef(0);
   const newest = overview?.newest ?? null;
   // the overview can come before or after the list
   const latest = useRef(newest);
+  /** The newest one when the list was loaded */
+  const [known, setKnown] = useState<string | null>(null);
   useEffect(() => {
     latest.current = newest;
-    if (newest) setList((old) => (old && !old.newest ? { ...old, newest } : old));
+    if (newest) setKnown((old) => old ?? newest);
   }, [newest]);
-  const load = async (after?: string) => {
-    const id = ++asked.current;
-    setBusy(true);
-    try {
-      const found = isins === "" ? { items: [], next: null } : await loadNews({
-        language: getLanguage(), topic: topic === "saved" ? undefined : topic, saved: topic === "saved", isins: isins ?? undefined, sources: source || undefined, search: search || undefined,
-        ...timeSpan(time, days.from, days.until), since, onlyNew, after,
-      });
-      if (id !== asked.current) return;
-      setList((old) => (after && old ? { ...old, items: [...old.items, ...found.items], next: found.next } : { ...found, newest: latest.current }));
-      setFailed(false);
-    } catch {
-      if (id === asked.current) setFailed(true);
-    } finally {
-      if (id === asked.current) setBusy(false);
-    }
-  };
-  const isReady = since !== undefined;
-  useEffect(() => {
-    if (isReady) load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isReady, since, topic, isins, source, time, days, search, onlyNew, nonce]);
-  const reload = () => { setNonce((n) => n + 1); };
-  const hasArrived = !!list?.newest && !!newest && newest > list.newest;
+  const { list, busy, failed, reload, more, mark } = useArticleList({
+    query: since === undefined ? "wait" : isins === "" ? "nothing" : {
+      language: getLanguage(), topic: topic === "saved" ? undefined : topic, saved: topic === "saved", isins: isins ?? undefined, sources: source || undefined, search: search || undefined,
+      ...timeSpan(time, days.from, days.until), since, onlyNew,
+    },
+    onLoaded: () => setKnown(latest.current), onOpened: onOverview, onNotice,
+  });
+  const hasArrived = !!known && !!newest && newest > known;
 
+  const [checking, setChecking] = useState(false);
   const check = async () => {
     setChecking(true);
     try {
@@ -93,43 +76,11 @@ export default function NewsPage({ instruments, owned, lists, since, overview, o
       setChecking(false);
     }
   };
-  const mark = (a: Article, change: { saved?: boolean; opened?: boolean }) => {
-    const put = (c: Partial<Article>) => setList((old) => old && { ...old, items: old.items.map((x) => (x.id === a.id ? { ...x, ...c } : x)) });
-    put(change);
-    markNews(a.id, change).then(() => { if (change.opened) onOverview(); }, () => { put({ saved: a.saved, opened: a.opened }); onNotice(t("Your last change could not be saved. Is the backend running?")); });
-  };
-  const open = (a: Article) => { if (!a.opened) mark(a, { opened: true }); };
 
   const isFiltered = who !== "" && topic !== "economy" || source !== "" || time !== "any" || search !== "" || onlyNew;
   const clear = () => { setWho(""); setSource(""); setTime("any"); setDays({ from: "", until: "" }); setTyped(""); setSearch(""); setOnlyNew(false); };
   const today = dayOf(new Date());
-  const dates = [...new Set(list?.items.map(dayOfArticle))];
   const sources = overview?.sources ?? [];
-
-  const row = (a: Article) => {
-    const about = a.isins.flatMap((i) => byIsin.get(i) ?? []);
-    const time = timeOf(a);
-    return (
-      <li key={a.id} className="flex gap-3 border-t border-line/60 py-3 first:border-t-0">
-        {about[0] ? <button type="button" tabIndex={-1} aria-hidden className="h-fit shrink-0" onClick={() => onOpen(about[0].symbol)}><Logo symbol={about[0].symbol} size={34} /></button>
-          : <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-raised text-muted"><Icon name="news" size={17} /></span>}
-        <article className="min-w-0 flex-1 leading-snug">
-          <p className="flex items-center gap-1.5 text-xs text-muted">
-            {a.isNew && !a.opened && <span className="size-2 shrink-0 rounded-full bg-accent"><span className="sr-only">{t("New")}</span></span>}
-            <span className="truncate">{sourceName(a, sources)}{time && ` · ${time}`}</span>
-          </p>
-          <h3 className="mt-0.5"><a href={a.url} target="_blank" rel="noopener noreferrer" onClick={() => open(a)} onAuxClick={(e) => { if (e.button === 1) open(a); }}
-            className={`break-words text-[0.95rem] hover:underline ${a.opened ? "text-muted" : "font-semibold"}`}>{a.title}</a>
-            {a.more > 0 && <span className="text-sm text-muted"> {t("and {n} older with the same title", { n: a.more })}</span>}</h3>
-          {a.summary && <p className="mt-0.5 line-clamp-2 max-w-prose text-sm text-muted">{a.summary}</p>}
-          {about.length > 0 && <p className="mt-1.5 flex flex-wrap gap-1.5">{about.map((i) => (
-            <button key={i.isin} type="button" onClick={() => onOpen(i.symbol)} className="rounded-full border border-line px-2 py-0.5 text-xs hover:bg-ink/8">{i.name}{owned.has(i.symbol) && <span className="text-muted"> · {t("yours")}</span>}</button>
-          ))}</p>}
-        </article>
-        <IconButton icon="star" filled={a.saved} aria-pressed={undefined} className={`-mr-1.5 -mt-1 ${a.saved ? "text-accent" : "text-muted"}`} label={a.saved ? t("Remove from saved") : t("Save for later")} onClick={() => mark(a, { saved: !a.saved })} />
-      </li>
-    );
-  };
 
   const top = overview?.top.flatMap(({ isin, count }) => { const i = byIsin.get(isin); return i ? [{ i, count }] : []; }) ?? [];
   const select = `${inputClass} w-auto! min-w-0 max-md:flex-1 max-md:basis-[45%]`;
@@ -184,13 +135,8 @@ export default function NewsPage({ instruments, owned, lists, since, overview, o
                   : t("There is no news yet. The app looks for it at the start and every hour.")}
               </p>
             )}
-            {dates.map((day) => (
-              <section key={day} className="mb-4">
-                <h2 className="text-xs font-semibold text-muted">{day === today ? t("Today") : formatDate(day)}</h2>
-                <ul>{list!.items.filter((a) => dayOfArticle(a) === day).map(row)}</ul>
-              </section>
-            ))}
-            {list?.next && <Button disabled={busy} className="border border-line" onClick={() => load(list.next!)}>{t("Show older news")}</Button>}
+            <ArticleDays items={list?.items ?? []} sources={sources} byIsin={byIsin} owned={owned} onOpen={onOpen} onMark={mark} />
+            {list?.next && <Button disabled={busy} className="border border-line" onClick={more}>{t("Show older news")}</Button>}
           </section>
 
           <aside className="cells flex min-w-0 flex-col gap-3 max-md:gap-2">

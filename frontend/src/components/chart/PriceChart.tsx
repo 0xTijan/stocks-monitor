@@ -1,7 +1,7 @@
 "use client";
 
 import { t, Text } from "@/lib/language";
-import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AreaSeries, BarSeries, CandlestickSeries, createChart, createSeriesMarkers, CrosshairMode, HistogramSeries, IChartApi, ISeriesApi,
   LineSeries, LineStyle, Logical, MouseEventParams, PriceScaleMode, SeriesType, Time,
@@ -14,6 +14,8 @@ import { isDashed, REST, slotColor, Theme } from "@/lib/theme";
 import { DrawingLayer } from "./DrawingLayer";
 import { Mark } from "@/components/portfolio/usePortfolios";
 import Splitter from "@/components/terminal/Splitter";
+import type { NewsDays, NewsTitle } from "@/lib/articles";
+import NewsMarks from "./NewsMarks";
 import Overview from "./Overview";
 
 export type ChartStyle = "candles" | "bars" | "line" | "area";
@@ -42,6 +44,9 @@ interface Props {
   /** Trades from the portfolio, and the average price of the shares that are owned */
   marks: Mark[];
   average: number | null;
+  /** About the company of the chart */
+  news: NewsTitle[];
+  onNews: (days: NewsDays) => void;
   drawings: Drawing[];
   selected: string | null;
   onDrawings: (drawings: Drawing[]) => void;
@@ -138,6 +143,7 @@ export default function PriceChart(props: Props) {
   latest.current = props;
 
   const [paneTops, setPaneTops] = useState<{ pane: number; top: number }[]>([{ pane: 0, top: 0 }]);
+  const [priceHeight, setPriceHeight] = useState(0);
   const [chart, setChart] = useState<IChartApi | null>(null);
   const [closes, setCloses] = useState<{ time: string; close: number | null }[]>([]);
   const [hoverTime, setHoverTime] = useState<string | null>(null);
@@ -151,6 +157,7 @@ export default function PriceChart(props: Props) {
       top += p.getHeight() + 1;
       return entry;
     });
+    setPriceHeight(chart.panes()[0].getHeight());
     setPaneTops((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
   }, []);
 
@@ -374,6 +381,8 @@ export default function PriceChart(props: Props) {
     }
   }, [highlighted, model, hidden, style, theme, background]);
 
+  const candleTimes = useMemo(() => closes.map((c) => c.time), [closes]);
+
   // ---- drawing with the pointer
   const draft = useRef<Drawing | null>(null);
   const [measured, setMeasured] = useState<Drawing | null>(null);
@@ -505,6 +514,7 @@ export default function PriceChart(props: Props) {
     <div className="absolute inset-0 flex flex-col">
      <div className="relative min-h-0 flex-1">
       <div ref={container} className={`absolute inset-0 ${tool === "cursor" ? "" : "touch-none"}`} />
+      {chart && props.news.length > 0 && <NewsMarks chart={chart} times={candleTimes} titles={props.news} bottom={priceHeight} isDrawing={tool !== "cursor"} onOpen={props.onNews} />}
       {paneTops.map(({ pane, top }) => (
         <div key={pane} className="pointer-events-none absolute left-2 right-20 z-10" style={{ top: top + 6 }}>
           {legend(pane, hoverTime)}

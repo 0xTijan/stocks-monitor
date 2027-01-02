@@ -31,7 +31,7 @@ export function useValuation({ symbol, kind }: Instrument, refresh: number) {
   return values;
 }
 
-export default function CompanyCard({ instrument, stat, holding, hideMoney, refresh, plain, onPortfolio, onAddTrade, onNumbers }: {
+export default function CompanyCard({ instrument, stat, holding, hideMoney, refresh, plain, onPortfolio, onAddTrade, onNumbers, onNews }: {
   instrument: Instrument;
   stat: Stat | undefined;
   /** When it is in the portfolio */
@@ -45,6 +45,7 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, refr
   onAddTrade: () => void;
   /** Opens the window with its business */
   onNumbers: () => void;
+  onNews: () => void;
 }) {
   const [more, setMore] = useState(false);
   const { pe, dividend_yield } = useValuation(instrument, refresh);
@@ -96,7 +97,7 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, refr
           <div key={String(label)} title={about || undefined} className="flex justify-between gap-4"><dt className="shrink-0 text-muted">{label}</dt><dd className="text-right">{value}</dd></div>
         ))}
       </dl>
-      {instrument.kind === "stock" && <Button className="mt-2 border border-line" title={t("Revenue, profit, debt, dividends and reports (key 0)")} onClick={onNumbers}><Icon name="ledger" size={16} />{t("Fundamentals")}</Button>}
+      {instrument.kind === "stock" && <div className="mt-2 flex flex-wrap gap-1.5"><Button className="border border-line" title={t("Revenue, profit, debt, dividends and reports (key 0)")} onClick={onNumbers}><Icon name="ledger" size={16} />{t("Fundamentals")}</Button><Button className="border border-line" onClick={onNews}><Icon name="news" size={16} />{t("News")}</Button></div>}
       {isMetal && <p className="mt-3 text-muted">{t("World market price: the dollar price of futures in New York, turned into euros at the rate of the same day. Coins and small bars cost more in a shop.")}</p>}
       {instrument.description && (
         <p className="mt-3 text-muted">

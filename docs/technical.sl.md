@@ -259,6 +259,8 @@ g_{\text{pričakovana}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n
 - **Seznam** sestavi `readNews` iz tabel `articles` in `announcements`. `next` v odgovoru je mesto, kjer se začne naslednja stran.
 - **Novo** je, kar je bilo shranjeno po času `since`, ki ga pošlje spletna stran. `useArticles.ts` ga hrani v `newsVisit` tabele `user_data`. Vrnitev v 30 minutah ga ne spremeni. Članki, starejši od 14 dni, niso nikoli novi, tudi če so bili najdeni šele zdaj.
 - **Stran** je `components/news/NewsPage.tsx`, na naslovu `/#news`. Naenkrat zahteva 50 novic, vsak filter pa je del zahteve. Če med branjem kaj pride, ponudi novo nalaganje in seznama ne premakne sama.
+- **Oznake na grafu** (`chart/NewsMarks.tsx`) so gumbi nad platnom. Novica pripada zadnji sveči, ki se začne na njen dan ali pred njim. Oznake, ki so si bliže od 20 pik, se združijo, začenši z najnovejšo. Skupine se zato spremenijo ob povečavi in ne ob premikanju grafa.
+- **Zvonček** vsakih pet minut vpraša za najnovejših 100 novic o podjetjih v portfelju in na uporabnikovih seznamih (`useMyArticles.ts`). Kar je bilo že videno, je v `seenNews`, za oba poudarka. Objava ima v obeh jezikih isti ključ, zato se po menjavi jezika ne vrne.
 
 ## API zaledja
 
@@ -283,6 +285,7 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /fundamentals/:isin/news` | Povezave do poročil in objav, `?language=sl` |
 | `GET /news` | Članki in objave, najnovejši najprej. `?language=`, `topic=companies` ali `economy`, `isins=`, `sources=`, `search=`, `from=`, `until=`, `since=`, `new=1`, `saved=1`, `limit=` in `after=` za naslednjo stran |
 | `GET /news/overview` | Koliko je novih po času `since=`, podjetja tedna ter viri s časom in napako zadnjega poskusa |
+| `GET /news/titles/:isin` | Dan in naslov do 2.000 novic o enem podjetju, za oznake na njegovem grafu |
 | `POST /news/check` | Takoj prebere vse vire in odgovori, ko konča |
 | `PUT /news/marks/:id` | `{ saved, opened }`, samo kar se spremeni |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Popravi eno glavno število ali popravek razveljavi |

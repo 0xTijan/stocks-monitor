@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { explainMistakes, InvalidInput } from '../../helpers/input';
-import { markNews, newsOverview, readNews, syncNews } from '../../services/news';
+import { markNews, newsOverview, readNews, readTitles, syncNews } from '../../services/news';
 
 const router = Router();
 const MOST = 200;
@@ -28,6 +28,7 @@ router.get('/', async (req, res) => {
     }));
 });
 router.get('/overview', async (req, res) => { res.json(await newsOverview(languageOf(req.query.language), moment(req.query.since))); });
+router.get('/titles/:isin', async (req, res) => { res.json(await readTitles(languageOf(req.query.language), req.params.isin)); });
 router.post('/check', async (_req, res) => { await syncNews(); res.sendStatus(204); });
 router.put('/marks/:id', async (req, res) => {
     const { saved, opened } = req.body ?? {};

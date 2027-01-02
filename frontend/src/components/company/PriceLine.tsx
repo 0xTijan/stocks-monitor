@@ -3,21 +3,25 @@
 import { PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { loadCloses, Reported } from "@/lib/api";
 import { changeColor, formatDate, formatPercent, formatPrice, perUnit, withEuro } from "@/lib/format";
+import { dayOfArticle, NewsDays, NewsTitle } from "@/lib/articles";
 import type { YearNumbers } from "@/lib/fundamentals";
 import { isMetal } from "@/lib/metals";
 import { t, Text } from "@/lib/language";
 import type { Theme } from "@/lib/theme";
+import { daysOf, titlesText } from "../chart/NewsMarks";
 
 type Span = "1Y" | "3Y" | "5Y" | "All";
 const SPANS: [Span, number][] = [["1Y", 1], ["3Y", 3], ["5Y", 5], ["All", 100]];
-interface Mark { kind: "dividends" | "results"; day: string; text: string }
+interface Mark { kind: "dividends" | "results" | "news"; day: string; text: string; news?: NewsTitle }
 interface Group { kind: Mark["kind"]; x: number; marks: Mark[] }
 
 const RIGHT = 56; // for the prices
 const TOP = 10;
 const MARK = 16;
-/** Two rows of marks, and the years below them */
-const MARKS: Record<Mark["kind"], number> = { dividends: 12, results: 32 };
+/** Rows of marks, and the years below them */
+const MARKS: Record<Mark["kind"], number> = { dividends: 12, results: 32, news: 52 };
+const KINDS = ["dividends", "results", "news"] as const;
+const NO_NEWS: NewsTitle[] = [];
 const time = (day: string) => Date.parse(`${day}T00:00:00Z`);
 
 /** Round prices for the lines across: 1, 2 or 5 and zeros */
@@ -28,9 +32,12 @@ function steps(low: number, high: number): number[] {
   return Array.from({ length: 6 }, (_, i) => (Math.ceil(low / step) + i) * step).filter((v) => v <= high);
 }
 
-/** The price over the years as one line. Dividends and yearly reports are marked below it. */
-export default function PriceLine({ symbol, theme, refresh, reported, years, tall, onMark }: {
-  symbol: string; theme: Theme; refresh: number; reported?: Reported; years?: YearNumbers[]; tall?: boolean; /** Opens the page with the numbers */ onMark?: (kind: Mark["kind"]) => void;
+/** What a mark says, one line for each */
+const textOf = ({ kind, marks }: Group) => (kind === "news" ? titlesText(marks.map((m) => m.news!).reverse()) : marks.map((m) => `${formatDate(m.day)}: ${m.text}`).join("\n"));
+
+/** The price over the years as one line. Dividends, yearly reports and news are marked below it. */
+export default function PriceLine({ symbol, theme, refresh, reported, years, news = NO_NEWS, tall, onMark }: {
+  symbol: string; theme: Theme; refresh: number; reported?: Reported; years?: YearNumbers[]; news?: NewsTitle[]; tall?: boolean; /** Opens the page with the numbers */ onMark?: (kind: Mark["kind"], days?: NewsDays) => void;
 }) {
   const [closes, setCloses] = useState<[string, number][] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -58,19 +65,21 @@ export default function PriceLine({ symbol, theme, refresh, reported, years, tal
   }, [closes, span]);
 
   const marks = useMemo((): Mark[] => {
-    if (!reported) return [];
+    const written = news.map((n): Mark => ({ kind: "news", day: dayOfArticle(n), text: n.title, news: n }));
+    if (!reported) return written;
     // one report: the day of the statement, or that of the earnings per share when there is none
     const reports = new Map<number, { day: string; eps?: number }>(reported.results.map((r) => [r.year, { day: r.published, eps: r.now }]));
     for (const y of years ?? []) if (y.published) reports.set(y.year, { ...reports.get(y.year), day: y.published });
     return [
       ...reported.dividends.map((d): Mark => ({ kind: "dividends", day: d.ex, text: t("Dividend {amount}", { amount: withEuro(formatPrice(d.now)) }) })),
       ...[...reports].map(([year, { day, eps }]): Mark => ({ kind: "results", day, text: eps === undefined ? t("Report of {year}", { year }) : t("Report of {year}: {amount} a share", { year, amount: withEuro(formatPrice(eps)).replace("€−", "−€") }) })),
+      ...written,
     ];
-  }, [reported, years]);
+  }, [reported, years, news]);
 
   const plotHeight = tall ? 300 : 170;
   const hasMarks = marks.length > 0;
-  const height = TOP + plotHeight + (hasMarks ? 46 : 0) + 20;
+  const height = TOP + plotHeight + (news.length > 0 ? 66 : hasMarks ? 46 : 0) + 20;
   const plot = useMemo(() => {
     const inner = width - RIGHT;
     if (shown.length < 2 || inner < 80) return null;
@@ -86,8 +95,8 @@ export default function PriceLine({ symbol, theme, refresh, reported, years, tal
     const every = Math.max(1, Math.floor(points.length / inner));
     const path = points.filter((_, i) => i % every === 0 || i === points.length - 1).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join("L");
     const groups: Group[] = [];
-    for (const kind of ["dividends", "results"] as const) {
-      for (const m of marks.filter((x) => x.kind === kind && x.day >= shown[0][0] && x.day <= shown.at(-1)![0]).sort((a, b) => (a.day < b.day ? -1 : 1))) {
+    for (const kind of KINDS) {
+      for (const m of marks.filter((x) => x.kind === kind && x.day >= shown[0][0] && (x.kind === "news" || x.day <= shown.at(-1)![0])).sort((a, b) => (a.day < b.day ? -1 : 1))) {
         const x = Math.max(MARK / 2, Math.min(inner - MARK / 2, toX(m.day)));
         const last = groups.at(-1);
         if (last?.kind === kind && x - last.x < MARK + 2) last.marks.push(m);
@@ -113,7 +122,7 @@ export default function PriceLine({ symbol, theme, refresh, reported, years, tal
   const change = shown.length > 1 ? ((point ?? end)[1] / shown[0][1] - 1) * 100 : null;
   const color = theme.accent;
   const row = (kind: Mark["kind"]) => TOP + plotHeight + MARKS[kind];
-  const names: Record<Mark["kind"], [Text, Text]> = { dividends: ["D", "Dividend"], results: ["R", "Yearly report"] };
+  const names: Record<Mark["kind"], [Text, Text]> = { dividends: ["D", "Dividend"], results: ["R", "Yearly report"], news: ["N", "News"] };
 
   return (
     <section aria-label={t("Price")}>
@@ -155,9 +164,9 @@ export default function PriceLine({ symbol, theme, refresh, reported, years, tal
               )}
             </svg>
             {plot.groups.map((g) => {
-              const text = g.marks.map((m) => `${formatDate(m.day)}: ${m.text}`).join("\n");
+              const text = textOf(g);
               return (
-                <button key={`${g.kind}${g.marks[0].day}`} type="button" aria-label={text} onClick={() => onMark?.(g.kind)}
+                <button key={`${g.kind}${g.marks[0].day}`} type="button" aria-label={text} onClick={() => onMark?.(g.kind, g.kind === "news" ? daysOf(g.marks.map((m) => m.news!)) : undefined)}
                   onPointerEnter={() => setOpen(g)} onPointerLeave={() => setOpen(null)} onFocus={() => setOpen(g)} onBlur={() => setOpen(null)}
                   className={`absolute flex items-center justify-center border border-muted bg-panel text-[0.625rem] font-semibold leading-none text-muted hover:border-accent hover:text-accent ${g.kind === "dividends" ? "rounded-full!" : "rounded-[3px]!"}`}
                   style={{ left: g.x - MARK / 2, top: row(g.kind) - MARK / 2, width: MARK, height: MARK }}>{t(names[g.kind][0])}</button>
@@ -166,7 +175,7 @@ export default function PriceLine({ symbol, theme, refresh, reported, years, tal
             {open && (
               <div role="tooltip" className="pointer-events-none absolute z-20 w-max max-w-64 -translate-x-1/2 whitespace-pre-line rounded-md bg-ink px-2.5 py-1.5 text-xs text-page"
                 style={{ left: Math.max(100, Math.min(width - 100, open.x)), bottom: height - row(open.kind) + MARK / 2 + 6 }}>
-                {open.marks.map((m) => `${formatDate(m.day)}: ${m.text}`).join("\n")}
+                {textOf(open)}
               </div>
             )}
           </>
@@ -174,7 +183,7 @@ export default function PriceLine({ symbol, theme, refresh, reported, years, tal
       </div>
       {plot && hasMarks && (
         <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
-          {(["dividends", "results"] as const).map((k) => <span key={k}><b className="font-semibold">{t(names[k][0])}</b> {t(names[k][1])}</span>)}
+          {KINDS.filter((k) => marks.some((m) => m.kind === k)).map((k) => <span key={k}><b className="font-semibold">{t(names[k][0])}</b> {t(names[k][1])}</span>)}
         </p>
       )}
     </section>

@@ -123,6 +123,17 @@ Ena sveča pokaže en dan ali daljši čas, če ga izberete. Barve so odvisne od
 > [!NOTE]
 > Viri ponujajo le svoje najnovejše članke. Novice izpred namestitve in iz daljšega časa, ko je bila aplikacija izklopljena, manjkajo. Aplikacija podjetja najde po imenih, zato kdaj katero spregleda ali poveže napačno.
 
+### Eno podjetje
+
+- **Na grafu** oznake **N** na dnu cene pokažejo, kdaj so bile novice o podjetju. Pokažite na oznako in prebrali boste naslove, klik pa odpre novice tistih dni. Oznake, ki bi bile preblizu, se združijo v eno. Skrijete jih v **Nastavitvah** pod **Novice na grafu**.
+- **V oknu podjetja** ima zavihek **Novice** vse o njem. Neposredno ga odpre gumb **Novice** na kartici podjetja.
+
+### Zvonček
+
+Število na **zvončku** šteje, kaj je novega o vaših podjetjih in v vaših skriptah. Vaša podjetja so tista v portfelju in na vaših seznamih. Seznami, ki jih polni skripta, ne štejejo.
+
+Ko odprete okno, so novice označene kot prebrane. Kar je starejše od 14 dni, ne šteje za novo. V [poudarku na poslovanju](#kaj-je-novega) so v istem oknu še dividende, letna poročila in ugodne cene.
+
 ## Novice iz vaših skript
 
 Aplikacija lahko spremlja trg namesto vas. Po vsaki posodobitvi cen zažene vaše shranjene skripte in pove, kaj se je na njihovih seznamih spremenilo.
@@ -131,7 +142,7 @@ Aplikacija lahko spremlja trg namesto vas. Po vsaki posodobitvi cen zažene vaš
 2. Pritisnite **Shrani** in izberite, kaj želite izvedeti: samo kaj je novo na seznamu ali tudi, česa ni več na njem.
 3. **Zvonec** na vrhu kaže, koliko novic še niste prebrali.
 
-V oknu zvonca kliknite podjetje, da odprete njegov graf, ali **Ves seznam**, da zaženete skripto. Na dnu izberete, katere skripte spremljate.
+V oknu zvončka odprite **Vaše skripte**. Kliknite podjetje, da odprete njegov graf, ali **Ves seznam**, da zaženete skripto. Na dnu izberete, katere skripte spremljate.
 
 - **Vsak trgovalni dan se primerja s prejšnjim.** Prve novice zato pridejo takoj, o zadnjem trgovalnem dnevu.
 - **Aplikacija mora biti odprta.** Če je bila zaprta, ob naslednjem odprtju pregleda zamujene dni, največ deset trgovalnih dni.
@@ -313,6 +324,7 @@ V tem poudarku zvonček odpre en seznam z vsem novim o podjetjih. Število na nj
 
 | Vrsta | Kaj pokaže |
 | --- | --- |
+| **V medijih** | Članki o podjetjih iz vašega portfelja in vaših seznamov |
 | **Objave** | Kaj so podjetja v zadnjih štirih mesecih poslala borzama. Klik odpre uradno stran. |
 | **Dividende** | Na vrhu so prihajajoče, s številom dni do prvega dne brez dividende ali do izplačila. Pod njimi so tiste iz zadnjega leta. |
 | **Letna poročila** | Zadnje poročilo vsakega podjetja s spremembo prihodkov in dobička |
@@ -376,6 +388,7 @@ Odprete ga z gumbom **Poslovanje** na kartici podjetja ali v podrobnostih delnic
 | **Primerjava** | Podjetje ob svoji preteklosti in ob največ štirih drugih |
 | **Poštena cena** | Računalo za ceno, ki bi bila danes prava |
 | **Lastniki** | [Kdo so lastniki podjetja](#lastniki) in kdo odloča |
+| **Novice** | [Članki in objave](#novice) o podjetju |
 | **O podjetju** | Opis, poročila v obliki PDF in zadnje objave |
 
 - **Kliknite vrstico** in videli boste, kaj število pomeni, ter njegov graf po letih.

@@ -259,6 +259,8 @@ g_{\text{expected}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n} (1
 - **The list** is put together by `readNews` from `articles` and `announcements`. `next` in the answer is the place where the next page starts.
 - **What is new** is what was saved after `since`, a time that the website sends. `useArticles.ts` keeps it in `newsVisit` of `user_data`. Coming back within 30 minutes doesn't change it. Articles older than 14 days are never new, also when they were only found now.
 - **The page** is `components/news/NewsPage.tsx`, at the address `/#news`. It asks for 50 at a time, and every filter is a part of the request. While it is open and something arrives, it offers to load the list again and doesn't move it by itself.
+- **The marks on the chart** (`chart/NewsMarks.tsx`) are buttons above the canvas. A news item belongs to the last candle that starts on its day or before it. Marks closer than 20 pixels become one, counted from the newest, so the groups change with the zoom and not when the chart is moved.
+- **The bell** asks every five minutes for the newest 100 about the companies in the portfolio and in the user's own lists (`useMyArticles.ts`). What was seen is in `seenNews`, for both focuses. An announcement has the same key in both languages, so it doesn't come back after the language is changed.
 
 ## Backend API
 
@@ -283,6 +285,7 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /fundamentals/:isin/news` | Links to its reports and announcements, `?language=sl` |
 | `GET /news` | Articles and announcements, the newest first. `?language=`, `topic=companies` or `economy`, `isins=`, `sources=`, `search=`, `from=`, `until=`, `since=`, `new=1`, `saved=1`, `limit=`, and `after=` for the next page |
 | `GET /news/overview` | How many are new after `since=`, the companies of the week, and the sources with the time and error of the last try |
+| `GET /news/titles/:isin` | Day and title of up to 2,000 news about one company, for the marks on its chart |
 | `POST /news/check` | Reads all sources now, and answers when it is done |
 | `PUT /news/marks/:id` | `{ saved, opened }`, only what changes |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Corrects one main number, or takes the correction back |

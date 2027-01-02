@@ -1,11 +1,14 @@
 // What is new about the companies, for the fundamentals focus. All of it is worked out from saved data, so nothing is missed while the app is closed.
+import { Article, articleKey, dayOfArticle } from "./articles";
 import type { Instrument, MarketAnnouncement } from "./api";
 import { dayOf } from "./format";
 import { Numbers, usual, valueOf, yearlyGrowth } from "./fundamentals";
 
-export type NewsKind = "announcements" | "dividends" | "reports" | "value";
+export type NewsKind = "articles" | "announcements" | "dividends" | "reports" | "value";
 interface Base { /** Stays the same, to remember what was read */ id: string; instrument: Instrument; date: string }
 export interface AnnouncementItem extends Base { kind: "announcements"; title: string; url: string; /** Older ones with the same title */ more: number }
+/** In the media, about a company that the user owns or follows */
+export interface ArticleItem extends Base { kind: "articles"; article: Article }
 /** Its date is the day from which a buyer no longer gets it */
 export interface DividendItem extends Base { kind: "dividends"; amount: number; pay: string | null; /** In percent of today's price */ percent: number | null; url: string | null }
 export interface ReportItem extends Base { kind: "reports"; year: number; revenue: number | null; profit: number | null; eps: number | null; url: string | null }
@@ -14,13 +17,14 @@ export interface ValueItem extends Base {
   /** When the newest report made it cheap, and not the price */ byReport: number | null;
   /** Of the profit in percent: last year, and a year over some years */ last: number | null; yearly: { value: number; years: number } | null;
 }
-export type CompanyItem = AnnouncementItem | DividendItem | ReportItem | ValueItem;
+export type CompanyItem = ArticleItem | AnnouncementItem | DividendItem | ReportItem | ValueItem;
 
 const DAY = 86_400_000;
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 const KEPT_DAYS = 400;
 /** What is older doesn't count as unread */
 const FRESH_DAYS = 14;
+export const isFresh = (day: string, today: string) => daysBetween(day, today) <= FRESH_DAYS;
 
 /** Highest price at which P/E is still low enough, or null when today's is too high or a number is missing */
 export function goodPrice({ now, all }: Numbers, price: number | null, limit: number): { pe: number; usual: number; years: number; until: number } | null {
@@ -46,7 +50,7 @@ export function reachedOn(closes: [day: string, close: number][], until: number,
 export const newestReport = ({ years }: Numbers) => years.find((y) => y.published && y.main.owners_profit !== undefined) ?? years.find((y) => y.published);
 
 export function companyItems(companies: { instrument: Instrument; numbers: Numbers; dividends: { id: number; ex: string; pay: string | null; now: number; source: string | null }[] }[],
-  announcements: MarketAnnouncement[], closes: Record<string, [string, number][]>, limit: number): CompanyItem[] {
+  announcements: MarketAnnouncement[], closes: Record<string, [string, number][]>, limit: number, articles: { article: Article; instrument: Instrument }[]): CompanyItem[] {
   const today = dayOf(new Date());
   const byIsin = new Map(companies.map((c) => [c.instrument.isin, c.instrument]));
   const isRecent = (day: string) => daysBetween(day, today) <= KEPT_DAYS;
@@ -54,6 +58,7 @@ export function companyItems(companies: { instrument: Instrument; numbers: Numbe
     const instrument = byIsin.get(a.isin);
     return instrument ? [{ kind: "announcements" as const, id: `a:${a.isin}:${a.id}`, instrument, date: a.published, title: a.title, url: a.url, more: a.more }] : [];
   });
+  for (const { article, instrument } of articles) items.push({ kind: "articles", id: articleKey(article), instrument, date: dayOfArticle(article), article });
   for (const { instrument, numbers, dividends } of companies) {
     const { isin, price } = instrument;
     for (const d of dividends.filter((d) => isRecent(d.ex))) {
@@ -80,4 +85,4 @@ export const nextDay = (d: DividendItem, today: string) => (d.date >= today ? d.
 
 /** Weekly notices of a company that buys its own shares don't ring the bell */
 export const isUnread = (i: CompanyItem, seen: Set<string>, today: string) =>
-  !seen.has(i.id) && (i.kind === "dividends" ? nextDay(i, today) !== null : daysBetween(i.date, today) <= FRESH_DAYS && !(i.kind === "announcements" && i.more > 0));
+  !seen.has(i.id) && (i.kind === "dividends" ? nextDay(i, today) !== null : isFresh(i.date, today) && !(i.kind === "announcements" && i.more > 0) && !(i.kind === "articles" && i.article.opened));

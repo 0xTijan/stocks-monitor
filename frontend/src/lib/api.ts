@@ -1,6 +1,6 @@
 import { t, tError } from "@/lib/language";
 import { Index, Stock } from "@/types/types";
-import type { Article, NewsOverview } from "./articles";
+import type { Article, NewsOverview, NewsTitle } from "./articles";
 import type { Looked } from "./facts";
 import { shortName, Stat } from "./market";
 import { isMetal, MetalUnit, setMetalUnit } from "./metals";
@@ -180,7 +180,7 @@ export const deleteReported = (isin: string, kind: "dividends" | "results", id: 
 
 // ---- the news
 
-export interface NewsQuery { language: string; topic?: string; saved?: boolean; isins?: string; sources?: string; search?: string; from?: string; until?: string; since?: string; onlyNew?: boolean; /** `next` of the page before */ after?: string }
+export interface NewsQuery { language: string; topic?: string; saved?: boolean; isins?: string; sources?: string; search?: string; from?: string; until?: string; since?: string; onlyNew?: boolean; /** `next` of the page before */ after?: string; limit?: string }
 /** The newest first */
 export const loadNews = ({ saved, onlyNew, ...rest }: NewsQuery) => {
   const params = new URLSearchParams(Object.entries(rest).filter((e): e is [string, string] => !!e[1]));
@@ -189,6 +189,8 @@ export const loadNews = ({ saved, onlyNew, ...rest }: NewsQuery) => {
   return getJson<{ items: Article[]; next: string | null }>(`/api/news?${params}`);
 };
 export const loadNewsOverview = (language: string, since?: string) => getJson<NewsOverview>(`/api/news/overview?language=${language}${since ? `&since=${since}` : ""}`);
+/** Everything about one company, for the marks on its chart */
+export const loadNewsTitles = (isin: string, language: string) => getJson<NewsTitle[]>(`/api/news/titles/${isin}?language=${language}`);
 /** Only what is given changes */
 export const markNews = (id: string, change: { saved?: boolean; opened?: boolean }) => send("PUT", `/news/marks/${id}`, change);
 /** Reads all sources now */

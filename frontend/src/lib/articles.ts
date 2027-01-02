@@ -11,6 +11,9 @@ export interface Article {
   /** Came after the last visit */ isNew: boolean;
   saved: boolean; opened: boolean;
 }
+export type NewsTitle = Pick<Article, "published" | "dayOnly" | "title">;
+/** From the first to the last day */
+export interface NewsDays { from: string; until: string }
 export interface NewsSource { id: string; name: string; language: string; readAt: string | null; error: string | null }
 export interface NewsOverview { /** New and not opened */ new: number; /** When the last one came */ newest: string | null; /** In the news this week */ top: { isin: string; count: number }[]; sources: NewsSource[] }
 /** What came after `since` is new. It stays new until the visit is over. */
@@ -26,7 +29,7 @@ export const nextVisit = (visit: NewsVisit, now: Date): NewsVisit =>
   ({ since: now.getTime() - Date.parse(visit.last) > PAUSE_MS ? visit.last : visit.since, last: now.toISOString() });
 
 /** Official announcements have a day only, which is the same everywhere */
-export const dayOfArticle = (a: Article) => (a.dayOnly ? a.published.slice(0, 10) : dayOf(new Date(a.published)));
+export const dayOfArticle = (a: Pick<Article, "published" | "dayOnly">) => (a.dayOnly ? a.published.slice(0, 10) : dayOf(new Date(a.published)));
 export const timeOf = (a: Article) => {
   const d = new Date(a.published);
   return a.dayOnly ? null : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -43,6 +46,9 @@ export function timeSpan(time: NewsTime, from: string, until: string): { from?: 
   if (time === "days") return { ...(from && { from: midnight(from) }), ...(until && { until: midnight(until, 1) }) };
   return time === "any" ? {} : { from: midnight(today, { today: 0, week: -6, month: -29 }[time]) };
 }
+
+/** In the list of what was already seen. An announcement is the same one in both languages. */
+export const articleKey = (a: Article) => (a.source === EXCHANGE ? a.id.replace(/^e(.{12})(?:sl|en)(\d+)$/, "a:$1:$2") : `n:${a.id}`);
 
 export const sourceName = (a: Article, sources: NewsSource[]) =>
   a.source !== EXCHANGE ? tData(sources.find((s) => s.id === a.source)?.name ?? a.source)
