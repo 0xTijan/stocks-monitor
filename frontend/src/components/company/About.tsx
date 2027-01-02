@@ -49,13 +49,13 @@ export default function About({ instrument, shares }: { instrument: Instrument; 
   return (
     <div className="space-y-6">
       {instrument.description && <p className="max-w-prose leading-relaxed">{instrument.description}</p>}
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @xl:grid-cols-3">
         {facts.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-muted">{label}</dt><dd className="break-words">{value}</dd></div>)}
       </dl>
       {news === null ? <p className="text-muted">{t("Asking the exchange for reports and announcements…")}</p>
         : news === "failed" ? <p className="text-muted">{t("The website of the exchange did not answer, so reports and announcements are missing. Try again later.")}</p> : (
           <>
-            <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+            <div className="grid gap-x-10 gap-y-6 @2xl:grid-cols-2">
               <Links title={t("Reports")} items={news.reports.map((r) => ({ ...r, title: r.title ?? quarter(r) }))} empty={t("There are none on the website of the exchange.")} />
               <Links title={t("Announcements")} items={news.announcements} empty={t("There are none on the website of the exchange.")} />
             </div>

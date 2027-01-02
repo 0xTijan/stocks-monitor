@@ -52,7 +52,7 @@ export function Score({ numbers }: { numbers: Numbers }) {
     <section>
       <h3 className="mb-2 flex flex-wrap items-baseline gap-x-3 font-display text-base font-semibold">{t("Score")}
         <span className="font-sans text-sm font-normal text-muted">{known > 0 ? t("{n} of {all} points", { n: points, all: known }) : t("too few numbers")}</span></h3>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 @xl:grid-cols-2">
         {parts.map((p) => <Part key={p.id} part={p} open={open.includes(p.id)} onOpen={() => setOpen(open.includes(p.id) ? open.filter((x) => x !== p.id) : [...open, p.id])} />)}
       </div>
       <p className="mt-2 text-xs text-muted">{t("A point for every rule that is met. Open a part to see its rules.")} {isMissing && t("Rules without a number don’t count.")} {t("The same rules apply to very different companies, so the score is a start and no advice.")}</p>
@@ -99,7 +99,7 @@ export function MyPosition({ numbers: { now }, position: { owned: shares, averag
   return (
     <section>
       <h3 className="mb-2 font-display text-base font-semibold">{t("My position")}</h3>
-      <dl className="grid gap-x-8 sm:grid-cols-2">
+      <dl className="grid gap-x-8 @xl:grid-cols-2">
         {rows.map(([name, value, about]) => (
           <div key={name} className="flex items-baseline justify-between gap-3 border-b border-line/60 py-1.5">
             <dt>{name}{about && <span className="block text-xs text-muted">{about}</span>}</dt><dd className="whitespace-nowrap font-semibold tabular-nums">{value}</dd>

@@ -209,7 +209,7 @@ Napake v poročilih, ki se popravijo ob branju:
 
 Novejša leta prebere `syncReported.ts` iz iste datoteke kot dobiček na delnico. Vrstice so `list` ali `web` kot pri dividendah, seznam pa ima prednost.
 
-Tabela v poudarku na poslovanju (`CompanyTable.tsx`) dobi vse z enim zahtevkom, `/api/fundamentals/companies`: za vsako podjetje isto, kot naloži njegovo okno, brez vrstic izkazov. Njeni stolpci so v `companyTable.ts` in uporabljajo iste vrstice ter ista `numbersOf` in `score` kot okno, zato se ne moreta razlikovati. V tem poudarku `Terminal.tsx` skripte grafa ne požene, `pickSymbol` pa odpre okno.
+Tabela v poudarku na poslovanju (`CompanyTable.tsx`) dobi vse z enim zahtevkom, `/api/fundamentals/companies`: za vsako podjetje isto, kot naloži njegovo okno, brez vrstic izkazov. Njeni stolpci so v `companyTable.ts` in uporabljajo iste vrstice ter ista `numbersOf` in `score` kot okno, zato se ne moreta razlikovati. V tem poudarku `Terminal.tsx` skripte grafa ne požene, `pickSymbol` pa odpre stran podjetja. To je isti `CompanyWindow.tsx` s parametrom `page`, na naslovu `#company/` in simbol. `PriceLine.tsx` nariše ceno iz `/api/general/:symbol/closes`, kjer so samo dnevi in zadnje cene. Kaj v njem stoji drugo ob drugem, je odvisno od širine dela strani (container queries) in ne zaslona.
 
 Zneski so shranjeni v valuti poročila. `/api/fundamentals` kune pretvori v evre. Števila, ki jih vpiše uporabnik, so v `fundamental_fixes`, ki se ga noben uvoz ne dotakne, odgovor pa jih našteje v `typed`.
 

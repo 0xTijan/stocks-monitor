@@ -266,7 +266,7 @@ Only the view changes. Your charts, drawings, indicators and scripts wait for yo
 | --- | --- | --- |
 | **Middle of the page** | The chart | A table with all companies |
 | **Market line** | Changes of the price, RSI, volatility and business numbers | Only business numbers |
-| **A click on a company** | Shows its chart | Opens [its business](#the-business-of-a-company) |
+| **A click on a company** | Shows its chart | Opens [its page](#the-page-of-a-company) |
 | **Scripts, AI, portfolio** | The same | The same |
 
 ### The table
@@ -280,7 +280,14 @@ A dash means that the number isn't known or would mean nothing, such as P/E with
 
 **P/E against usual** compares the P/E of today with the middle one of past years of the same company: −20% means that it costs a fifth less than usual. That can be a good price, or a sign that the business is getting worse. So look at the growth of its profit too.
 
-Gold, silver and the indexes have no business, so they are only in the technical focus.
+### The page of a company
+A click opens the company in the middle of the page, with the same tabs as [its window](#the-business-of-a-company). Next to it stands a list of companies. Click another one, and the same tab stays open, so you can go through the results of all of them.
+
+- **The price** is a simple line here. Choose 1, 3 or 5 years, or everything. The change is counted from the start of the line.
+- **D** marks the first day without a dividend, and **R** the day of a yearly report. Rest the mouse on one to read the amount. A click opens the tab with more.
+- **The number in the list** is the one that orders the market line. The button for the order has **Choose columns…** for others. This focus remembers its own.
+- **Back** in the browser, the button **All companies** or `Esc` leads back. Every company has its own address, so you can bookmark it.
+- **Gold, silver and the indexes** have no business, so their page has only the price. Find them with the search, or in the list next to a company.
 
 ## Dividends and company results
 
@@ -402,7 +409,7 @@ Away from home, install [Tailscale](https://tailscale.com) on both devices.
 | `Shift` + `Enter` | Run the script |
 | `Ctrl` + `Space` | Show what can be written in the script |
 | `Delete` | Remove the selected drawing |
-| `Escape` | Stop drawing |
+| `Escape` | Stop drawing, or go back from the page of a company to the table |
 | `Tab`, then arrows | Move a line between two parts of the page |
 
 ## Prices and your data

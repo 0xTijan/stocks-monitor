@@ -31,12 +31,14 @@ function useValuation({ symbol, kind }: Instrument, refresh: number) {
   return values;
 }
 
-export default function CompanyCard({ instrument, stat, holding, hideMoney, refresh, onPortfolio, onAddTrade, onNumbers }: {
+export default function CompanyCard({ instrument, stat, holding, hideMoney, refresh, plain, onPortfolio, onAddTrade, onNumbers }: {
   instrument: Instrument;
   stat: Stat | undefined;
   /** When it is in the portfolio */
   holding: Holding | undefined;
   hideMoney: boolean;
+  /** Its name and price already stand above */
+  plain?: boolean;
   /** Changes when there are new prices or results */
   refresh: number;
   onPortfolio: () => void;
@@ -58,8 +60,8 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, refr
   const gain = holding ? holdingValue(holding) - holding.cost : 0;
 
   return (
-    <section aria-label={instrument.name} className="overflow-y-auto px-4 py-3 text-sm">
-      <div className="flex items-center gap-3">
+    <section aria-label={instrument.name} className={plain ? "text-sm" : "overflow-y-auto px-4 py-3 text-sm"}>
+      {!plain && <div className="flex items-center gap-3">
         <Logo symbol={instrument.symbol} size={44} />
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">{instrument.name}</h2>
@@ -68,7 +70,7 @@ export default function CompanyCard({ instrument, stat, holding, hideMoney, refr
             {instrument.change !== null && <span className={changeColor(instrument.change)}>{formatPercent(instrument.change)}</span>}
           </p>
         </div>
-      </div>
+      </div>}
 
       <dl className="mt-3 grid grid-cols-3 gap-1">
         {PERIODS.map(({ id, label }) => {

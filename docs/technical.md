@@ -209,7 +209,7 @@ Mistakes in the reports that are corrected on reading:
 
 Newer years are read by `syncReported.ts` from the same file as the earnings per share. Rows are `list` or `web`, as with dividends, and the list goes first.
 
-The table of the fundamentals focus (`CompanyTable.tsx`) gets everything in one request, `/api/fundamentals/companies`: for each company the same as its window loads, without the lines of the statements. Its columns are in `companyTable.ts` and use the same rows and the same `numbersOf` and `score` as the window, so the two can't disagree. In this focus `Terminal.tsx` doesn't run the script of the chart, and `pickSymbol` opens the window.
+The table of the fundamentals focus (`CompanyTable.tsx`) gets everything in one request, `/api/fundamentals/companies`: for each company the same as its window loads, without the lines of the statements. Its columns are in `companyTable.ts` and use the same rows and the same `numbersOf` and `score` as the window, so the two can't disagree. In this focus `Terminal.tsx` doesn't run the script of the chart, and `pickSymbol` opens the page of the company. That is the same `CompanyWindow.tsx` with the prop `page`, at the address `#company/` and the symbol. `PriceLine.tsx` draws its price from `/api/general/:symbol/closes`, which has only days and last prices. What stands side by side in it depends on the width of the part (container queries) and not of the screen.
 
 Amounts are saved in the currency of the report. `/api/fundamentals` turns kuna into euros. Numbers typed in by the user are in `fundamental_fixes`, which no import touches, and the answer names them in `typed`.
 

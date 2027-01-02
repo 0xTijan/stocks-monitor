@@ -10,6 +10,7 @@ import {
 import { t, Text } from "@/lib/language";
 import { Position } from "@/lib/portfolio";
 import type { Known } from "@/lib/suggest";
+import type { Theme } from "@/lib/theme";
 import Logo from "../terminal/Logo";
 import { Button, Dialog, Icon } from "../terminal/ui";
 import type { EntryStart } from "../portfolio/EntryDialog";
@@ -21,6 +22,8 @@ import Explain from "./Explain";
 import FairValue from "./FairValue";
 import { MyPosition, Score, StandsOut } from "./Judgement";
 import NumbersTable, { toBars } from "./NumbersTable";
+import CompanyPage from "./CompanyPage";
+import PriceLine from "./PriceLine";
 import ReportedLists from "./ReportedLists";
 import Statement from "./Statement";
 
@@ -45,8 +48,9 @@ export interface CompanyAi {
 }
 
 /** Everything the app knows about the business of a company */
-export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", onReported, ai, onClose }: {
-  instrument: Instrument; instruments: Instrument[]; start?: CompanyTab;
+export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", onTab, onReported, ai, page, onClose }: {
+  instrument: Instrument; instruments: Instrument[]; start?: CompanyTab; onTab?: (tab: CompanyTab) => void;
+  /** Set when it is a part of the page and not a window */ page?: { theme: Theme; refresh: number };
   /** What the user owns of it */ position: Position | undefined; hideMoney: boolean;
   /** Symbols it was compared with the last time */ compared: string[]; onCompared: (symbols: string[]) => void; /** The window of another company */ onOpen: (symbol: string) => void;
   /** Dividends or earnings per share were changed, which scripts use too */ onReported: () => void;
@@ -90,7 +94,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
     return { ...numbers, numbers, sources: Object.fromEntries(numbers.years.map((y) => [y.year, y.source])) };
   }, [data, added, instrument]);
 
-  const go = (to: CompanyTab, row?: string) => { setTab(to); setAsking(false); if (row) setPicked((p) => ({ ...p, [to]: row })); };
+  const go = (to: CompanyTab, row?: string) => { setTab(to); onTab?.(to); setAsking(false); if (row) setPicked((p) => ({ ...p, [to]: row })); };
   const heading = (
     <div className="flex min-w-0 items-center gap-3">
       <Logo symbol={instrument.symbol} size={36} />
@@ -154,12 +158,13 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
       );
       content = (
         <div className="space-y-5">
+          {page && <PriceLine symbol={instrument.symbol} theme={page.theme} refresh={page.refresh} reported={data.reported} years={years} onMark={go} />}
           {all.length === 0 && nothing}
-          {all.length > 0 && <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2"><Score numbers={numbers} /><StandsOut numbers={numbers} onRow={openRow} /></div>}
+          {all.length > 0 && <div className="grid gap-x-8 gap-y-5 @3xl:grid-cols-2"><Score numbers={numbers} /><StandsOut numbers={numbers} onRow={openRow} /></div>}
           {ai && all.length > 0 && <Explain instrument={instrument} numbers={numbers} known={ai.known} isReady={ai.status.state === "ready"} isBusy={ai.isBusy || isAnswering} onWriting={setExplaining} />}
           {position && position.owned > 0 && <MyPosition numbers={numbers} position={position} price={price} hideMoney={hideMoney} />}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{TILES.flatMap(find).map(tile)}</div>
-          <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2 @xl:grid-cols-4">{TILES.flatMap(find).map(tile)}</div>
+          <div className="grid gap-x-8 gap-y-6 @xl:grid-cols-2">
             {DRAWN.flatMap(find).filter(({ of, row }) => columns[of as keyof typeof groups].some((m) => row.of(m) !== null)).slice(0, 4).map(({ of, row }) => (
               <section key={row.key}>
                 <h3 className="mb-1"><button type="button" title={t(row.about)} onClick={() => go(of, row.key)} className="font-display text-base font-semibold hover:text-accent hover:underline">{t(row.label)}</button></h3>
@@ -200,8 +205,8 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
     );
   }
 
-  return (
-    <Dialog title={t("Fundamentals of {name}", { name: instrument.name })} heading={heading} size={ai?.isOpen ? "max-w-5xl lg:max-w-[88rem]" : "max-w-5xl"} tall onClose={onClose}>
+  const body = (
+    <div className="@container/body flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center border-b border-line">
       <div className="swipe flex min-w-0 flex-1 gap-1 overflow-x-auto px-2">
         {TABS.map(([id, label]) => (
@@ -211,19 +216,25 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
       </div>
         {ai && (
           <div className="shrink-0 px-1.5">
-            <Button active={asking} className="lg:hidden" onClick={() => setAsking(!asking)}><Icon name="chat" size={16} />{t("Ask")}</Button>
-            <Button active={ai.isOpen} className="max-lg:hidden" onClick={() => ai.onOpen(!ai.isOpen)}><Icon name="chat" size={16} />{t("Ask the AI")}</Button>
+            <Button active={asking} className="@4xl/body:hidden" onClick={() => setAsking(!asking)}><Icon name="chat" size={16} />{t("Ask")}</Button>
+            <Button active={ai.isOpen} className="@max-4xl/body:hidden" onClick={() => ai.onOpen(!ai.isOpen)}><Icon name="chat" size={16} />{t("Ask the AI")}</Button>
           </div>
         )}
       </div>
       <div className="flex min-h-0 flex-1">
-        <div key={tab} className={`min-h-0 min-w-0 flex-1 overflow-y-auto p-5 text-sm max-md:p-3 ${asking ? "max-lg:hidden" : ""}`}>{content}</div>
+        <div key={tab} className={`@container min-h-0 min-w-0 flex-1 overflow-y-auto p-5 text-sm max-md:p-3 ${asking ? "@max-4xl/body:hidden" : ""}`}>{content}</div>
         {ai && (
-          <section aria-label={t("Ask about {name}", { name: instrument.name })} className={`min-h-0 min-w-0 max-lg:flex-1 lg:w-96 lg:shrink-0 lg:border-l lg:border-line ${asking ? "flex" : "hidden"} ${ai.isOpen ? "lg:flex" : "lg:hidden"}`}>
+          <section aria-label={t("Ask about {name}", { name: instrument.name })} className={`min-h-0 min-w-0 @max-4xl/body:flex-1 @4xl/body:w-88 @6xl/body:w-96 @4xl/body:shrink-0 @4xl/body:border-l @4xl/body:border-line ${asking ? "flex" : "hidden"} ${ai.isOpen ? "@4xl/body:flex" : "@4xl/body:hidden"}`}>
             <CompanyChat instrument={instrument} numbers={shown?.numbers ?? null} tab={tab} data={ai.sources.portfolio} ai={ai} onAnswering={setAnswering} />
           </section>
         )}
       </div>
+    </div>
+  );
+  if (page) return <CompanyPage name={t("Fundamentals of {name}", { name: instrument.name })} heading={heading} onBack={onClose}>{body}</CompanyPage>;
+  return (
+    <Dialog title={t("Fundamentals of {name}", { name: instrument.name })} heading={heading} size={ai?.isOpen ? "max-w-5xl lg:max-w-[88rem]" : "max-w-5xl"} tall onClose={onClose}>
+      {body}
     </Dialog>
   );
 }

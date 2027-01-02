@@ -54,7 +54,7 @@ export default function FairValue({ instrument: { price }, numbers: { all, now }
   return (
     <div className="space-y-5">
       <p className="max-w-prose text-muted">{t("You say how the company will do, and the app calculates which price would be right today. The result is only as good as your guesses.")}</p>
-      <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-5 @2xl:grid-cols-2">
         <div className="space-y-3">
           {fields.map((f) => (
             <label key={f.key} className="grid grid-cols-[1fr_7.5rem] items-center gap-x-3">

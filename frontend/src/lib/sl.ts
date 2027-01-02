@@ -55,6 +55,8 @@ export const SL = {
   "There are no companies in this list.": "Na tem seznamu ni podjetij.", "Price and score": "Cena in ocena", "How many of its rules are met. The rules are in the window of the company. With fewer than 10 known there is no score here.": "Koliko pravil je izpolnjenih. Pravila so v oknu podjetja. Če jih je znanih manj kot 10, tu ni ocene.",
   "P/E against its usual one": "P/E glede na običajnega", "P/E against usual": "P/E glede na običajnega", "How much higher or lower P/E is than usual for this company in past years. Below zero it costs less than usual.": "Koliko višji ali nižji je P/E, kot je bil pri tem podjetju običajen v preteklih letih. Pod ničlo stane manj kot običajno.",
   "Paid out": "Izplačano",
+  "Back to all companies (Esc)": "Nazaj na vsa podjetja (Esc)", "Dividend {amount}": "Dividenda {amount}", "Report of {year}": "Poročilo za {year}", "Report of {year}: {amount} a share": "Poročilo za {year}: {amount} na delnico",
+  "R": "P", "Yearly report": "Letno poročilo", "Since the start of the line": "Od začetka črte", "Price from {from} to {until}: {change}": "Cena od {from} do {until}: {change}",
   "Explain it": "Razloži", "Explain it again": "Razloži znova", "The explanation could not be written.": "Razlage ni bilo mogoče napisati.", "The AI is reading the numbers…": "UI bere števila …",
   "The AI is not ready. Open its chat to see why.": "UI ni pripravljena. Odprite njen klepet, da vidite, zakaj.", "The AI is answering in the chat now.": "UI zdaj odgovarja v klepetu.",
   "The AI on your computer says in plain words what these numbers mean.": "UI na vašem računalniku s preprostimi besedami pove, kaj ta števila pomenijo.",

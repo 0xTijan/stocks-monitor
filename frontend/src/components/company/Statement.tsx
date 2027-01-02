@@ -43,7 +43,7 @@ export default function Statement({ years: all, parts, scale }: { years: YearNum
                     {rows.map(({ key, line, values }) => (
                       <tr key={key} className="border-t border-line/60">
                         <th scope="row" style={{ paddingLeft: `${0.75 + Math.min(line.depth, 5) * 0.75}rem` }}
-                          className={`sticky left-0 z-10 w-[55vw] min-w-48 max-w-[55vw] whitespace-normal bg-(--solid-panel) py-1.5 pr-3 text-left leading-snug md:max-w-lg ${line.depth === 0 ? "font-medium" : "font-normal"}`}>{lineName(line)}</th>
+                          className={`sticky left-0 z-10 w-[55cqw] min-w-48 max-w-[min(55cqw,32rem)] whitespace-normal bg-(--solid-panel) py-1.5 pr-3 text-left leading-snug ${line.depth === 0 ? "font-medium" : "font-normal"}`}>{lineName(line)}</th>
                         {years.map((y) => {
                           const value = values.get(y.year);
                           const text = value === undefined ? "–" : /PerShare$/.test(key) ? formatDigits(value, 2) : formatDigits(value / scale.of, scale.digits);

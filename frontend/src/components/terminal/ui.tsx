@@ -23,6 +23,7 @@ const PATHS = {
   refresh: "M19 12a7 7 0 1 1-2-4.9M19 4v4h-4",
   expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
   shrink: "M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7",
+  left: "M14.5 6l-6 6 6 6",
   chart: "M4 19h16M6 15l4-5 3.5 3L19 6",
   sort: "M4 7h16M4 12h10M4 17h5",
   book: "M5 5.5A1.5 1.5 0 0 1 6.5 4H19v13H6.5A1.5 1.5 0 0 0 5 18.5zM5 18.5A1.5 1.5 0 0 0 6.5 20H19v-3",

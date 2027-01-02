@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { evaluate } from "@/lib/evaluator";
 import { typed } from "@/lib/format";
 import { capital, t, Text } from "@/lib/language";
-import { allLenses, formatLens, Lens, lensName, lensScript, lensValues, Measure, MEASURE_END, MEASURE_START, measureLens } from "@/lib/market";
+import { formatLens, Lens, lensName, lensScript, lensValues, Measure, MEASURE_END, MEASURE_START, measureLens } from "@/lib/market";
 import { bare } from "@/lib/own";
 import { parseNumber, Position } from "@/lib/portfolio";
 import { newId } from "@/lib/script";
@@ -79,10 +79,10 @@ export function MeasureDialog({ measure, code: first = "", known, others, portfo
 }
 
 /** Which measures the lists show */
-export function ColumnsDialog({ columns, measures, isClassic, onColumns, onEdit, onClose }: {
-  columns: string[]; measures: Measure[]; isClassic: boolean; onColumns: (ids: string[]) => void; /** Null for a new one */ onEdit: (m: Measure | null) => void; onClose: () => void;
+export function ColumnsDialog({ columns, measures, ready, isClassic, onColumns, onEdit, onClose }: {
+  columns: string[]; measures: Measure[]; /** That come with the app */ ready: Lens[]; isClassic: boolean; onColumns: (ids: string[]) => void; /** Null for a new one */ onEdit: (m: Measure | null) => void; onClose: () => void;
 }) {
-  const lenses = useMemo(() => allLenses(measures), [measures]);
+  const lenses = useMemo(() => [...ready, ...measures.map(measureLens)], [ready, measures]);
   return (
     <Dialog title={t("Columns of the lists")} onClose={onClose}>
       <div className="min-h-0 overflow-y-auto p-4 text-sm">

@@ -34,7 +34,8 @@ import NewsDialog from "./NewsDialog";
 import CompanyTable from "@/components/company/CompanyTable";
 import { START_COLUMNS, START_SORT, TableSort } from "@/lib/companyTable";
 import FocusSwitch, { Focus } from "./FocusSwitch";
-import CompanyWindow from "@/components/company/CompanyWindow";
+import CompanyWindow, { CompanyTab } from "@/components/company/CompanyWindow";
+import PricePage from "@/components/company/PricePage";
 import { useDownloads, useNews } from "./useNews";
 import { portfolioDay, Summary, useSummary } from "./useSummary";
 import MarketRecap from "./MarketRecap";
@@ -78,7 +79,7 @@ const BOTTOM = 280;
 const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { focus: Focus; /** Of the market line in the fundamentals focus */ businessLens: string; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
+interface Panels { focus: Focus; /** Of the market line in the fundamentals focus */ businessLens: string; /** Measures in the list next to a company there */ businessColumns: string[]; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
 
 /** In the editor at the start of the fundamentals focus */
 const BUSINESS_SCRIPT = "FILTER(items=[stocks], conditions=[pe < 12 AND roe > 10])\n  & SORT(property=pe, dir=asc)";
@@ -102,6 +103,8 @@ const START: Workspace = {
 };
 
 type Tab = "market" | "chart" | "script" | "results" | "chat";
+/** In the address, before the symbol */
+const COMPANY = "#company/";
 const NO_MARKS: Mark[] = [];
 const NO_VALUES = new Map<string, number>();
 const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
@@ -137,7 +140,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ focus: "technical", businessLens: "pe", table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ focus: "technical", businessLens: "pe", businessColumns: [], table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
   const [summary, setSummary] = useState<Summary | null>(null);
   /** The companies that each one is compared with in its window */
   const [compared, setCompared] = useState<Record<string, string[]>>({});
@@ -173,6 +176,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [popup, setPopup] = useState<Popup | null>(null);
   /** The company that was opened last in the fundamentals focus */
   const [opened, setOpened] = useState("");
+  /** It stays when another company is opened next to the list */
+  const [companyTab, setCompanyTab] = useState<CompanyTab>("overview");
   const [tool, setTool] = useState<Tool>("cursor");
   const [drawingColor, setDrawingColor] = useState("0");
   const [drawing, setDrawing] = useState(false);
@@ -193,11 +198,15 @@ export default function Terminal({ language: saved }: { language: Language }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const config = useMemo((): ChartConfig => ({ ...work.config, indicators: knownIndicators(work.config.indicators) }), [work.config, own]);
 
-  // The portfolio is a page of its own, with an address, so that Back and bookmarks work
+  // The portfolio and a company in the fundamentals focus are pages of their own, with an address, so that Back and bookmarks work
   const [page, setPage] = useState<"charts" | "portfolio">("charts");
+  const [studied, setStudied] = useState("");
   useEffect(() => {
     const read = () => {
       setPage(window.location.hash === "#portfolio" ? "portfolio" : "charts");
+      const symbol = window.location.hash.startsWith(COMPANY) ? decodeURIComponent(window.location.hash.slice(COMPANY.length)) : "";
+      setStudied(symbol);
+      if (symbol) setOpened(symbol);
       setZoom(null); // the chart starts over
     };
     read();
@@ -208,7 +217,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const showCharts = () => {
     if (window.location.hash !== "") window.history.pushState(null, "", "/");
     setPage("charts");
+    setStudied("");
   };
+  /** In the middle of the page, or null for the table */
+  const study = (isBusiness && page === "charts" && instruments.find((i) => i.symbol === studied)) || null;
   const portfolio = usePortfolios(refresh);
   const { holdings, marksOf, owned: positions } = portfolio;
   const [entry, setEntry] = useState<Omit<EntryStart, "portfolio"> | null>(null);
@@ -338,8 +350,9 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       // Links: /?symbol=KRKG, /?isin=SI0031102120, /?script=...
       const url = new URLSearchParams(window.location.search);
+      let openLinked = "";
       const linked = url.get("symbol") ?? all.find((i) => i.isin === url.get("isin"))?.symbol;
-      if (linked && (saved?.panels as Panels | undefined)?.focus === "fundamentals" && all.some((i) => i.symbol === linked && i.kind === "stock")) { setOpened(linked); setPopup({ kind: "company", symbol: linked }); }
+      if (linked && (saved?.panels as Panels | undefined)?.focus === "fundamentals" && all.some((i) => i.symbol === linked)) openLinked = linked;
       else if (linked) next = { ...next, script: null, config: { ...next.config, symbol: linked, compare: [] } };
       const linkedScript = url.get("script");
       if (linkedScript) {
@@ -350,6 +363,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         if (!hasChart(linkedScript)) setLinkedScreen(linkedScript);
       }
       if (window.location.search) window.history.replaceState(null, "", `/${window.location.hash}`);
+      if (openLinked) window.location.hash = COMPANY + encodeURIComponent(openLinked);
       setWork(next);
       setReady(true);
       // With the backend unreachable nothing was loaded, so nothing may be overwritten either
@@ -393,10 +407,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   const lensKey = isBusiness ? "businessLens" : "lens";
   const lensId = panels[lensKey];
-  const lens = useMemo(() => (isClassic ? undefined : findLens(lensId, measures)) ?? (isBusiness && !isClassic ? BUSINESS_LENSES : LENSES)[0], [isClassic, isBusiness, lensId, measures]);
-  const columns = useMemo(() => (isBusiness ? [] : panels.columns.flatMap((id) => findLens(id, measures) ?? [])), [isBusiness, panels.columns, measures]);
-  const listLenses = useMemo(() => (columns.length > 0 ? columns : [lens]), [columns, lens]);
-  const lenses = useMemo(() => [lens, ...columns.filter((c) => c.id !== lens.id)], [lens, columns]);
+  const columnsKey = isBusiness ? "businessColumns" : "columns";
+  const lens = useMemo(() => (isClassic && !isBusiness ? undefined : findLens(lensId, measures)) ?? (isBusiness ? BUSINESS_LENSES : LENSES)[0], [isClassic, isBusiness, lensId, measures]);
+  const columns = useMemo(() => panels[columnsKey].flatMap((id) => findLens(id, measures) ?? []), [panels, columnsKey, measures]);
+  // gold and indexes have no business numbers, only a change of the price
+  const showsDay = isBusiness && OTHER_LISTS.includes(panels.watchlist);
+  const listLenses = useMemo(() => (showsDay ? [LENSES[0]] : columns.length > 0 ? columns : [lens]), [showsDay, columns, lens]);
+  const lenses = useMemo(() => [lens, ...[...columns, ...(showsDay ? [LENSES[0]] : [])].filter((c) => c.id !== lens.id)], [lens, columns, showsDay]);
   // what is owned, as far as it is on the website
   const owns = useMemo(() => positions?.filter((p) => instruments.some((i) => i.symbol === p.symbol)), [positions, instruments]);
   const values = useLensValues({ ready, lenses, instruments, stats, portfolio: owns, own, refresh, onError: (failed, e) => {
@@ -420,7 +437,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   ], [holdings, matches, filling, openList, filled, language]);
   const owned = useMemo(() => new Set(holdings.map((h) => h.symbol)), [holdings]);
   const gone = panels.watchlist.startsWith("script:") && !openList;
-  const activeList = gone || (isBusiness && OTHER_LISTS.includes(panels.watchlist)) || (only && COUNTRY_LISTS.includes(panels.watchlist)) ? "all" : panels.watchlist;
+  const activeList = gone || (isBusiness && !study && OTHER_LISTS.includes(panels.watchlist)) || (only && COUNTRY_LISTS.includes(panels.watchlist)) ? "all" : panels.watchlist;
   const group = useMemo(() => {
     const id = activeList;
     if (id === "all" || id === "indexes" || id === "metals" || ((id === MATCHES || id === HOLDINGS) && !automatic.some((l) => l.id === id))) return null;
@@ -499,7 +516,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const mistake = error instanceof ScriptMistake && error.script === editor ? error : null;
   const sources = { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, news: news.items, results: { items: results, test: test?.result ?? null } };
   const chat = useChat({ place: "script", known, script: editor, problem: mistake?.english,
-    page: `${isBusiness ? "The page shows a table with the business numbers of all companies." : script ? "" : `The chart shows ${config.symbol}.`}${test ? " The results of a strategy test are on the page." : results ? ` The results of a script are on the page: ${results.length} found.` : ""}`,
+    page: `${isBusiness ? study ? `The page shows ${study.symbol}.` : "The page shows a table with the business numbers of all companies." : script ? "" : `The chart shows ${config.symbol}.`}${test ? " The results of a strategy test are on the page." : results ? ` The results of a script are on the page: ${results.length} found.` : ""}`,
     sources: { ...sources, shown: null },
   });
   const shownPortfolio = portfolio.data?.portfolios.find((p) => p.id === panels.portfolio.shown);
@@ -614,10 +631,16 @@ export default function Terminal({ language: saved }: { language: Language }) {
     showCharts();
   };
 
-  const openCompany = (symbol: string) => { setOpened(symbol); setPopup({ kind: "company", symbol }); };
+  const openCompany = (symbol: string) => {
+    if (!isBusiness) { setPopup({ kind: "company", symbol }); return; }
+    setPopup(null);
+    setTab("market");
+    if (test) setBottomTab("script"); // a strategy test would cover it
+    window.location.hash = COMPANY + encodeURIComponent(symbol);
+  };
   const pickSymbol = (symbol: string) => {
     if (!isBusiness) showSymbol(symbol);
-    else if (instruments.some((i) => i.symbol === symbol && i.kind === "stock")) openCompany(symbol);
+    else if (instruments.some((i) => i.symbol === symbol)) openCompany(symbol);
     else { setPopup(null); askForChart(() => showSymbol(symbol)); }
   };
 
@@ -650,6 +673,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   const setTimeframeRef = useRef(setTimeframe);
   setTimeframeRef.current = setTimeframe;
+  const openRef = useRef((_: string) => {});
   useEffect(() => setZoom(null), [config.symbol, timeframe, script]);
 
   // ---- drawings
@@ -707,14 +731,15 @@ export default function Terminal({ language: saved }: { language: Language }) {
       if (popup || document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || target.closest("input, textarea, dialog, [role=menu]")) return;
       const timeframe = page === "charts" && !isBusiness && TIMEFRAMES[Number(e.key) - 1];
       if (timeframe) setTimeframeRef.current(timeframe.value);
-      else if (e.key === "0" && page === "charts" && chartCompany) setPopup({ kind: "company", symbol: chartCompany });
+      else if (e.key === "0" && page === "charts" && chartCompany) openRef.current(chartCompany);
+      else if (e.key === "Escape" && study) showCharts();
       else if (e.key === "Escape") { setTool("cursor"); setSelected(null); }
       else if ((e.key === "Delete" || e.key === "Backspace") && chosen) deleteSelected();
       else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); setPopup({ kind: "symbol", initial: e.key.toUpperCase() }); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [popup, chosen, deleteSelected, page, chartCompany, isBusiness]);
+  }, [popup, chosen, deleteSelected, page, chartCompany, isBusiness, study]);
 
   // ---- layouts
   const openLayout = (id: string) => {
@@ -725,11 +750,12 @@ export default function Terminal({ language: saved }: { language: Language }) {
     setPanels((p) => ({ ...p, layout: id }));
   };
 
-  const instrument = isBusiness ? undefined : instruments.find((i) => i.symbol === config.symbol && !script);
-  const current = isBusiness ? opened : script ? "" : config.symbol;
+  openRef.current = openCompany;
+  const instrument = isBusiness ? study ?? undefined : instruments.find((i) => i.symbol === config.symbol && !script);
+  const current = isBusiness ? study?.symbol ?? opened : script ? "" : config.symbol;
   const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stat={stats.get(instrument.symbol)}
     holding={holdings.find((h) => h.symbol === instrument.symbol)} hideMoney={panels.portfolio.hideMoney} refresh={refresh}
-    onNumbers={() => openCompany(instrument.symbol)}
+    plain={isBusiness} onNumbers={() => openCompany(instrument.symbol)}
     onPortfolio={() => { setPopup(null); showPortfolio(); }}
     onAddTrade={() => { setPopup(null); showPortfolio(); setEntry({ type: "buy", symbol: instrument.symbol }); }} />;
   const single = panels.marks && model?.item && !model.percent ? model.item : null;
@@ -809,7 +835,21 @@ export default function Terminal({ language: saved }: { language: Language }) {
     <DrawingBar open={drawing && !!item} tool={tool} disabled={!item} count={itemDrawings.length}
       onOpen={(open) => { setDrawing(open); setTool("cursor"); }} onTool={setTool} onClear={clearDrawings} />
   );
-  const about = instrument && <IconButton icon="info" label={t("About {name}", { name: instrument.name })} className="md:hidden" onClick={() => setPopup({ kind: "about" })} />;
+  const about = instrument && !isBusiness && <IconButton icon="info" label={t("About {name}", { name: instrument.name })} className="md:hidden" onClick={() => setPopup({ kind: "about" })} />;
+
+  /** The business of a company, as a window or in the middle of the page */
+  const business = (i: Instrument, inPage: boolean) => (
+    <CompanyWindow key={i.symbol} instrument={i} instruments={instruments} position={positions?.find((p) => p.symbol === i.symbol)} hideMoney={panels.portfolio.hideMoney}
+      {...(inPage && { page: { theme, refresh }, start: companyTab, onTab: setCompanyTab })}
+      compared={compared[i.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [i.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }}
+      ai={hasAi ? {
+        status: ai, known, sources: { ...sources, shown: null }, running, isBusy: isTalking, onWriting: setExplaining, portfolio: entryTools.portfolio, onRetryConnection: connectAi,
+        isOpen: panels.companyChat, onOpen: (open) => setPanels((p) => ({ ...p, companyChat: open })),
+        onEntry: (start) => { setPopup(null); entryTools.onEntry(start); },
+        onInsert: (code) => { setPopup(null); if (!inPage) showCharts(); insertScript(code); },
+        onRun: (code) => { setPopup(null); showCharts(); setEditor(code); runScript(code); },
+      } : null} onClose={inPage ? showCharts : () => setPopup(null)} />
+  );
 
   return (
     <Logos.Provider value={logos}>
@@ -832,12 +872,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
         />
       ) : <>
       {isClassic && isBusiness ? (
-        <header className={`h-12 shrink-0 items-center gap-0.5 border-b border-line bg-panel px-2 ${tab === "market" ? "flex" : "hidden md:flex"}`}>
+        <header className={`h-12 shrink-0 items-center gap-0.5 border-b border-line bg-panel px-2 ${tab === "market" && !study ? "flex" : "hidden md:flex"}`}>
           <Brand className="ml-1 mr-3 max-w-48 shrink-0 max-md:hidden" />
           <h1 className="min-w-0 truncate px-2 font-semibold">{t("Companies")}</h1>
           <div className="flex-1" />
           {findButton}
           {commonActions}
+          {study && <IconButton icon="list" label={t("Companies panel")} className="max-md:hidden" active={panels.sidebar} onClick={() => setPanels((p) => ({ ...p, sidebar: !p.sidebar }))} />}
         </header>
       ) : isClassic ? (
         <Toolbar
@@ -859,7 +900,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           )}
         />
       ) : <Market
-        className={tab === "market" ? "flex" : "hidden md:flex"}
+        className={tab === "market" && !study ? "flex" : "hidden md:flex"}
         instruments={instruments} lens={lens} lenses={isBusiness ? BUSINESS_LENSES : LENSES} onlyCompanies={isBusiness} measures={measures} values={values.get(lens.id) ?? NO_VALUES} loading={!values.has(lens.id)} group={group} owned={owned} current={current}
         open={panels.market || tab === "market"} height={sizes.market}
         onOpen={(market) => setPanels((p) => ({ ...p, market }))}
@@ -874,34 +915,36 @@ export default function Terminal({ language: saved }: { language: Language }) {
         )}
       />}
       {!isClassic && (panels.market || tab === "market") && <Splitter label={t("Height of the market")} direction="y" target="before" min={120} minOther={bottomSize + 260} quiet gap
-        className={tab === "market" ? "" : "max-md:hidden"} onResize={(size) => setSize("market", size)} onReset={() => setSize("market", undefined)} />}
+        className={tab === "market" && !study ? "" : "max-md:hidden"} onResize={(size) => setSize("market", size)} onReset={() => setSize("market", undefined)} />}
 
       {hasAi && panels.recap && <MarketRecap summary={marketRecap} open={panels.recapFolded === null || panels.recapFolded !== recapDate}
-        onOpen={(open) => setPanels((p) => ({ ...p, recapFolded: open ? null : recapDate }))} className={tab === "market" ? "flex" : "hidden md:flex"} />}
+        onOpen={(open) => setPanels((p) => ({ ...p, recapFolded: open ? null : recapDate }))} className={tab === "market" && !study ? "flex" : "hidden md:flex"} />}
 
       <div className="flex min-h-0 flex-1">
         {isClassic && !isBusiness && <DrawingColumn tool={tool} disabled={!item} count={itemDrawings.length} width={sizes.tools} onTool={setTool} onClear={clearDrawings} />}
         {isClassic && !isBusiness && <Splitter label={t("Width of the drawing tools")} direction="x" target="before" min={TOOLS_WIDTH} max={200} className="max-md:hidden"
           onResize={(size) => setSize("tools", toolsWidth(size, sizes.tools))} onReset={() => setSize("tools", undefined)} />}
-        {!isBusiness && <aside aria-label={t("Companies")} style={{ "--width": `${sizes.companies ?? 320}px` } as CSSProperties}
-          className={`min-h-0 w-full flex-col md:w-[var(--width)] md:max-w-[55vw] md:shrink-0 ${tab === "market" ? "flex" : "hidden"} ${isClassic ? `md:order-2 ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
+        {(!isBusiness || study) && <aside aria-label={t("Companies")} style={{ "--width": `${sizes.companies ?? 320}px` } as CSSProperties}
+          className={`min-h-0 w-full flex-col md:w-[var(--width)] md:max-w-[55vw] md:shrink-0 ${tab === "market" && !isBusiness ? "flex" : "hidden"} ${isClassic ? `md:order-2 ${panels.sidebar ? "md:flex" : "md:hidden"}` : "md:flex"}`}>
           <Watchlist
             {...listTools} current={current}
-            lenses={listLenses} columns={columns.length > 0} values={values} stats={stats}
+            lenses={listLenses} columns={columns.length > 0 || isBusiness} values={values} stats={stats}
             onPick={pickSymbol} onColumns={() => setPopup({ kind: "columns" })}
           />
-          {instrument && <Splitter label={t("Height of the company details")} gap direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
+          {instrument && !isBusiness && <Splitter label={t("Height of the company details")} gap direction="y" target="after" min={80} minOther={160} className="max-md:hidden"
             onResize={(size) => setSize("card", size)} onReset={() => setSize("card", undefined)} />}
-          {instrument && <div style={{ height: sizes.card }} className={`surface flex shrink-0 flex-col max-md:hidden ${sizes.card ? "max-h-[80%]" : "max-h-[48%]"}`}>{card}</div>}
+          {instrument && !isBusiness && <div style={{ height: sizes.card }} className={`surface flex shrink-0 flex-col max-md:hidden ${sizes.card ? "max-h-[80%]" : "max-h-[48%]"}`}>{card}</div>}
         </aside>}
-        {!isBusiness && (!isClassic || panels.sidebar) && <Splitter label={t("Width of the companies")} direction="x" target="before" reversed={isClassic} min={200} minOther={360} quiet={!isClassic} gap
+        {(!isBusiness || study) && (!isClassic || panels.sidebar) && <Splitter label={t("Width of the companies")} direction="x" target="before" reversed={isClassic} min={200} minOther={360} quiet={!isClassic} gap
           className={`max-md:hidden ${isClassic ? "md:order-1" : ""}`} onResize={(size) => setSize("companies", size)} onReset={() => setSize("companies", undefined)} />}
 
-        <div className={`sheet min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic || isBusiness ? "" : "md:rounded-tl-3xl"} ${tab === "market" && !isBusiness ? "hidden md:flex" : "flex"}`}>
+        <div className={`sheet min-w-0 flex-1 flex-col overflow-hidden bg-panel ${isClassic || (isBusiness && !study) ? "" : "md:rounded-tl-3xl"} ${tab === "market" && !isBusiness ? "hidden md:flex" : "flex"}`}>
           {isBusiness ? (
             <div className={`surface min-h-0 flex-1 flex-col ${tab === "market" ? "flex" : "hidden md:flex"} ${showsTest ? "md:hidden" : ""}`}>
-              <CompanyTable {...listTools} {...panels.table} current={current} refresh={refresh} isPhone={isPhone} onOpen={openCompany}
-                onColumns={(columns) => setPanels((p) => ({ ...p, table: { ...p.table, columns } }))} onSort={(sort) => setPanels((p) => ({ ...p, table: { ...p.table, sort } }))} />
+              {study?.kind === "stock" ? business(study, true)
+                : study ? <PricePage key={study.symbol} instrument={study} theme={theme} refresh={refresh} card={card} onBack={showCharts} />
+                : <CompanyTable {...listTools} {...panels.table} current={current} refresh={refresh} isPhone={isPhone} onOpen={openCompany}
+                onColumns={(columns) => setPanels((p) => ({ ...p, table: { ...p.table, columns } }))} onSort={(sort) => setPanels((p) => ({ ...p, table: { ...p.table, sort } }))} />}
             </div>
           ) : <section aria-label={t("Chart")} className={`surface min-h-0 flex-1 flex-col ${tab === "chart" ? "flex" : "hidden md:flex"} ${showsTest ? "md:hidden" : ""}`}>
             {!isClassic && <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-3 max-md:flex-wrap max-md:items-center max-md:gap-x-1 max-md:gap-y-0.5 max-md:px-2 max-md:pb-1 max-md:pt-1 md:px-5">
@@ -1032,7 +1075,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         </button>
       </nav>
 
-      {popup?.kind === "symbol" && <SymbolSearch title={t(isBusiness ? "Find a company" : "Change symbol")} instruments={isBusiness ? instruments.filter((i) => i.kind === "stock") : instruments} initial={popup.initial} allowRatio={!isBusiness} onPick={pickSymbol} onClose={() => setPopup(null)} />}
+      {popup?.kind === "symbol" && <SymbolSearch title={t(isBusiness ? "Find a company" : "Change symbol")} instruments={instruments} initial={popup.initial} allowRatio={!isBusiness} onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
         <Settings focus={panels.focus} onFocus={setFocus} ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} recap={panels.recap} onRecap={(on) => setPanels((p) => ({ ...p, recap: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
@@ -1040,15 +1083,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />
       )}
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
-      {popup?.kind === "company" && companyOf(popup.symbol) && <CompanyWindow key={popup.symbol} instrument={companyOf(popup.symbol)!} instruments={instruments} position={positions?.find((p) => p.symbol === popup.symbol)} hideMoney={panels.portfolio.hideMoney}
-        compared={compared[popup.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [popup.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }}
-        ai={hasAi ? {
-          status: ai, known, sources: { ...sources, shown: null }, running, isBusy: isTalking, onWriting: setExplaining, portfolio: entryTools.portfolio, onRetryConnection: connectAi,
-          isOpen: panels.companyChat, onOpen: (open) => setPanels((p) => ({ ...p, companyChat: open })),
-          onEntry: (start) => { setPopup(null); entryTools.onEntry(start); },
-          onInsert: (code) => { setPopup(null); showCharts(); insertScript(code); },
-          onRun: (code) => { setPopup(null); showCharts(); setEditor(code); runScript(code); },
-        } : null} onClose={() => setPopup(null)} />}
+      {popup?.kind === "company" && companyOf(popup.symbol) && business(companyOf(popup.symbol)!, false)}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}
@@ -1070,8 +1105,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
           onRun={(code) => { setPopup(null); showCharts(); setEditor(code); runScript(code); }}
           onEditor={() => { setPopup(null); showCharts(); showPanel("script"); }} />
       )}
-      {popup?.kind === "columns" && <ColumnsDialog columns={columns.map((l) => l.id)} measures={measures} isClassic={isClassic} onClose={() => setPopup(null)}
-        onColumns={(ids) => setPanels((p) => ({ ...p, columns: ids }))} onEdit={(m) => setPopup({ kind: "measure", measure: m ?? undefined, from: "columns" })} />}
+      {popup?.kind === "columns" && <ColumnsDialog columns={columns.map((l) => l.id)} measures={measures} ready={isBusiness ? BUSINESS_LENSES : LENSES} isClassic={isClassic && !isBusiness} onClose={() => setPopup(null)}
+        onColumns={(ids) => setPanels((p) => ({ ...p, [columnsKey]: ids }))} onEdit={(m) => setPopup({ kind: "measure", measure: m ?? undefined, from: "columns" })} />}
       {popup?.kind === "fill" && <ScriptPicker use="list" scripts={scripts} only={only} symbol={current} onScripts={changeScripts} onClose={() => setPopup(null)}
         onAdded={(s) => { setPanels((p) => ({ ...p, watchlist: scriptList(s) })); setPopup(null); }} onEditor={() => { setPopup(null); showPanel("script"); }} />}
       {popup?.kind === "measure" && (() => {
@@ -1083,7 +1118,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
               changeMeasures(measure ? measures.map((m) => (m.id === next.id ? next : m)) : [...measures, next]);
               const { id } = measureLens(next);
               if (from === "market") setPanels((p) => ({ ...p, [lensKey]: id }));
-              else if (!measure) setPanels((p) => (columns.length < MOST_COLUMNS ? { ...p, columns: [...columns.map((l) => l.id), id] } : p));
+              else if (!measure) setPanels((p) => (columns.length < MOST_COLUMNS ? { ...p, [columnsKey]: [...columns.map((l) => l.id), id] } : p));
               back();
             }}
             onDelete={() => {

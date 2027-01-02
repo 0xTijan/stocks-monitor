@@ -41,7 +41,7 @@ export default function NumbersTable({ isin, groups, columns, scale, sources = {
         {editing && cell ? (
           <NumberForm key={`${cell.row.key} ${cell.at.year}`} isin={isin} row={cell.row} at={cell.at} scale={scale} onClose={() => setCell(null)} onSaved={async () => { await onChanged?.(); setCell(null); }} />
         ) : (
-          <div className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="grid gap-x-8 gap-y-3 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div>
               <h3 className="font-display text-base font-semibold">{t(row.label)}</h3>
               <p className="mt-1 text-muted">{editing ? t("Choose a number in the table to correct it.") : t(row.about)}</p>

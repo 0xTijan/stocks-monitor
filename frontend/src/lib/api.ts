@@ -141,6 +141,8 @@ export const loadPhoneCodes = () => getJson<{ home: PhoneCode | null; away: Phon
 
 export const loadPortfolios = () => getJson<PortfolioData>("/api/portfolios");
 /** Price at the end of a day, or of the last trading day before it */
+/** Every day with its last price, the oldest first */
+export const loadCloses = (symbol: string) => getJson<[day: string, close: number][]>(`/api/general/${encodeURIComponent(symbol)}/closes`);
 export const loadClose = (symbol: string, date: string) => getJson<{ date: string; close: number } | null>(`/api/portfolios/close/${encodeURIComponent(symbol)}/${date}`);
 
 async function send(method: string, path: string, body?: unknown) {

@@ -67,7 +67,7 @@ export default function Compare({ instrument, numbers, instruments, chosen, onCh
         {!isFull && same.length > 0 && <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">{t("Same sector")}:
           {same.map((i) => <button key={i.symbol} type="button" title={i.name} onClick={() => add(i.symbol)} className="rounded-full border border-line px-2.5 py-1 text-ink hover:border-accent">+ {i.symbol}</button>)}</span>}
       </div>
-      <div className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-x-8 gap-y-3 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div><h3 className="font-display text-base font-semibold">{t(line.label)}</h3><p className="mt-1 text-muted">{t(line.about)}</p>
           {past !== null && <p className="mt-2">{t("Usually {n} at {name}", { n: line.write(past, true), name: instrument.name })}</p>}</div>
         {others.length > 0 && <Bars bars={bars} format={(v) => line.write(v, true)} label={t(line.label)} height={120} all />}

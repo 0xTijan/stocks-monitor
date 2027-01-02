@@ -266,7 +266,7 @@ Spremeni se le prikaz. Grafi, risbe, indikatorji in skripte vas počakajo v drug
 | --- | --- | --- |
 | **Sredina strani** | Graf | Tabela vseh podjetij |
 | **Črta trga** | Spremembe cene, RSI, nihanje in števila o poslovanju | Samo števila o poslovanju |
-| **Klik na podjetje** | Pokaže njegov graf | Odpre [njegovo poslovanje](#poslovanje-podjetja) |
+| **Klik na podjetje** | Pokaže njegov graf | Odpre [njegovo stran](#stran-podjetja) |
 | **Skripte, UI, portfelj** | Enako | Enako |
 
 ### Tabela
@@ -280,7 +280,14 @@ Spremeni se le prikaz. Grafi, risbe, indikatorji in skripte vas počakajo v drug
 
 **P/E glede na običajnega** današnji P/E primerja s srednjim iz preteklih let istega podjetja: −20 % pomeni, da stane petino manj kot običajno. To je lahko dobra cena ali pa znak, da gre poslu slabše. Zato poglejte še rast dobička.
 
-Zlato, srebro in indeksi nimajo poslovanja, zato so samo v tehničnem poudarku.
+### Stran podjetja
+Klik odpre podjetje na sredini strani, z istimi zavihki kot [njegovo okno](#poslovanje-podjetja). Ob njem je seznam podjetij. Ko kliknete drugo podjetje, ostane odprt isti zavihek, zato lahko po vrsti pregledate rezultate vseh.
+
+- **Cena** je tu preprosta črta. Izberite 1, 3 ali 5 let ali vse. Sprememba se šteje od začetka črte.
+- **D** označuje prvi dan brez dividende, **P** pa dan letnega poročila. Z miško počakajte na oznaki in preberite znesek. Klik odpre zavihek, kjer je več.
+- **Število na seznamu** je tisto, po katerem je urejena črta trga. Druga izberete z gumbom za vrstni red in **Izberi stolpce …**. Ta poudarek si zapomni svoja.
+- **Nazaj** v brskalniku, gumb **Vsa podjetja** ali `Esc` vas vrnejo. Vsako podjetje ima svoj naslov, zato ga lahko shranite med zaznamke.
+- **Zlato, srebro in indeksi** nimajo poslovanja, zato je na njihovi strani samo cena. Najdete jih z iskanjem ali na seznamu ob podjetju.
 
 ## Dividende in rezultati podjetij
 
@@ -402,7 +409,7 @@ Zdoma na obe napravi namestite [Tailscale](https://tailscale.com).
 | `Shift` + `Enter` | Zažene skripto |
 | `Ctrl` + `preslednica` | Pokaže, kaj lahko napišete v skripto |
 | `Delete` | Odstrani izbrano risbo |
-| `Escape` | Konča risanje |
+| `Escape` | Konča risanje ali s strani podjetja pelje nazaj na tabelo |
 | `Tab`, nato puščice | Premakne črto med dvema deloma strani |
 
 ## Cene in vaši podatki
