@@ -61,6 +61,7 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `daily_prices` | En dan podjetja | `stock_isin`, `date` |
 | `index_values` | En dan indeksa | `index_isin`, `date` |
 | `sync_state` | Do kod so prenesene cene | `isin` |
+| `announcements` | Naslovi in povezave objav podjetij v zadnjih 180 dneh | `stock_isin`, `language`, `id` |
 | `dividends` | Dividenda na eno delnico | `id` |
 | `results` | Dobiček na delnico enega leta | `stock_isin`, `year` |
 | `fundamentals` | Izkazi enega letnega poročila: v `main` so glavna števila, v `lines` vsa | `stock_isin`, `year` |
@@ -86,6 +87,7 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `indicators` | Lastni indikatorji: `name`, `code` v jeziku za skripte, `params` in `drawable`, če jih lahko pokaže meni |
 | `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` in kje se rezultati uporabljajo: `watch` (`in` ali `both`) za novice, `list` za seznam podjetij, `report` za stran portfelja |
 | `news` | `items`: kaj se je v skripti spremenilo na neki dan. `scripts`: kaj je vsaka skripta nazadnje našla |
+| `seenNews` | Oznake tega, kar je bilo v oknu Kaj je novega že videno |
 | `watchlists`, `layouts` | Seznami in shranjeni grafi |
 | `drawings:KRKG` | Risbe enega simbola. Točke so datum in cena, ne piksli |
 | `metal-unit` | `oz` ali `g` |
@@ -238,6 +240,7 @@ g_{\text{pričakovana}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n
 
 - **Slovenska imena** vrstic v `lineNames.json` so večinoma uradna, iz poročil. Vrstice hrvaških podjetij, ki ga nimajo, ostanejo v angleščini.
 - **Poročila in objave** prebere `companyNews.ts` s SEOneta in EHO, ko odprete zavihek. Zapomni si jih za tri ure in jih ne shrani.
+- **Kaj je novega** bere tabelo `announcements`, ki jo polni `announcements.ts` kot del `syncReported.ts`. Ljubljano vpraša vsake tri ure za vsako podjetje, v obeh jezikih. V Zagrebu ima stran enega podjetja 1 MB, zato se njene vrstice shranijo takrat, ko se naloži zaradi dividend, vsakih 72 ur. Vmes je ena majhna stran z najnovejšimi objavami vseh podjetij. Dividende, poročila in ugodne cene nimajo tabele: `companyNews.ts` na strani jih izračuna iz `/api/fundamentals/companies`, `reachedOn` pa poišče dan ugodne cene v shranjenih cenah. Kaj je bilo videno, je v `seenNews` v `user_data`.
 
 ## API zaledja
 

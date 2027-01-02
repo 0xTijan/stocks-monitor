@@ -190,6 +190,9 @@ export interface Announcement { title: string; published: string; url: string; /
 /** Without a title, it is the report of a quarter, or of the year (0) */
 export interface ReportLink { title: string | null; year?: number; quarter?: number; published: string; url: string }
 export interface CompanyNews { page: string; announcements: Announcement[]; reports: ReportLink[] }
+/** Of all companies in the last months, the newest first */
+export interface MarketAnnouncement extends Announcement { isin: string; id: number; more: number }
+export const loadAnnouncements = (language: string) => getJson<MarketAnnouncement[]>(`/api/fundamentals/announcements?language=${language}`);
 export const loadCompanyNews = (isin: string, language: string) => getJson<CompanyNews>(`/api/fundamentals/${isin}/news?language=${language}`);
 
 export interface AiStatus {

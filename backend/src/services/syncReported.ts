@@ -1,14 +1,17 @@
-// Looks on the websites of the exchanges for new dividends and yearly results
+// Looks on the websites of the exchanges for new announcements, dividends and yearly results
 import axios from 'axios';
 import { pool } from '../config/db';
 import { earningsPerShare, readReport } from '../helpers/esef';
 import { EU, file, isoDate, page, readZagreb, searchSeonet, SEONET, textOf, US, ZAGREB } from '../helpers/exchangePages';
+import { checkLjubljana, checkNewestInZagreb, forgetOld, saveZagreb } from './announcements';
 import { saveYear, yearOf } from './fundamentals';
 import { addDividend, addResult, Dividend } from './reported';
 
 const HOUR = 60 * 60 * 1000;
+const NEWS_EVERY = 3 * HOUR;
+let zagrebNewsAt = 0;
 
-interface Company { isin: string; symbol: string; shares: number | null; newest_year: number | null; newest_numbers: number | null; dividends_at: number; results_at: number; tried: string | null }
+interface Company { isin: string; symbol: string; shares: number | null; newest_year: number | null; newest_numbers: number | null; dividends_at: number; news_at: number; results_at: number; tried: string | null }
 
 const LJUBLJANA = 'https://ljse.si';
 
@@ -21,11 +24,13 @@ const ljubljanaDividends = async ({ isin }: Company): Promise<Dividend[]> => {
 };
 
 /** Decisions of shareholders' meetings have the dividend in a table */
-const zagrebDividends = async ({ symbol, dividends_at }: Company): Promise<Dividend[]> => {
+const zagrebDividends = async ({ isin, symbol, dividends_at }: Company): Promise<Dividend[]> => {
     // the first time, as far back as the list that comes with the app can be old
     const since = dividends_at ? dividends_at - 72 * HOUR : Date.now() - 400 * 24 * HOUR;
     const all: Dividend[] = [];
-    for (const { id, title, time } of await readZagreb(symbol, 'issuer-announcements')) {
+    const rows = await readZagreb(symbol, 'issuer-announcements');
+    await saveZagreb(isin, rows);
+    for (const { id, title, time } of rows) {
         if (time < since || !/dividend|(meeting|assembly).*(conclusion|decision|resolution)|conclusion/i.test(title)) continue;
         const source = `${ZAGREB}/en/issuer-announcements/view/${id}`;
         const blocks = textOf(await page(source)).matchAll(/Dividend variant (?:Voted|Interim)[\w ]*? Dividend type In cash Dividend value ([\d.,]+) (EUR) Ex-dividend date (\d+\/\d+\/\d{4}) Record date \S+ Payment date (\d+\/\d+\/\d{4})/g);
@@ -97,17 +102,28 @@ const findDividends = async (company: Company) => {
 
 const run = async () => {
     const { rows } = await pool.query<Company>(
-        `SELECT s.isin, s.symbol, s.quantity AS shares, st.dividends_checked_at AS dividends_at, st.results_checked_at AS results_at, st.results_tried AS tried,
+        `SELECT s.isin, s.symbol, s.quantity AS shares, st.dividends_checked_at AS dividends_at, st.results_checked_at AS results_at, st.news_checked_at AS news_at, st.results_tried AS tried,
                 (SELECT MAX(year) FROM results r WHERE r.stock_isin = s.isin) AS newest_year,
                 (SELECT MAX(year) FROM fundamentals f WHERE f.stock_isin = s.isin) AS newest_numbers
-         FROM stocks s JOIN sync_state st ON st.isin = s.isin WHERE s.mic IN ('XLJU', 'XZAG') ORDER BY s.symbol`);
+         FROM stocks s JOIN sync_state st ON st.isin = s.isin WHERE s.mic IN ('XLJU', 'XZAG') ORDER BY s.mic, s.symbol`);
     const failed: string[] = [];
+    if (Date.now() - zagrebNewsAt >= NEWS_EVERY) {
+        await checkNewestInZagreb().then(() => { zagrebNewsAt = Date.now(); }, err => { if (!axios.isAxiosError(err)) console.warn('  Announcements:', err); });
+        await forgetOld();
+    }
     // one after another, because nothing here is urgent
     for (const company of rows) {
         const now = new Date();
         try {
+            const isZagreb = company.isin.startsWith('HR');
+            // in Zagreb the page of dividends has them too, so it is only asked for once
+            if (isZagreb ? !company.news_at : now.getTime() - company.news_at >= NEWS_EVERY) {
+                if (!isZagreb) await checkLjubljana(company.isin);
+                else if (now.getTime() - company.dividends_at < 72 * HOUR) await saveZagreb(company.isin, await readZagreb(company.symbol, 'issuer-announcements'));
+                await pool.query('UPDATE sync_state SET news_checked_at = $2 WHERE isin = $1', [company.isin, now.getTime()]);
+            }
             // the pages of Zagreb are large
-            if (now.getTime() - company.dividends_at >= (company.isin.startsWith('HR') ? 72 : 20) * HOUR) {
+            if (now.getTime() - company.dividends_at >= (isZagreb ? 72 : 20) * HOUR) {
                 await findDividends(company);
                 await pool.query('UPDATE sync_state SET dividends_checked_at = $2 WHERE isin = $1', [company.isin, now.getTime()]);
             }
@@ -122,7 +138,7 @@ const run = async () => {
             else if (!err.response && failed.length >= 3) break;
         }
     }
-    if (failed.length > 0) console.log(`Dividends and results could not be checked for ${failed.join(', ')}. They are tried again within an hour.`);
+    if (failed.length > 0) console.log(`Announcements, dividends and results could not be checked for ${failed.join(', ')}. They are tried again within an hour.`);
 };
 
 let running: Promise<void> | null = null;

@@ -1,7 +1,7 @@
 // Links to what a company published: its announcements and its reports. Nothing is saved, only remembered for a while.
 import { VISIBLE } from '../config/country';
 import { pool } from '../config/db';
-import { readZagreb, searchSeonet, SEONET, ZAGREB, zagrebPage } from '../helpers/exchangePages';
+import { readZagreb, searchSeonet, SEONET, seonetUrl, withoutName, ZAGREB, zagrebPage } from '../helpers/exchangePages';
 
 const REMEMBER_MS = 3 * 60 * 60 * 1000;
 const MOST = 30;
@@ -27,7 +27,6 @@ const REPORT = /(poročilo|report|results|poslovanj).*(četrtletj|trimeseč|poll
 /** Numbers from the form of SEOnet: yearly, half-yearly and quarterly reports, and statements in between */
 const TYPES = ['1020', '1040', '1050', '2120'];
 const ljubljana = async (isin: string, language: Language): Promise<CompanyNews> => {
-    const url = (id: string) => `${SEONET}/${language === 'en' ? 'default_en.aspx' : ''}?doc=SEARCH&doc_id=${id}`;
     const [pages, types] = await Promise.all([
         Promise.all([1, 2, 3].map(n => searchSeonet(isin, language, '', n))),
         Promise.all(TYPES.map(type => searchSeonet(isin, language, type))),
@@ -36,7 +35,7 @@ const ljubljana = async (isin: string, language: Language): Promise<CompanyNews>
     // some translate only a part
     if (language === 'en' && !types.flat().length) types.push(...await Promise.all(TYPES.map(type => searchSeonet(isin, 'sl', type))));
     const toLinks = (all: typeof types) => [...new Map(all.flat().map(a => [a.id, a])).values()].sort((a, b) => b.published.localeCompare(a.published))
-        .map(({ id, title, published }) => ({ title, published, url: url(id) }));
+        .map(({ id, title, published }) => ({ title, published, url: seonetUrl(id, language) }));
     const reports = toLinks([...types, all.filter(a => REPORT.test(a.title))]).slice(0, MOST);
     return {
         page: `${SEONET}/${language === 'en' ? 'default_en.aspx' : ''}?doc=SEARCH`, reports,
@@ -60,7 +59,7 @@ const zagreb = async (symbol: string): Promise<CompanyNews> => {
     }
     return {
         page: zagrebPage(symbol, 'issuer-announcements'),
-        announcements: gather(news.slice(0, 2 * MOST).map(n => ({ title: n.title.replace(/^[^–]{2,50}? [-–] /, ''), published: n.published, url: url('issuer-announcements', n.id) }))),
+        announcements: gather(news.slice(0, 2 * MOST).map(n => ({ title: withoutName(n.title), published: n.published, url: url('issuer-announcements', n.id) }))),
         reports: [...byPeriod.values()].map(r => r.link).sort((a, b) => b.published.localeCompare(a.published)).slice(0, MOST),
     };
 };

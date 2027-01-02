@@ -9,6 +9,7 @@ import { parseNumber } from "@/lib/portfolio";
 import { typed } from "@/lib/format";
 import { AiStatus } from "@/lib/api";
 import { Known } from "@/lib/suggest";
+import { GoodValueSetting } from "@/components/company/CompanyNews";
 import AiTest from "./AiTest";
 import { Focus, FOCUSES } from "./FocusSwitch";
 import PhoneDialog from "./PhoneDialog";
@@ -98,9 +99,11 @@ function FeesForm({ fees, onFees }: { fees: BrokerFees | null; onFees: (fees: Br
   );
 }
 
-export default function Settings({ focus, onFocus, ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   focus: Focus;
   onFocus: (f: Focus) => void;
+  goodValue: number;
+  onGoodValue: (limit: number) => void;
   /** Null when no model is set */
   ai: AiStatus | null;
   /** Written by the AI, once a day */
@@ -159,6 +162,7 @@ export default function Settings({ focus, onFocus, ai, summary, onSummary, recap
             ))}
           </div>
           <p className="mt-2 text-xs text-muted">{t("Only the view changes. Your charts, drawings and scripts stay.")}</p>
+          {focus === "fundamentals" && <GoodValueSetting limit={goodValue} onLimit={onGoodValue} />}
         </fieldset>
         <fieldset>
           <legend className="mb-2 font-semibold">{t("Page layout")}</legend>

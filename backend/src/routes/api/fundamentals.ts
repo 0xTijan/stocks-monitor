@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { explainMistakes } from '../../helpers/input';
+import { allAnnouncements } from '../../services/announcements';
 import { companyNews } from '../../services/companyNews';
 import { allCompanies, allFundamentals, deleteFix, fundamentalsOf, saveFix } from '../../services/fundamentals';
 
@@ -7,6 +8,7 @@ const router = Router();
 
 router.get('/', async (_req, res) => { res.json(await allFundamentals()); });
 router.get('/companies', async (_req, res) => { res.json(await allCompanies()); });
+router.get('/announcements', async (req, res) => { res.json(await allAnnouncements(req.query.language === 'sl' ? 'sl' : 'en')); });  // ?language=sl
 router.get('/:isin', async (req, res) => { res.json(await fundamentalsOf(req.params.isin)); });
 router.get('/:isin/news', async (req, res) => {  // ?language=sl
     try {

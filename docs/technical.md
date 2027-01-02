@@ -61,6 +61,7 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `daily_prices` | One day of a company | `stock_isin`, `date` |
 | `index_values` | One day of an index | `index_isin`, `date` |
 | `sync_state` | How far the prices of an item are downloaded | `isin` |
+| `announcements` | Titles and links of what companies published in the last 180 days | `stock_isin`, `language`, `id` |
 | `dividends` | A dividend for one share | `id` |
 | `results` | Earnings per share of one year | `stock_isin`, `year` |
 | `fundamentals` | The statements of one yearly report: `main` has the main numbers, `lines` all of them | `stock_isin`, `year` |
@@ -86,6 +87,7 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `indicators` | The user's own indicators: `name`, `code` in the script language, `params`, and `drawable` if the menu can show it |
 | `scripts` | The user's own scripts in the library: `name`, `about`, `code`, and where the results are used: `watch` (`in` or `both`) for news, `list` for a list of companies, `report` for the portfolio page |
 | `news` | `items`: what changed in a script on a day. `scripts`: what each script found last |
+| `seenNews` | Ids of what was already seen in What’s new |
 | `watchlists`, `layouts` | Lists and saved charts |
 | `drawings:KRKG` | Drawings of one symbol. Points are a date and a price, not pixels |
 | `metal-unit` | `oz` or `g` |
@@ -238,6 +240,7 @@ g_{\text{expected}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n} (1
 
 - **Slovenian names** of the lines in `lineNames.json` are mostly the official ones from the reports. Lines of Croatian companies without one keep their English name.
 - **Reports and announcements** come from `companyNews.ts`, which reads SEOnet and EHO when the tab is opened. They are remembered for three hours and not saved.
+- **What’s new** reads the table `announcements`, filled by `announcements.ts` as a part of `syncReported.ts`. Ljubljana is asked every three hours for each company, in both languages. In Zagreb the page of one company is 1 MB, so its rows are saved when it is loaded for dividends, every 72 hours. In between there is one small page with the newest of all companies. Dividends, reports and good prices have no table: `companyNews.ts` in the frontend works them out from `/api/fundamentals/companies`, and `reachedOn` finds the day of a good price in the saved prices. What was seen is in `seenNews` of `user_data`.
 
 ## Backend API
 

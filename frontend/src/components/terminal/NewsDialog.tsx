@@ -20,11 +20,17 @@ export function FollowSelect({ value, name, onChange, className = "" }: { value:
   );
 }
 
-/** What changed in the results of the scripts that the user follows */
-export default function NewsDialog({ items, states, running, scripts, nameOf, onScripts, onRead, onPick, onRun, onEditor, onClose }: {
+export interface ScriptNewsProps {
   items: NewsItem[]; states: News["scripts"]; running: boolean; scripts: OwnScript[]; nameOf: (symbol: string) => string;
-  onScripts: (all: OwnScript[]) => void; onRead: () => void; onPick: (symbol: string) => void; onRun: (code: string) => void; onEditor: () => void; onClose: () => void;
-}) {
+  onScripts: (all: OwnScript[]) => void; onRead: () => void; onPick: (symbol: string) => void; onRun: (code: string) => void; onEditor: () => void;
+}
+
+/** What changed in the results of the scripts that the user follows */
+export default function NewsDialog({ onClose, ...news }: ScriptNewsProps & { onClose: () => void }) {
+  return <Dialog title={t("News")} size="max-w-2xl" onClose={onClose}><div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm"><ScriptNews {...news} /></div></Dialog>;
+}
+
+export function ScriptNews({ items, states, running, scripts, nameOf, onScripts, onRead, onPick, onRun, onEditor }: ScriptNewsProps) {
   // opening the window counts as reading, but what was new stays marked until it closes
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -51,8 +57,7 @@ export default function NewsDialog({ items, states, running, scripts, nameOf, on
   );
 
   return (
-    <Dialog title={t("News")} size="max-w-2xl" onClose={onClose}>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm">
+    <>
         {days.length === 0 && (
           <p className="py-4 text-muted">{running ? t("Running your scripts…") : lists.some((s) => s.watch) ? t("Nothing has changed yet. The scripts run again after every price update.") : t("Get news when a company starts to match one of your scripts.")}</p>
         )}
@@ -108,7 +113,6 @@ export default function NewsDialog({ items, states, running, scripts, nameOf, on
             </>
           )}
         </section>
-      </div>
-    </Dialog>
+    </>
   );
 }

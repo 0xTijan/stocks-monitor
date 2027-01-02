@@ -29,6 +29,8 @@ export const formatOne = (v: number) => use().one.format(Math.abs(v));
 
 const date = (iso: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(inSlovenian() ? "sl-SI" : "en-GB", { ...options, timeZone: "UTC" });
+/** The date of a moment where the user is, as it is written in the data */
+export const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const formatDate = (iso: string) => date(iso, { day: "numeric", month: "short", year: "numeric" });
 export const formatMonth = (iso: string) => date(iso, { month: "short", year: "numeric" });
 export const monthNames = () => Array.from({ length: 12 }, (_, i) => date(`2025-${String(i + 1).padStart(2, "0")}-01`, { month: "short" }));

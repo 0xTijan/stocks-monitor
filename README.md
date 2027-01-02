@@ -42,6 +42,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Strategy tests:** try a strategy on past prices, with broker fees and against an index.
 - **Your own indicators and news:** save your indicators and scripts, and let the app tell you when a company starts to match one.
 - **Fundamentals focus:** one switch turns the page from charts to a table with the profits, debts, dividends and scores of all companies.
+- **What’s new:** announcements, coming dividends, yearly reports and companies that are cheap for their own history, in one list.
 - **Settings:** English or Slovenian, two page layouts (Market and Classic), nineteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
 
 More in the [guide](docs/guide.md). In the app it is at http://localhost:3000/docs, where you can search it and run the examples.

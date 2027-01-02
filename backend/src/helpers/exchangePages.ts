@@ -50,6 +50,20 @@ export const searchSeonet = async (isin: string, language: 'en' | 'sl', type: st
         return day ? [{ id, published: isoDate(day, US), title }] : [];
     });
 };
+export const seonetUrl = (id: string, language: 'en' | 'sl') => `${SEONET}/${language === 'en' ? 'default_en.aspx' : ''}?doc=SEARCH&doc_id=${id}`;
+
+/** Titles in Zagreb start with the name of the company */
+export const withoutName = (title: string) => title.replace(/^[^–]{2,50}? [-–] /, '');
+/** The newest announcements of all companies there. Only those with a document tell which company it is. */
+export const readNewestInZagreb = async (): Promise<(Announcement & { symbol: string })[]> =>
+    (await page(`${ZAGREB}/en/issuer-announcements`)).split('<div class="list-group-item ').slice(1).flatMap(item => {
+        const [, id, title] = item.match(/issuer-announcements\/view\/(\d+)">([\s\S]*?)<\/a>/) ?? [];
+        const day = item.match(/(\d+\/\d+\/\d{4}) \d+:/)?.[1];
+        const code = item.match(/\/fileadmin\/issuers\/([^/"]+)\//)?.[1];
+        if (!id || !day || !code) return [];
+        const symbol = Object.keys(ZAGREB_CODES).find(s => ZAGREB_CODES[s] === code) ?? code;
+        return [{ id, symbol, published: isoDate(day, EU), title: textOf(title).trim() }];
+    });
 /** Rows of a list in Zagreb: of announcements or of financial reports */
 export const readZagreb = async (symbol: string, kind: 'issuer-announcements' | 'financial-reports') =>
     [...(await page(zagrebPage(symbol, kind))).matchAll(/\/view\/(\d+)">([\s\S]*?)<\/a>([\s\S]*?)<\/tr>/g)].map(([, id, title, rest]) => ({

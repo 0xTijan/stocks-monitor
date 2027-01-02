@@ -289,6 +289,29 @@ Klik odpre podjetje na sredini strani, z istimi zavihki kot [njegovo okno](#posl
 - **Nazaj** v brskalniku, gumb **Vsa podjetja** ali `Esc` vas vrnejo. Vsako podjetje ima svoj naslov, zato ga lahko shranite med zaznamke.
 - **Zlato, srebro in indeksi** nimajo poslovanja, zato je na njihovi strani samo cena. Najdete jih z iskanjem ali na seznamu ob podjetju.
 
+### Kaj je novega
+V tem poudarku zvonček odpre en seznam z vsem novim o podjetjih. Število na njem pove, česa še niste videli, klik na podjetje pa odpre njegovo stran.
+
+| Vrsta | Kaj pokaže |
+| --- | --- |
+| **Objave** | Kaj so podjetja v zadnjih štirih mesecih poslala borzama. Klik odpre uradno stran. |
+| **Dividende** | Na vrhu so prihajajoče, s številom dni do prvega dne brez dividende ali do izplačila. Pod njimi so tiste iz zadnjega leta. |
+| **Letna poročila** | Zadnje poročilo vsakega podjetja s spremembo prihodkov in dobička |
+| **Ugodna cena** | Podjetja, ki so poceni glede na svojo zgodovino, in od kdaj |
+| **Vaše skripte** | [Novice iz vaših skript](#novice-iz-vaših-skript) |
+
+Cena podjetja je **ugodna**, ko je njegov P/E dovolj nizek v primerjavi z običajnim, torej s srednjim med preteklimi leti:
+
+$$\frac{\text{današnji P/E}}{\text{običajni P/E}} \le 0{,}8$$
+
+Mejo lahko spremenite v nastavitvah pod **Poudarek**. Tam je zapisana v odstotkih, torej 80.
+
+- **Dan** ob podjetju pove, kdaj je cena padla na ugodno raven ali kdaj je podjetje zaradi poročila postalo poceni. Cena, ki gre le do 5 % čez mejo in se vrne, ni nova novica.
+- **Poglejte dobiček**, ki je zapisan spodaj. Če pada, ima nizka cena lahko dober razlog. Po enkratnem skoku dobička je P/E videti prenizek.
+- **Tedenska obvestila**, na primer podjetij, ki kupujejo lastne delnice, so na seznamu enkrat in ne sprožijo zvončka.
+- **Nove objave** aplikacija išče vsake tri ure, ko teče. Objave iz Zagreba brez priloženega dokumenta lahko zamujajo do tri dni.
+
+
 ## Dividende in rezultati podjetij
 
 Kartica podjetja poleg tržne vrednosti pokaže dve števili:

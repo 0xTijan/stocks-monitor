@@ -289,6 +289,29 @@ A click opens the company in the middle of the page, with the same tabs as [its 
 - **Back** in the browser, the button **All companies** or `Esc` leads back. Every company has its own address, so you can bookmark it.
 - **Gold, silver and the indexes** have no business, so their page has only the price. Find them with the search, or in the list next to a company.
 
+### What’s new
+In this focus the bell opens one list with everything new about the companies. The number on it counts what you haven't seen, and a click on a company opens its page.
+
+| Kind | What it shows |
+| --- | --- |
+| **Announcements** | What companies sent to the exchanges in the last four months. A click opens the official page. |
+| **Dividends** | Those ahead stand on top, with the days until the first day without the dividend or until the payment. Below are those of the last year. |
+| **Yearly reports** | The newest report of each company, with the change of sales and profit |
+| **Good value** | Companies that are cheap for their own history, and since when |
+| **Your scripts** | The [news from your scripts](#news-from-your-scripts) |
+
+A company is a **good value** when its P/E is low enough compared with its usual one, the middle one of past years:
+
+$$\frac{\text{P/E today}}{\text{usual P/E}} \le 0.8$$
+
+You can change the limit in the settings, under **Focus**. It is written there in percent, so 80.
+
+- **The day** next to it is when the price came down to a good one, or when a report made the company cheap. A price that only goes up to 5% over the limit and comes back is not news again.
+- **Look at the profit** that stands below it. A falling profit can be a good reason for a low price. After a jump that happens only once, the P/E looks too low.
+- **Weekly notices**, such as those of companies that buy their own shares, appear once and don't ring the bell.
+- **New announcements** are looked for every three hours while the app runs. Companies in Zagreb without an attached document can take up to three days.
+
+
 ## Dividends and company results
 
 The card of a company shows two numbers next to its market cap:

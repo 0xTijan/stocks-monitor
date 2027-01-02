@@ -160,6 +160,18 @@ ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS dividends_checked_at BIGINT NOT 
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_checked_at BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_tried TEXT;  -- newest report that was read, so that a large file is not downloaded twice
 
+-- Table: announcements (titles and links of what companies published in the last months)
+CREATE TABLE IF NOT EXISTS announcements (
+    stock_isin CHAR(12) NOT NULL REFERENCES stocks(isin) ON DELETE CASCADE,
+    language CHAR(2) NOT NULL,   -- Ljubljana has both 'sl' and 'en', Zagreb only 'en'
+    id INTEGER NOT NULL,         -- number on the website of the exchange, higher is newer
+    published DATE NOT NULL,
+    title TEXT NOT NULL,
+    url TEXT NOT NULL,
+    PRIMARY KEY (stock_isin, language, id)
+);
+ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS news_checked_at BIGINT NOT NULL DEFAULT 0;
+
 -- Table: ai_chats (conversations with the local AI)
 CREATE TABLE IF NOT EXISTS ai_chats (
     id SERIAL PRIMARY KEY,
