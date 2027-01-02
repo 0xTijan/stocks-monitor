@@ -27,7 +27,7 @@ export interface ScriptNewsProps {
 
 /** What changed in the results of the scripts that the user follows */
 export default function NewsDialog({ onClose, ...news }: ScriptNewsProps & { onClose: () => void }) {
-  return <Dialog title={t("News")} size="max-w-2xl" onClose={onClose}><div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm"><ScriptNews {...news} /></div></Dialog>;
+  return <Dialog title={t("News from your scripts")} size="max-w-2xl" onClose={onClose}><div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm"><ScriptNews {...news} /></div></Dialog>;
 }
 
 export function ScriptNews({ items, states, running, scripts, nameOf, onScripts, onRead, onPick, onRun, onEditor }: ScriptNewsProps) {

@@ -53,6 +53,9 @@ import Sentence from "./Sentence";
 import Settings, { PageLayout } from "./Settings";
 import Splitter from "./Splitter";
 import { Stats } from "./SymbolCard";
+import NewsPage from "../news/NewsPage";
+import { useArticles } from "../news/useArticles";
+import type { NewsVisit } from "@/lib/articles";
 import SymbolSearch from "./SymbolSearch";
 import Toolbar, { RangeButtons } from "./Toolbar";
 import { ThemeContext } from "./theme-context";
@@ -207,11 +210,11 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const config = useMemo((): ChartConfig => ({ ...work.config, indicators: knownIndicators(work.config.indicators) }), [work.config, own]);
 
   // The portfolio and a company in the fundamentals focus are pages of their own, with an address, so that Back and bookmarks work
-  const [page, setPage] = useState<"charts" | "portfolio">("charts");
+  const [page, setPage] = useState<"charts" | "portfolio" | "news">("charts");
   const [studied, setStudied] = useState("");
   useEffect(() => {
     const read = () => {
-      setPage(window.location.hash === "#portfolio" ? "portfolio" : "charts");
+      setPage(window.location.hash === "#portfolio" ? "portfolio" : window.location.hash === "#news" ? "news" : "charts");
       const symbol = window.location.hash.startsWith(COMPANY) ? decodeURIComponent(window.location.hash.slice(COMPANY.length)) : "";
       setStudied(symbol);
       if (symbol) setOpened(symbol);
@@ -222,6 +225,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     return () => window.removeEventListener("hashchange", read);
   }, []);
   const showPortfolio = () => { window.location.hash = "portfolio"; };
+  const showNews = () => { window.location.hash = "news"; };
   const showCharts = () => {
     if (window.location.hash !== "") window.history.pushState(null, "", "/");
     setPage("charts");
@@ -230,6 +234,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
   /** In the middle of the page, or null for the table */
   const study = (isBusiness && page === "charts" && instruments.find((i) => i.symbol === studied)) || null;
   const portfolio = usePortfolios(refresh);
+  const articles = useArticles({ ready, isOpen: page === "news", language });
+  const loadVisit = articles.load;
   const { holdings, marksOf, owned: positions } = portfolio;
   const [entry, setEntry] = useState<Omit<EntryStart, "portfolio"> | null>(null);
 
@@ -348,6 +354,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         setOwnIndicators((saved.indicators as OwnIndicator[] | undefined) ?? []);
         setOwn(ownIndicators());
         if (saved.news) loadNews.current(saved.news as News);
+        loadVisit(saved.newsVisit as NewsVisit | undefined);
         loadSeen.current((saved.seenNews as string[] | undefined) ?? []);
         setSummary((saved.summary as Summary | undefined) ?? null);
         setCompared((saved.compared as Record<string, string[]> | undefined) ?? {});
@@ -830,8 +837,12 @@ export default function Terminal({ language: saved }: { language: Language }) {
     onRun: (code: string) => { setPopup(null); showCharts(); setEditor(code); runScript(code); },
     onEditor: () => { setPopup(null); showCharts(); showPanel("script"); },
   };
+  const articlesCount = articles.count;
+  const articlesIcon = <span className="relative"><Icon name="news" />{articlesCount > 0 && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-accent" />}</span>;
+  const articlesLabel = articlesCount > 0 ? t("News, {n} new", { n: articlesCount }) : t("News");
+  const articlesButton = <Button className="max-md:hidden" title={articlesLabel} aria-label={articlesLabel} onClick={showNews}>{articlesIcon}<span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>{t("News")}</span></Button>;
   const newsButton = (
-    <Button title={isBusiness ? t("What’s new") : t("News from your scripts")} className={isClassic && page === "charts" && unread > 0 ? "max-md:order-first" : ""} aria-label={unread > 0 ? t("News, {n} unread", { n: unread }) : t("News")} onClick={() => setPopup({ kind: "news" })}>
+    <Button title={isBusiness ? t("What’s new") : t("News from your scripts")} className={isClassic && page === "charts" && unread > 0 ? "max-md:order-first" : ""} aria-label={unread > 0 ? t("What’s new, {n} unread", { n: unread }) : isBusiness ? t("What’s new") : t("News from your scripts")} onClick={() => setPopup({ kind: "news" })}>
       <span className="relative"><Icon name="bell" />
         {unread > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[0.65rem] font-semibold leading-none text-page">{unread > 9 ? "9+" : unread}</span>}
       </span>
@@ -841,6 +852,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     <>
       {fixedFocus === null && <FocusSwitch focus={focus} onFocus={setFocus} className={isClassic && !isBusiness ? "order-first" : ""} />}
       <Button className="max-md:hidden" title={t("Your portfolio")} onClick={showPortfolio}><Icon name="portfolio" /><span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>{t("Portfolio")}</span></Button>
+      {articlesButton}
       {newsButton}
       {refreshButton}
       {settingsButton}
@@ -877,7 +889,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     <Logos.Provider value={logos}>
     <Stats.Provider value={stats}>
     <ThemeContext.Provider value={theme}>
-    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${LOOK_CLASS[look]} ${isClassic && page === "portfolio" ? "tiles" : ""}`}>
+    <main className={`flex h-dvh flex-col overflow-hidden bg-page text-ink ${LOOK_CLASS[look]} ${isClassic && page !== "charts" ? "tiles" : ""}`}>
       {/* On a phone the headers have no room for it */}
       <Brand className="h-8 shrink-0 justify-center px-3 md:hidden" />
       {page === "portfolio" ? (
@@ -885,7 +897,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           key={language}
           data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} companies={isBusiness ? companyNews.companies : undefined} theme={theme}
           view={{ ...START_VIEW, ...panels.portfolio }} onView={(change) => setPanels((p) => ({ ...p, portfolio: { ...START_VIEW, ...p.portfolio, ...change } }))}
-          actions={<>{newsButton}{refreshButton}{settingsButton}</>}
+          actions={<>{articlesButton}{newsButton}{refreshButton}{settingsButton}</>}
           chat={hasAi && <AiChat ai={ai} chat={portfolioChat} known={known} place="portfolio" topic="" hasResults={false} script={editor} hasMistake={false} running={running} {...entryTools} onRetryConnection={connectAi}
             onInsert={(code) => { showCharts(); insertScript(code); }} onRun={(code) => { showCharts(); setEditor(code); runScript(code); }} />}
           summary={hasAi && panels.summary && <DaySummary summary={daySummary} several={(portfolio.data?.portfolios.length ?? 0) > 1} />}
@@ -893,6 +905,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
           entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onNumbers={openCompany} onCharts={showCharts}
           onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
         />
+      ) : page === "news" ? (
+        <NewsPage key={language} instruments={instruments} owned={owned} lists={lists} since={articles.since} overview={articles.overview} onOverview={articles.reload} isBusiness={isBusiness}
+          actions={<><Button className="max-md:hidden" title={t("Your portfolio")} onClick={showPortfolio}><Icon name="portfolio" /><span className="hidden lg:block">{t("Portfolio")}</span></Button>{newsButton}{settingsButton}</>}
+          onOpen={pickSymbol} onCharts={showCharts} onNotice={setNotice} />
       ) : <>
       {isClassic && isBusiness ? (
         <header className={`h-12 shrink-0 items-center gap-0.5 border-b border-line bg-panel px-2 ${tab === "market" && !study ? "flex" : "hidden md:flex"}`}>
@@ -1088,13 +1104,17 @@ export default function Terminal({ language: saved }: { language: Language }) {
       <nav className="surface flex h-14 shrink-0 border-t border-line bg-page md:hidden">
         {TABS.filter((x) => (hasAi || x.tab !== "chat") && !(isBusiness && x.tab === "chart")).map((x) => (
           <button key={x.tab} type="button" aria-current={page === "charts" && tab === x.tab ? "page" : undefined} onClick={() => { showCharts(); setTab(x.tab); }}
-            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "charts" && tab === x.tab ? "font-semibold text-accent" : "text-muted"}`}>
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs max-[26rem]:text-[0.65rem] ${page === "charts" && tab === x.tab ? "font-semibold text-accent" : "text-muted"}`}>
             <Icon name={isBusiness && x.tab === "market" ? "ledger" : x.icon} />{t(isBusiness && x.tab === "market" ? "Companies" : x.label)}
           </button>
         ))}
         <button type="button" aria-current={page === "portfolio" ? "page" : undefined} onClick={showPortfolio}
-          className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "portfolio" ? "font-semibold text-accent" : "text-muted"}`}>
+          className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs max-[26rem]:text-[0.65rem] ${page === "portfolio" ? "font-semibold text-accent" : "text-muted"}`}>
           <Icon name="portfolio" />{t("Portfolio")}
+        </button>
+        <button type="button" aria-current={page === "news" ? "page" : undefined} aria-label={articlesLabel} onClick={showNews}
+          className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs max-[26rem]:text-[0.65rem] ${page === "news" ? "font-semibold text-accent" : "text-muted"}`}>
+          {articlesIcon}{t("News")}
         </button>
       </nav>
 

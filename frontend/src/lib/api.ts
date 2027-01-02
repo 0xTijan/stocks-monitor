@@ -1,5 +1,6 @@
 import { t, tError } from "@/lib/language";
 import { Index, Stock } from "@/types/types";
+import type { Article, NewsOverview } from "./articles";
 import type { Looked } from "./facts";
 import { shortName, Stat } from "./market";
 import { isMetal, MetalUnit, setMetalUnit } from "./metals";
@@ -176,6 +177,22 @@ export const loadReported = (isin: string) => getJson<Reported>(`/api/reported/$
 export const saveDividend = (isin: string, d: Pick<Dividend, "ex" | "pay" | "amount">, id?: number) => send(id ? "PUT" : "POST", `/reported/${isin}/dividends${id ? `/${id}` : ""}`, d);
 export const saveResult = (isin: string, r: Pick<Result, "year" | "eps" | "published">, id?: number) => send(id ? "PUT" : "POST", `/reported/${isin}/results${id ? `/${id}` : ""}`, r);
 export const deleteReported = (isin: string, kind: "dividends" | "results", id: number) => send("DELETE", `/reported/${isin}/${kind}/${id}`);
+
+// ---- the news
+
+export interface NewsQuery { language: string; topic?: string; saved?: boolean; isins?: string; sources?: string; search?: string; from?: string; until?: string; since?: string; onlyNew?: boolean; /** `next` of the page before */ after?: string }
+/** The newest first */
+export const loadNews = ({ saved, onlyNew, ...rest }: NewsQuery) => {
+  const params = new URLSearchParams(Object.entries(rest).filter((e): e is [string, string] => !!e[1]));
+  if (saved) params.set("saved", "1");
+  if (onlyNew) params.set("new", "1");
+  return getJson<{ items: Article[]; next: string | null }>(`/api/news?${params}`);
+};
+export const loadNewsOverview = (language: string, since?: string) => getJson<NewsOverview>(`/api/news/overview?language=${language}${since ? `&since=${since}` : ""}`);
+/** Only what is given changes */
+export const markNews = (id: string, change: { saved?: boolean; opened?: boolean }) => send("PUT", `/news/marks/${id}`, change);
+/** Reads all sources now */
+export const checkNews = () => send("POST", "/news/check");
 
 // ---- the local AI
 

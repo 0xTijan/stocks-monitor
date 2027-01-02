@@ -64,6 +64,7 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `announcements` | Naslovi in povezave objav podjetij | `stock_isin`, `language`, `id` |
 | `articles` | Naslov, kratko besedilo in povezava članka. `business` pomeni, da je iz gospodarske rubrike | `id`, tudi `url` |
 | `article_stocks` | Podjetje, o katerem govori članek | `article_id`, `stock_isin` |
+| `news_marks` | Kaj je bilo shranjeno za pozneje ali odprto: `a` in id članka ali `e` z ISIN, jezikom in številko objave | `id` |
 | `news_sources` | Kdaj je bil vir nazadnje prebran in kaj je šlo zadnjič narobe | `source` |
 | `dividends` | Dividenda na eno delnico | `id` |
 | `results` | Dobiček na delnico enega leta | `stock_isin`, `year` |
@@ -90,6 +91,7 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `indicators` | Lastni indikatorji: `name`, `code` v jeziku za skripte, `params` in `drawable`, če jih lahko pokaže meni |
 | `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` in kje se rezultati uporabljajo: `watch` (`in` ali `both`) za novice, `list` za seznam podjetij, `report` za stran portfelja |
 | `news` | `items`: kaj se je v skripti spremenilo na neki dan. `scripts`: kaj je vsaka skripta nazadnje našla |
+| `newsVisit` | Kdaj je bila stran z novicami nazadnje odprta |
 | `seenNews` | Oznake tega, kar je bilo v oknu Kaj je novega že videno |
 | `watchlists`, `layouts` | Seznami in shranjeni grafi |
 | `drawings:KRKG` | Risbe enega simbola. Točke so datum in cena, ne piksli |
@@ -248,13 +250,15 @@ g_{\text{pričakovana}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n
 
 ### Novice
 
-Strani z novicami še ni, so le podatki. `syncNews` v `services/news.ts` teče ob zagonu in vsako uro, po cenah. Vsi viri se berejo hkrati. Če kateri ne deluje, se to zapiše v `news_sources`, drugih pa ne ustavi.
+`syncNews` v `services/news.ts` teče ob zagonu in vsako uro, po cenah. Vsi viri se berejo hkrati. Če kateri ne deluje, se to zapiše v `news_sources`, drugih pa ne ustavi.
 
 - **Viri** so v `config/newsSources.ts`. Vsak ima naslov, državo (za `SHOW_ONLY`) in vzorca za gospodarsko rubriko (`business`) ter za to, kar se nikoli ne bere (`skip`), na primer šport in plačani članki. Na seznamu so le strani, ki ponujajo vir RSS ali katerih `robots.txt` programom dovoli branje.
 - **Shrani se,** kar je iz gospodarske rubrike ali govori o podjetju: naslov, do 400 znakov kratkega besedila, povezava in čas. Celoten članek se nikoli ne shrani. Nič se ne briše. Vir RSS ima le najnovejše članke, zato po daljšem času brez aplikacije nastane vrzel.
 - **Lider** nima vira RSS. Strani njegovih rubrik imajo naslove brez datumov, zato se vsak nov članek enkrat odpre zaradi datuma, največ 60 naenkrat.
 - **Podjetja** najde `helpers/companyNames.ts` v naslovu, kratkem besedilu in ključnih besedah. Vsako ima zanesljiva imena (`sure`), na primer `Luka Koper` z vsemi končnicami. Imena pod `maybe` so tudi reka, gora ali navadna beseda, zato mora biti v besedilu še ustrezna beseda, na primer »dividenda«. `not` izreže druge pomene, na primer košarkarski klub. Novo podjetje brez pravila se išče po točnem imenu. Po vsakem zagonu se vsi shranjeni članki pregledajo znova, zato boljše pravilo velja tudi za nazaj.
 - **Seznam** sestavi `readNews` iz tabel `articles` in `announcements`. `next` v odgovoru je mesto, kjer se začne naslednja stran.
+- **Novo** je, kar je bilo shranjeno po času `since`, ki ga pošlje spletna stran. `useArticles.ts` ga hrani v `newsVisit` tabele `user_data`. Vrnitev v 30 minutah ga ne spremeni. Članki, starejši od 14 dni, niso nikoli novi, tudi če so bili najdeni šele zdaj.
+- **Stran** je `components/news/NewsPage.tsx`, na naslovu `/#news`. Naenkrat zahteva 50 novic, vsak filter pa je del zahteve. Če med branjem kaj pride, ponudi novo nalaganje in seznama ne premakne sama.
 
 ## API zaledja
 
@@ -277,8 +281,10 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /fundamentals/:isin` | Letni izkazi enega podjetja v evrih, najnovejše leto najprej |
 | `GET /market/last-day` | S čim se je trgovalo zadnji dan, z običajnim prometom |
 | `GET /fundamentals/:isin/news` | Povezave do poročil in objav, `?language=sl` |
-| `GET /news` | Članki in objave, najnovejši najprej. `?language=`, `topic=companies` ali `economy`, `isins=`, `sources=`, `search=`, `limit=` in `after=` za naslednjo stran |
-| `GET /news/sources` | Viri, kdaj je bil kateri nazadnje prebran in njegova zadnja napaka |
+| `GET /news` | Članki in objave, najnovejši najprej. `?language=`, `topic=companies` ali `economy`, `isins=`, `sources=`, `search=`, `from=`, `until=`, `since=`, `new=1`, `saved=1`, `limit=` in `after=` za naslednjo stran |
+| `GET /news/overview` | Koliko je novih po času `since=`, podjetja tedna ter viri s časom in napako zadnjega poskusa |
+| `POST /news/check` | Takoj prebere vse vire in odgovori, ko konča |
+| `PUT /news/marks/:id` | `{ saved, opened }`, samo kar se spremeni |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Popravi eno glavno število ali popravek razveljavi |
 | `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
 | `GET /logos`, `/logos/:isin` | Kateri logotipi obstajajo in enega od njih |

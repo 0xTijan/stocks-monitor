@@ -35,6 +35,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Market:** every company on one line, placed by the day's change, a year, RSI, P/E, ROE, debt, growth, dividend yield, or your own measure such as `EMA(20) / EMA(100)`.
 - **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the company.
 - **Gold and silver:** daily prices in euros, per ounce or gram, on the charts, in scripts and in your portfolio.
+- **News:** articles of Slovenian, Croatian and world media and official announcements in one list, matched to the companies, with search and filters. Save what you want to read later.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
 - **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk, a comparison with an index, and reports from your own scripts.
 - **Fundamentals:** a window for each company with its valuation, results, balance sheet and dividends over the years, its reports and announcements. With a score by rules you can read, a comparison with other companies, and a fair value calculator. Every number can be corrected, and used in scripts, on the market line, in the lists and as a line on the chart. A local AI explains them and answers questions.

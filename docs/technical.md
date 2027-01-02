@@ -64,6 +64,7 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `announcements` | Titles and links of what companies published | `stock_isin`, `language`, `id` |
 | `articles` | Title, short text and link of a news article. `business` means that it is from a business section | `id`, also `url` |
 | `article_stocks` | A company that an article is about | `article_id`, `stock_isin` |
+| `news_marks` | What was saved for later or opened: `a` with the id of an article, or `e` with ISIN, language and number of an announcement | `id` |
 | `news_sources` | When a news source was last read, and what went wrong the last time | `source` |
 | `dividends` | A dividend for one share | `id` |
 | `results` | Earnings per share of one year | `stock_isin`, `year` |
@@ -90,6 +91,7 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `indicators` | The user's own indicators: `name`, `code` in the script language, `params`, and `drawable` if the menu can show it |
 | `scripts` | The user's own scripts in the library: `name`, `about`, `code`, and where the results are used: `watch` (`in` or `both`) for news, `list` for a list of companies, `report` for the portfolio page |
 | `news` | `items`: what changed in a script on a day. `scripts`: what each script found last |
+| `newsVisit` | When the News page was last open |
 | `seenNews` | Ids of what was already seen in What’s new |
 | `watchlists`, `layouts` | Lists and saved charts |
 | `drawings:KRKG` | Drawings of one symbol. Points are a date and a price, not pixels |
@@ -248,13 +250,15 @@ g_{\text{expected}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n} (1
 
 ### News
 
-There is no page for the news yet, only the data. `syncNews` in `services/news.ts` runs at the start and every hour, after the prices. All sources are read at the same time, and one that fails is noted in `news_sources` without stopping the others.
+`syncNews` in `services/news.ts` runs at the start and every hour, after the prices. All sources are read at the same time, and one that fails is noted in `news_sources` without stopping the others.
 
 - **Sources** are in `config/newsSources.ts`. Each has an address, a country (for `SHOW_ONLY`), and patterns for its business section (`business`) and for what is never read (`skip`), such as sports and paid articles. Only websites that offer a feed, or whose `robots.txt` allows programs to read the page, are in the list.
 - **Saved** is what comes from a business section or is about a company: the title, up to 400 letters of the short text, the link and the time. The whole article is never saved. Nothing is deleted. A feed only has the newest articles, so there is a gap when the app was off for long.
 - **Lider** has no feed. Its section pages have titles without dates, so each new article is opened once for its date, at most 60 in one run.
 - **Companies** are found by `helpers/companyNames.ts` in the title, the short text and the keywords. Each company has names that are `sure`, such as `Luka Koper` in all its endings. Names that are `maybe` are also a river, a mountain or an ordinary word, so they need another word that fits, such as “dividend”. `not` cuts out other meanings, such as a basketball club. A new company without a rule is looked for by its exact name. After each start all saved articles are looked through again, so a better rule also counts for the past.
 - **The list** is put together by `readNews` from `articles` and `announcements`. `next` in the answer is the place where the next page starts.
+- **What is new** is what was saved after `since`, a time that the website sends. `useArticles.ts` keeps it in `newsVisit` of `user_data`. Coming back within 30 minutes doesn't change it. Articles older than 14 days are never new, also when they were only found now.
+- **The page** is `components/news/NewsPage.tsx`, at the address `/#news`. It asks for 50 at a time, and every filter is a part of the request. While it is open and something arrives, it offers to load the list again and doesn't move it by itself.
 
 ## Backend API
 
@@ -277,8 +281,10 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /fundamentals/:isin` | The yearly statements of one company, the newest year first, in euros |
 | `GET /market/last-day` | What was traded on the newest day, with the turnover that is usual |
 | `GET /fundamentals/:isin/news` | Links to its reports and announcements, `?language=sl` |
-| `GET /news` | Articles and announcements, the newest first. `?language=`, `topic=companies` or `economy`, `isins=`, `sources=`, `search=`, `limit=`, and `after=` for the next page |
-| `GET /news/sources` | The sources, when each was last read, and its last error |
+| `GET /news` | Articles and announcements, the newest first. `?language=`, `topic=companies` or `economy`, `isins=`, `sources=`, `search=`, `from=`, `until=`, `since=`, `new=1`, `saved=1`, `limit=`, and `after=` for the next page |
+| `GET /news/overview` | How many are new after `since=`, the companies of the week, and the sources with the time and error of the last try |
+| `POST /news/check` | Reads all sources now, and answers when it is done |
+| `PUT /news/marks/:id` | `{ saved, opened }`, only what changes |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Corrects one main number, or takes the correction back |
 | `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
 | `GET /logos`, `/logos/:isin` | Which logos there are, and one of them |

@@ -193,6 +193,13 @@ CREATE TABLE IF NOT EXISTS article_stocks (
     PRIMARY KEY (article_id, stock_isin)
 );
 CREATE INDEX IF NOT EXISTS articles_of_stock ON article_stocks (stock_isin);
+ALTER TABLE announcements ADD COLUMN IF NOT EXISTS added_at TIMESTAMPTZ NOT NULL DEFAULT now();
+-- Table: news_marks (what the user saved for later, and what was opened)
+CREATE TABLE IF NOT EXISTS news_marks (
+    id TEXT PRIMARY KEY,         -- 'a' and the id of an article, or 'e' with ISIN, language and id of an announcement
+    saved_at TIMESTAMPTZ,
+    opened_at TIMESTAMPTZ
+);
 -- Table: news_sources (when each source was last read)
 CREATE TABLE IF NOT EXISTS news_sources (
     source TEXT PRIMARY KEY,

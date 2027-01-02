@@ -107,9 +107,13 @@ const run = async () => {
     console.log(`News: ${results.reduce((sum, r) => sum + r.count, 0)} new articles.${failed.length > 0 ? ` Could not read ${failed.join(', ')}. Tried again within an hour.` : ''}`);
 };
 
+const PAUSE_MS = 60_000;
+let finished = 0;
 let running: Promise<void> | null = null;
+/** Not more than once a minute, because the user can ask for it too */
 export const syncNews = () => {
-    running ??= run().catch(err => console.warn('Looking for news failed:', err)).finally(() => { running = null; });
+    if (Date.now() - finished < PAUSE_MS) return Promise.resolve();
+    running ??= run().catch(err => console.warn('Looking for news failed:', err)).finally(() => { running = null; finished = Date.now(); });
     return running;
 };
 
@@ -125,6 +129,12 @@ export interface NewsQuery {
     /** Ids of sources, or EXCHANGE for official announcements */
     sources?: string[];
     search?: string;
+    /** Moments between which it was published */
+    from?: string; until?: string;
+    /** What came after this moment is new */
+    since?: string;
+    onlyNew?: boolean;
+    onlySaved?: boolean;
     /** `next` of the page before */
     after?: string;
     limit: number;
@@ -133,40 +143,81 @@ export interface NewsQuery {
 /** Search without regard to capital letters and the marks above letters */
 const folded = (sql: string) => `translate(lower(${sql}), 'čšžćđ', 'cszcd')`;
 
-/** The newest first. What is only about companies that are hidden (SHOW_ONLY) is left out. */
-export const readNews = async ({ language, topic, isins, sources, search, after, limit }: NewsQuery) => {
-    const [published, key] = after?.split('|') ?? [];
+/** Older ones are not new, also when they were only found now */
+const FRESH_DAYS = 14;
+/**
+ * Common table expressions that end in `everything`. $1 is the language, $2 the sources, $3 the moment after which something is new.
+ * What is only about companies that are hidden (SHOW_ONLY) is left out. Saved announcements don't depend on the language.
+ */
+const EVERYTHING = (onlySaved = false) => `shown AS (SELECT isin, name FROM stocks WHERE ${VISIBLE}),
+     ${ALL_ANNOUNCEMENTS('$1')},
+     both_kinds AS (
+         SELECT 'a' || a.id AS id, a.source, a.published, a.day_only, a.title, a.summary, a.url, 0 AS more, a.added_at,
+             ARRAY(SELECT s.stock_isin::text FROM article_stocks s JOIN shown ON shown.isin = s.stock_isin WHERE s.article_id = a.id ORDER BY 1) AS isins
+         FROM articles a
+         WHERE a.source = ANY($2) AND (EXISTS (SELECT 1 FROM article_stocks s JOIN shown ON shown.isin = s.stock_isin WHERE s.article_id = a.id)
+             OR (a.business AND NOT EXISTS (SELECT 1 FROM article_stocks s WHERE s.article_id = a.id)))
+         UNION ALL
+         SELECT 'e' || stock_isin || language || id, '${EXCHANGE}', published::timestamp AT TIME ZONE 'UTC', TRUE, title, NULL, url, ${onlySaved ? '0' : 'more::int'}, added_at, ARRAY[stock_isin::text]
+         FROM ${onlySaved ? 'own' : 'all_announcements'}
+     ), everything AS (
+         SELECT b.*, m.saved_at IS NOT NULL AS saved, m.opened_at IS NOT NULL AS opened,
+             $3::timestamptz IS NOT NULL AND b.added_at > $3 AND b.published > now() - interval '${FRESH_DAYS} days' AND b.more = 0 AS is_new
+         FROM both_kinds b ${onlySaved ? 'JOIN' : 'LEFT JOIN'} news_marks m ON m.id = b.id ${onlySaved ? 'AND m.saved_at IS NOT NULL' : ''}
+     )`;
+const shownIds = shownSources.map(s => s.id);
+
+/** The newest first */
+export const readNews = async (q: NewsQuery) => {
+    const [published, id] = q.after?.split('|') ?? [];
     const { rows } = await pool.query(
-        `WITH shown AS (SELECT isin, name FROM stocks WHERE ${VISIBLE}),
-         ${ALL_ANNOUNCEMENTS('$1')},
-         everything AS (
-             SELECT 'a' || a.id AS key, a.source, a.published, a.day_only, a.title, a.summary, a.url, a.business, 0 AS more,
-                 ARRAY(SELECT s.stock_isin::text FROM article_stocks s JOIN shown ON shown.isin = s.stock_isin WHERE s.article_id = a.id ORDER BY 1) AS isins
-             FROM articles a
-             WHERE a.source = ANY($2) AND (EXISTS (SELECT 1 FROM article_stocks s JOIN shown ON shown.isin = s.stock_isin WHERE s.article_id = a.id)
-                 OR (a.business AND NOT EXISTS (SELECT 1 FROM article_stocks s WHERE s.article_id = a.id)))
-             UNION ALL
-             SELECT 'e' || stock_isin || language || id, '${EXCHANGE}', published::timestamp AT TIME ZONE 'UTC', TRUE, title, NULL, url, TRUE, more::int, ARRAY[stock_isin::text]
-             FROM all_announcements
-         )
+        `WITH ${EVERYTHING(q.onlySaved)}
          SELECT * FROM everything e
-         WHERE ($3::text IS NULL OR (cardinality(isins) > 0) = ($3 = 'companies'))
-           AND ($4::text[] IS NULL OR isins && $4)
-           AND ($5::text[] IS NULL OR source = ANY($5))
-           AND ($6::text IS NULL OR strpos(${folded(`concat_ws(' ', title, summary, (SELECT string_agg(name, ' ') FROM shown WHERE isin = ANY(e.isins)))`)}, ${folded('$6')}) > 0)
-           AND ($7::timestamptz IS NULL OR (published, key) < ($7::timestamptz, $8::text))
-         ORDER BY published DESC, key DESC LIMIT $9`,
-        [language, shownSources.map(s => s.id), topic ?? null, isins ?? null, sources ?? null, search || null, published ?? null, key ?? null, limit + 1]);
-    const items = rows.slice(0, limit);
+         WHERE ($4::text IS NULL OR (cardinality(isins) > 0) = ($4 = 'companies'))
+           AND ($5::text[] IS NULL OR isins && $5)
+           AND ($6::text[] IS NULL OR source = ANY($6))
+           AND ($7::text IS NULL OR strpos(${folded(`concat_ws(' ', title, summary, (SELECT string_agg(name, ' ') FROM shown WHERE isin = ANY(e.isins)))`)}, ${folded('$7')}) > 0)
+           AND ($8::timestamptz IS NULL OR published >= $8) AND ($9::timestamptz IS NULL OR published < $9)
+           AND (NOT $10 OR is_new)
+           AND ($11::timestamptz IS NULL OR (published, id) < ($11::timestamptz, $12::text))
+         ORDER BY published DESC, id DESC LIMIT $13`,
+        [q.language, shownIds, q.since ?? null, q.topic ?? null, q.isins ?? null, q.sources ?? null, q.search || null, q.from ?? null, q.until ?? null, q.onlyNew ?? false,
+            published ?? null, id ?? null, q.limit + 1]);
+    const items = rows.slice(0, q.limit);
     const last = items.at(-1);
     return {
-        items: items.map(({ key: id, source, published: at, day_only, title, summary, url, more, isins: about }) => ({ id, source, published: at, dayOnly: day_only, title, summary, url, more, isins: about })),
-        next: rows.length > limit && last ? `${last.published.toISOString()}|${last.key}` : null,
+        items: items.map(r => ({
+            id: r.id, source: r.source, published: r.published, dayOnly: r.day_only, title: r.title, summary: r.summary, url: r.url, more: r.more,
+            isins: r.isins, isNew: r.is_new, saved: r.saved, opened: r.opened,
+        })),
+        next: rows.length > q.limit && last ? `${last.published.toISOString()}|${last.id}` : null,
     };
 };
 
+const WEEK_DAYS = 7;
+const MOST_COMPANIES = 8;
+/** How much is new, when the last one came, which companies were in the news of the week, and how the sources are doing */
+export const newsOverview = async (language: 'en' | 'sl', since?: string) => {
+    const [{ rows: [{ count, newest, top }] }, sources] = await Promise.all([pool.query(
+        `WITH ${EVERYTHING()},
+         named AS (
+             SELECT unnest(isins) AS isin, COUNT(*)::int AS count FROM everything
+             WHERE published > now() - interval '${WEEK_DAYS} days' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT ${MOST_COMPANIES}
+         )
+         SELECT (SELECT COUNT(*)::int FROM everything WHERE is_new AND NOT opened) AS count, (SELECT MAX(added_at) FROM everything) AS newest,
+             (SELECT COALESCE(json_agg(named), '[]') FROM named) AS top`, [language, shownIds, since ?? null]), newsSources()]);
+    return { new: count, newest, top, sources };
+};
+
+/** Only what is given changes */
+export const markNews = (id: string, { saved, opened }: { saved?: boolean; opened?: boolean }) => pool.query(
+    `INSERT INTO news_marks (id, saved_at, opened_at) VALUES ($1, CASE WHEN $2::boolean THEN now() END, CASE WHEN $3::boolean THEN now() END)
+     ON CONFLICT (id) DO UPDATE SET
+         saved_at = CASE WHEN $2 IS NULL THEN news_marks.saved_at WHEN $2 THEN COALESCE(news_marks.saved_at, now()) END,
+         opened_at = CASE WHEN $3 IS NULL THEN news_marks.opened_at WHEN $3 THEN now() END`, [id, saved ?? null, opened ?? null]);
+
 /** Each source with when it was last read, and what went wrong if it was not */
-export const newsSources = async () => {
+const newsSources = async () => {
     const { rows } = await pool.query<{ source: string; read_at: Date | null; error: string | null }>('SELECT * FROM news_sources');
     return shownSources.map(({ id, name, language }) => {
         const state = rows.find(r => r.source === id);

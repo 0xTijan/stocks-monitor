@@ -19,6 +19,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | videti, kdo se je danes premaknil | [Črta trga](#črta-trga) po dnevni spremembi |
 | vedeti, ali podjetje prehiteva trg | Poiščite `KRKG / SBITOP`. Črta raste, ko gre Krki bolje |
 | primerjati več podjetij | **Primerjaj** na grafu, glejte [Primerjave](#primerjave-in-razmerja) |
+| prebrati, kaj pišejo o mojih podjetjih | [Novice](#novice) in izberite **Moje delnice** |
 | najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) ali pripravljena skripta iz **Knjižnice skript** |
 | vedeti, ali je podjetje poceni in koliko izplača | [Dividende in rezultati podjetij](#dividende-in-rezultati-podjetij) |
 | prebrati prihodke, dobiček, dolg in poročila | [Poslovanje podjetja](#poslovanje-podjetja) |
@@ -105,6 +106,22 @@ Ena sveča pokaže en dan ali daljši čas, če ga izberete. Barve so odvisne od
 - **Moje delnice** je seznam, ki ga aplikacija ureja sama po vašem portfelju.
 - **Stolpci:** gumb ob imenu seznama ponuja **Izberi stolpce**. Ob vsakem podjetju so lahko do tri vrednosti, na primer P/E, dividendni donos in vaša mera. Če kliknete ime stolpca, se seznam razvrsti po njem, ob ponovnem kliku pa se vrstni red obrne. Pri več stolpcih je prikazan samo simbol, dokler seznama ne razširite.
 - **Postavitve** shranijo cel graf: simbol, sveče, indikatorje in prikazane datume.
+
+## Novice
+
+**Novice** zgoraj, na telefonu pa spodaj, združijo članke o podjetjih in uradne objave obeh borz v en seznam. Aplikacija jih poišče ob zagonu in vsako uro. Pika na gumbu pomeni, da je prišlo kaj novega.
+
+- **Podjetja** imajo vse o podjetjih v aplikaciji. **Gospodarstvo** ima druge poslovne novice, na primer o obrestnih merah in cenah energije. **Shranjeno** je to, kar si prihranite.
+- **Iščete** po besedi, podjetju, viru ali času. Pod **Vsa podjetja** so tudi vaše delnice in vaši seznami. Na desni so podjetja, ki so bila ta teden največkrat v novicah. Klik na katero pokaže samo njene novice.
+- **Klik na naslov** odpre članek na spletni strani vira. Aplikacija shrani le naslov, kratko besedilo in povezavo. Za nekatere članke potrebujete naročnino.
+- **Pika ob članku** pomeni, da je prišel po vašem zadnjem obisku. Če se vrnete v pol ure, šteje za isti obisk. Naslovi, ki ste jih odprli, so sivi.
+- **Zvezdica** shrani članek za pozneje.
+- **Poišči novice** takoj prebere vse vire, vendar največ enkrat na minuto.
+
+**Viri:** Forbes Slovenija, Delo, N1, Siol.net, Lider, tportal, BBC Business, Evropska centralna banka, Krka in NLB. Na desni vidite, kdaj je bil kateri nazadnje prebran in ali ga ni bilo mogoče prebrati.
+
+> [!NOTE]
+> Viri ponujajo le svoje najnovejše članke. Novice izpred namestitve in iz daljšega časa, ko je bila aplikacija izklopljena, manjkajo. Aplikacija podjetja najde po imenih, zato kdaj katero spregleda ali poveže napačno.
 
 ## Novice iz vaših skript
 

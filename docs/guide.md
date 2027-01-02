@@ -19,6 +19,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | see who moved today | [Market line](#the-market-line), by the day's change |
 | know if a company beats the market | Search for `KRKG / SBITOP`. The line rises when Krka does better |
 | compare several companies | **Compare** on the chart, see [Comparing](#comparing-and-ratios) |
+| read what is written about my companies | [News](#news), and choose **My holdings** |
 | find companies by my own rules | [Script language](../parser/docs.md), or a ready one from the **Script library** |
 | know if a company is cheap, and what it pays | [Dividends and company results](#dividends-and-company-results) |
 | read its revenue, profit, debt and reports | [The business of a company](#the-business-of-a-company) |
@@ -105,6 +106,22 @@ A **ratio** divides one price by another. Type two symbols with a slash in the s
 - **My holdings** is a list that the app keeps for you, from your portfolio.
 - **Columns:** the button next to the name of the list has **Choose columns**. Up to three values can stand next to every company, such as the P/E, the dividend yield and your own measure. Click the name of a column to sort by it, and again to turn the order around. With several columns only the symbol is shown, until you make the list wider.
 - **Layouts** saves the whole chart: symbol, candles, indicators and the visible dates.
+
+## News
+
+**News** at the top, or at the bottom on a phone, has articles about the companies in one list, together with the official announcements of both exchanges. The app looks for them at the start and every hour. A dot on the button means that something new has come.
+
+- **Companies** has everything about the companies in the app. **Economy** has the other business news, such as interest rates and prices of energy. **Saved** is what you keep.
+- **Find something** with a word, a company, a source or a time. **All companies** also has your holdings and your own lists. On the right are the companies that were in the news the most this week, and a click on one shows only its news.
+- **A click on the title** opens the article on the website of the source. The app only keeps the title, the short text and the link. Some articles need a subscription there.
+- **A dot next to an article** means that it came after your last visit. If you come back within half an hour, it counts as the same visit. Titles that you have opened are gray.
+- **The star** saves an article for later.
+- **Look for news** reads all sources right away, but not more than once a minute.
+
+**Sources:** Forbes Slovenija, Delo, N1, Siol.net, Lider, tportal, BBC Business, the European Central Bank, Krka and NLB. On the right you see when each was last read, and if one could not be read.
+
+> [!NOTE]
+> The sources only offer their newest articles. News from before you installed this, or from a longer time when the app was off, are missing. The app finds the companies by their names, so sometimes it misses one or connects the wrong one.
 
 ## News from your scripts
 

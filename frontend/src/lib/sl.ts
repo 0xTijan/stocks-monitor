@@ -172,6 +172,16 @@ export const SL = {
   "Owners of {name} on {date}": "Lastniki {name} na dan {date}",
   "Part of all shares": "Delež vseh delnic",
   "The ten largest accounts today": "Deset največjih računov danes", "choose the company on the page of the Croatian share register.": "podjetje izberite na strani hrvaškega registra delnic.",
+  "Economy": "Gospodarstvo", "Saved": "Shranjeno", "Any time": "Kadarkoli", "Last 7 days": "Zadnjih 7 dni", "Last 30 days": "Zadnjih 30 dni", "Choose days": "Izberi dneve",
+  "Remove from saved": "Odstrani iz shranjenih", "Save for later": "Shrani za pozneje", "Look for news": "Poišči novice", "Looking…": "Iščem …", "Search the news": "Išči po novicah",
+  "About": "O podjetjih", "My lists": "Moji seznami", "All sources": "Vsi viri", "Official announcements": "Uradne objave", "First day": "Prvi dan", "Last day": "Zadnji dan",
+  "Only new": "Samo nove", "Clear": "Počisti", "New articles have come. Show them": "Prišli so novi članki. Pokaži jih", "There are no companies on this list.": "Na tem seznamu ni podjetij.",
+  "Nothing was found. Try another word, or clear the filters.": "Ni zadetkov. Poskusite z drugo besedo ali počistite filtre.",
+  "Nothing is saved yet. Press the star next to an article to keep it here.": "Shranjenih novic še ni. Pritisnite zvezdico ob članku in ostal bo tu.",
+  "There is no news yet. The app looks for it at the start and every hour.": "Novic še ni. Aplikacija jih poišče ob zagonu in vsako uro.",
+  "In the news this week": "Ta teden v novicah", "Only news about {name}": "Samo novice o podjetju {name}", "could not be read": "ni bilo mogoče prebrati",
+  "When each one was last read. Articles open on the website of the source, and some need a subscription there.": "Kdaj je bil kateri nazadnje prebran. Članki se odprejo na spletni strani vira, ponekod je zanje potrebna naročnina.",
+  "News, {n} new": "Novice, novih: {n}", "What’s new, {n} unread": "Kaj je novega, neprebranih: {n}", "Announcement in Zagreb": "Objava v Zagrebu", "Announcement in Ljubljana": "Objava v Ljubljani",
   "Open in a new tab": "Odpri v novem zavihku",
   "Back to all companies (Esc)": "Nazaj na vsa podjetja (Esc)", "Dividend {amount}": "Dividenda {amount}", "Report of {year}": "Poročilo za {year}", "Report of {year}: {amount} a share": "Poročilo za {year}: {amount} na delnico",
   "R": "P", "Yearly report": "Letno poročilo", "Since the start of the line": "Od začetka črte", "Price from {from} to {until}: {change}": "Cena od {from} do {until}: {change}",
@@ -1080,7 +1090,7 @@ export const SL = {
   "Library": "Knjižnica",
   "Save the script in the library": "Shrani skripto v knjižnico",
   "Save {name} as an indicator": "Shrani {name} kot indikator",
-  "News": "Novice", "News from your scripts": "Novice iz vaših skript", "News, {n} unread": "Novice, neprebranih: {n}", "News from {name}": "Novice iz skripte {name}",
+  "News": "Novice", "News from your scripts": "Novice iz vaših skript", "News from {name}": "Novice iz skripte {name}",
   "No news": "Brez novic", "What is new on the list": "Kaj je novo na seznamu", "New and no longer on the list": "Novo in kar ni več na seznamu",
   "News after every price update": "Novice po vsaki posodobitvi cen", "New": "Novo", "No longer": "Ni več", "Unread": "Neprebrano", "Show older news": "Pokaži starejše novice", "Whole list": "Ves seznam",
   "There is news from one of your scripts": "Ena od vaših skript ima novico", "News from your scripts: {n}": "Nove novice iz vaših skript: {n}",
@@ -1102,6 +1112,7 @@ export const SL = {
 
 /** Names from the database, in lower case */
 export const SL_DATA: Record<string, string> = {
+  "european central bank": "Evropska centralna banka",
   "slovenia": "Slovenija", "croatia": "Hrvaška", "austria": "Avstrija", "other": "Drugo",
   "slovenian blue-chip index": "Slovenski indeks največjih podjetij", "slovenian total return index": "Slovenski indeks z dividendami", "zagreb main index": "Glavni zagrebški indeks", "zagreb top 10 index": "Zagrebški indeks 10 največjih",
   "zagreb total return index": "Zagrebški indeks z dividendami", "zagreb prime index": "Zagrebški indeks prve kotacije", "zagreb top 10 total return index": "Zagrebški indeks 10 največjih z dividendami", "adria prime index": "Indeks Adria prve kotacije",
