@@ -29,8 +29,8 @@ const help = (only: Country | null): [string, string][] => [
   ["owned > 0 AND gain < -10", t("Your portfolio: owned, average_price, gain and share (in %), days_held.")],
 ];
 
-export default function ScriptEditor({ value, known, scripts, onScripts, onIndicator, only, symbol, running, error, notes, helpWidth, onHelpWidth, onChange, onRun }: {
-  value: string; known: Known; scripts: OwnScript[]; onScripts: (all: OwnScript[]) => void; /** Saves a definition of the script */ onIndicator: (code: string) => void; only: Country | null; /** On the chart, for the scripts of the library */ symbol: string; running: boolean; error: Error | null; notes: ScriptMistake[]; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void;
+export default function ScriptEditor({ value, known, scripts, onScripts, onIndicator, only, symbol, running, error, notes, helpWidth, onHelpWidth, onChange, onRun, onFix }: {
+  value: string; known: Known; scripts: OwnScript[]; onScripts: (all: OwnScript[]) => void; /** Saves a definition of the script */ onIndicator: (code: string) => void; only: Country | null; /** On the chart, for the scripts of the library */ symbol: string; running: boolean; error: Error | null; notes: ScriptMistake[]; helpWidth: number | undefined; onHelpWidth: (w: number | undefined) => void; onChange: (v: string) => void; onRun: (script: string) => void; /** Asks the AI to correct the script */ onFix?: () => void;
 }) {
   const [showHelp, setHelp] = useState(false);
   const [showLibrary, setLibrary] = useState(false);
@@ -73,7 +73,7 @@ export default function ScriptEditor({ value, known, scripts, onScripts, onIndic
         <button type="button" onClick={() => setHelp(!showHelp)} aria-expanded={showHelp} className={`h-9 rounded-full px-2.5 text-sm hover:bg-ink/8 ${showHelp ? "text-accent" : ""}`}>{t("Help")}</button>
         <span className="ml-auto hidden text-xs text-muted lg:block">{t("Shift + Enter to run")}</span>
       </div>
-      {error && error !== old && <div role="alert" className="mx-2 mb-1.5 shrink-0 rounded border border-down/50 bg-down/10 px-3 py-2 text-sm"><Mistake error={error} onShow={show(error)} /></div>}
+      {error && error !== old && <div role="alert" className="mx-2 mb-1.5 shrink-0 rounded border border-down/50 bg-down/10 px-3 py-2 text-sm"><Mistake error={error} onShow={show(error)} />{onFix && error instanceof ScriptMistake && error.script === value && <Button className="mt-1.5 border border-line" onClick={onFix}><Icon name="chat" size={16} />{t("Let the AI correct it")}</Button>}</div>}
       {(!error || error === old) && notes.some((n) => n.script === value) && (
         <div role="status" className="mx-2 mb-1.5 max-h-28 shrink-0 space-y-2 overflow-y-auto rounded border border-line bg-raised px-3 py-2 text-sm">
           {notes.map((n) => <Mistake key={n.start} error={n} onShow={show(n)} />)}

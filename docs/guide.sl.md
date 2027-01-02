@@ -28,6 +28,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | vedno videti, kdo ustreza mojim pravilom | [Seznam, ki se polni sam](#seznami-in-shranjeni-grafi) |
 | razvrstiti trg po svojem številu | [Lastne mere](#lastne-mere) |
 | imeti svoje poročilo v portfelju | **Dodaj poročilo**, glejte [Kako brati stran](#kako-brati-stran) |
+| prepustiti pisanje skripte umetni inteligenci | [UI, ki piše skripte](#ui-ki-piše-skripte) |
 | narediti svoj indikator | [Lastni indikatorji](script.sl.md#lastni-indikatorji) |
 | obdržati svojo skripto | **Shrani** nad skripto. Potem je v **Knjižnici skript** |
 | shraniti graf z indikatorji | **Postavitve**, glejte [Shranjeni grafi](#seznami-in-shranjeni-grafi) |
@@ -115,6 +116,31 @@ V oknu zvonca kliknite podjetje, da odprete njegov graf, ali **Ves seznam**, da 
 - **Skripte s portfeljem,** na primer `gain < -10`, primerjajo samo zadnja dva zagona, ker aplikacija portfelja ne računa za prejšnje dni.
 - **Če skripto spremenite,** začne znova. Njene stare novice ostanejo.
 - Shranjenih je zadnjih 200 novic. Če skripto izbrišete ali izberete **Brez novic**, se izbrišejo tudi njene novice.
+
+## UI, ki piše skripte
+
+Po slovensko ali angleško opišite, kaj želite, in lokalna umetna inteligenca (UI) napiše skripto: *podjetja z dobro dividendo, ki so blizu najvišji ceni zadnjega leta*. Zna tudi popraviti in razložiti skripto, ki je odprta v urejevalniku. Deluje na vašem računalniku, zato nič, kar napišete, ne gre drugam.
+
+### Kako jo vklopite
+1. Namestite [Ollamo](https://ollama.com), program, ki poganja UI, in prenesite model. V terminalu: `ollama pull gemma4:12b`. Potrebuje grafično kartico s približno 12 GB pomnilnika. Če ga imate manj, poskusite manjšega, na primer `gemma4:e4b`.
+2. V `backend/.env` vpišite `AI_MODEL=` in ime modela natanko tako, kot ga pokaže `ollama list`.
+3. Aplikacijo zaženite znova. **Klepet z UI** je zdaj ob **Rezultatih**, na telefonu pa spodaj.
+
+Brez `AI_MODEL` v aplikaciji ni nobene UI.
+
+### Uporaba
+- **Vstavi** da skripto v urejevalnik, **Razveljavi** pa vrne prejšnjo. **Zaženi** jo tudi izvede.
+- **Aplikacija preveri vsako skripto.** Če najde napako, jo lahko UI popravi, največ dvakrat. Ko napak ni, piše *Preverjeno*.
+- **Preverjeno ne pomeni pravilno.** Skripta deluje, morda pa ne naredi tega, kar ste mislili. Preberite jo, preden zaupate rezultatom.
+- **Pogovor lahko nadaljujete.** »Samo tista s P/E pod 10« spremeni zadnjo skripto.
+- **Če je napaka v vaši skripti,** v sporočilu pritisnite **Naj jo popravi UI**.
+- **Pogovori se shranijo.** Najdete jih pod uro, kjer jih lahko tudi izbrišete.
+- **Cen, rezultatov in vašega portfelja še ne vidi.** Prosite jo za skripto, ki najde odgovor.
+
+### Kateri model je najboljši?
+**Nastavitve > Primerjaj modele** da vsakemu od vaših modelov istih 30 prošenj, polovico v slovenščini. Aplikacija zažene njihove skripte in primerja, ali najdejo to, kar bi morale. Za vsak model traja nekaj minut. Zmagovalca nato vpišite v `backend/.env`.
+
+Prvi odgovor je počasen, ker mora Ollama naložiti model. Po pol ure brez vprašanj pomnilnik grafične kartice spet sprosti.
 
 ## Portfelj
 
@@ -271,6 +297,10 @@ Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
 | --- | --- |
 | `SHOW_ONLY=si` | Pokaže samo Slovenijo (`hr` za Hrvaško). Cene obeh se še vedno shranjujejo |
 | `SHOW_BRANDING=true` in `BRANDING_NAME=Moje delnice` | Na straneh pokaže vaše ime |
+| `AI_MODEL=gemma4:12b` | Vklopi [UI](#ui-ki-piše-skripte) s tem modelom |
+| `AI_THINK=true` | UI pred odgovorom razmisli. Počasneje in pogosto bolje |
+| `AI_URL=http://192.168.1.20:11434` | Samo če Ollama deluje na drugem računalniku |
+| `AI_CONTEXT=16384` | Koliko lahko UI prebere naenkrat. Več potrebuje več pomnilnika grafične kartice |
 | `DB_USER=...` in `DB_PASSWORD=...` | Prijava v PostgreSQL |
 
 ## Težave in odgovori
@@ -286,6 +316,10 @@ Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
 **Portfelj pravi, da manjka polog.** Z vključeno možnostjo **Spremljaj denar** ste porabili več, kot ste vložili. Dodajte polog ali možnost izklopite.
 
 **Telefon ne odpre strani.** Preverite, ali sta obe napravi v istem omrežju Wi-Fi, ne v omrežju za goste, in ali računalnik ne spi. Morda mora požarni zid na računalniku dovoliti vrata 3000.
+
+**»Ollama ne deluje«.** Zaženite program Ollama in v klepetu pritisnite **Poskusi znova**.
+
+**UI je zelo počasna.** Model je verjetno prevelik za vašo grafično kartico, zato ga del teče na procesorju. To pokaže `ollama ps` v terminalu. Izberite manjši model.
 
 **»PostgreSQL is not running«.** Zaženite ga in nato znova aplikacijo. V Linuxu: `sudo systemctl start postgresql`.
 

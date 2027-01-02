@@ -51,6 +51,8 @@ Urejevalnik med pisanjem pomaga:
 - **Vrstica pod skripto** razloži besedo ob kazalcu.
 - **Napake so podčrtane** z rdečo kmalu po tem, ko nehate tipkati, še preden karkoli zaženete. Spodnja vrstica pove, kaj je narobe.
 
+Če raje s svojimi besedami opišete, kaj želite, skripto napiše [UI](guide.sl.md#ui-ki-piše-skripte).
+
 Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 70, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**. Lahko vam tudi [sporoči, ko se njen seznam spremeni](guide.sl.md#novice-iz-vaših-skript), polni [seznam podjetij](guide.sl.md#seznami-in-shranjeni-grafi) ali je [poročilo](guide.sl.md#kako-brati-stran) na strani portfelja.
 
 > [!TIP]

@@ -159,3 +159,12 @@ ALTER TABLE stocks ADD COLUMN IF NOT EXISTS yield_from DATE;
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS dividends_checked_at BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_checked_at BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_tried TEXT;  -- newest report that was read, so that a large file is not downloaded twice
+
+-- Table: ai_chats (conversations with the local AI)
+CREATE TABLE IF NOT EXISTS ai_chats (
+    id SERIAL PRIMARY KEY,
+    place TEXT NOT NULL,         -- where it was written: 'script' or 'portfolio'
+    title TEXT NOT NULL,
+    messages JSONB NOT NULL,     -- [{ role: 'user' | 'assistant', text }]
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

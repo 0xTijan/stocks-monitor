@@ -65,6 +65,7 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `portfolios` | A portfolio | `id` |
 | `portfolio_entries` | A purchase, sale, dividend, split, deposit, withdrawal, interest or fee | `id` |
 | `user_data` | One setting of the website, as JSON | `key` |
+| `ai_chats` | A conversation with the AI: `place`, `title` and `messages` | `id` |
 | `logos` | A logo, as bytes | `isin` |
 
 - `DATE` is read as the text `YYYY-MM-DD`. As a JavaScript `Date`, it would move by a day because of the time zone.
@@ -190,6 +191,9 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Changes them, also with `/results` |
 | `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
 | `GET /logos`, `/logos/:isin` | Which logos there are, and one of them |
+| `GET /ai`, `/ai/models` | The model and if it can be reached, and all installed ones |
+| `POST /ai/chat` | The answer of the model, while it is being written |
+| `GET`, `POST`, `PUT`, `DELETE /ai/chats…` | Saved conversations |
 | `GET /branding`, `/phone` | Your own name, and the QR codes |
 | `GET /daily-update` (without `/api`) | Downloads new prices, and answers when it is done |
 
@@ -233,6 +237,17 @@ Ready measures and the user's own are the same type, `Lens` in `market.ts`. Its 
 - **A key** of the script, the definitions it uses, `SHOW_ONLY` and the unit of gold is saved with the results. If it changes, the script starts anew, or a changed rule would look like a change of the market.
 - **Scripts with the portfolio** are only compared with their last run on an earlier day.
 - **Trading days** are days on which a company has a price. Gold is also traded on holidays.
+
+### The AI
+The model runs in Ollama. The backend (`services/ai.ts`) only passes messages on, so Ollama doesn't have to be open to the network, and a phone can use it too. Everything else happens in the browser.
+
+- **What the model reads** is made in `lib/ai.ts`. `rules` describes the whole language, with the functions and words of `words.ts`, the companies, the user's own indicators and eleven examples, in about 2,800 tokens. It stays the same during a conversation, so Ollama reads it only once. The script in the editor and its mistake go into the newest question, with the language of the answer, because small models mix languages up.
+- **The answer** comes as lines of JSON: `{ text }`, `{ thinking }`, and `{ done }` or `{ error }`. An empty line every five seconds keeps the connection open while a model is loaded. When the browser leaves, the backend stops the model.
+- **Check and correct.** `ask` finds the scripts in an answer and gives them to `check`, like the editor. If there is a mistake, the model gets the message of the engine and writes the script again, up to two times. Only the block is replaced, the text around it stays.
+- **Nothing in an answer is HTML.** `AiText.tsx` makes React elements from a few signs of Markdown. A script runs only after a click.
+- **Comparing models:** `lib/aiTest.ts` has 30 requests, each with a script of ours. An answer is right if it finds the same, in the same order if ours is sorted. Screens are run on four different days, because two different ones could find the same by chance. Charts are compared by their lines, strategy tests by their final value and number of trades.
+
+`temperature` is 0.2, because a script should be right rather than original.
 
 ## Script engine
 
@@ -406,6 +421,7 @@ The app is made for one person on a home network, and **has no login**. Anyone w
 - All values in SQL are parameters.
 - Logos come from other websites, so they are sent with a `Content-Security-Policy` that lets nothing in them run.
 - A script can only calculate. It can't read files or send anything.
+- The AI only writes text. It can't run anything, and sees only what you write and the script in the editor. If a model of Ollama runs in its cloud, the chat says so.
 - No personal data is sent out. Requests to the exchanges and to Yahoo have only a symbol and dates, and logos are downloaded like any web page.
 
 ## Changing the app
@@ -447,6 +463,7 @@ git checkout ../../frontend/public/wasm/package.json
 | A text on the page | `sl.ts`, English and Slovenian |
 | A theme | `THEMES` in `theme.ts` |
 | A table or column | `sql/schema.sql`, with `IF NOT EXISTS` |
+| What the AI knows about the language | `rules` in `lib/ai.ts`. New functions and words come from `words.ts` by themselves |
 | A script in the library | `library.ts`, and its Slovenian texts in `sl.ts` |
 | These pages | `docs` and `parser/docs.md`. The headings become the menu |
 

@@ -4,7 +4,7 @@ import { Language, setLanguage, t, tData, Text } from "@/lib/language";
 import { Look, LOOK_CLASS, saveLook } from "@/lib/look";
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
-import { downloadNewPrices, Instrument, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
+import { AiStatus, downloadNewPrices, Instrument, loadAi, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
 import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate, ScriptMistake } from "@/lib/evaluator";
@@ -37,6 +37,8 @@ import Mistake from "./Mistake";
 import BacktestResult from "./BacktestResult";
 import ResultsTable from "./ResultsTable";
 import ScriptEditor from "./ScriptEditor";
+import AiChat from "./AiChat";
+import { useChat } from "./useChat";
 import Sentence from "./Sentence";
 import Settings, { PageLayout } from "./Settings";
 import Splitter from "./Splitter";
@@ -64,11 +66,12 @@ interface Workspace {
 type Layout = NamedLayout & { workspace: Workspace };
 
 /** Parts of the page that were resized, in pixels */
-type Sizes = Partial<Record<"market" | "companies" | "card" | "bottom" | "strip" | "help" | "tools", number>>;
+type Sizes = Partial<Record<"market" | "companies" | "card" | "bottom" | "strip" | "help" | "tools" | "chat", number>>;
 const BOTTOM = 280;
+const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
+interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
 
 const START: Workspace = {
   config: {
@@ -88,7 +91,7 @@ const START: Workspace = {
   range: "1Y",
 };
 
-type Tab = "market" | "chart" | "script" | "results";
+type Tab = "market" | "chart" | "script" | "results" | "chat";
 const NO_MARKS: Mark[] = [];
 const NO_VALUES = new Map<string, number>();
 const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
@@ -96,6 +99,7 @@ const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
   { tab: "chart", label: "Chart", icon: "chart" },
   { tab: "script", label: "Script", icon: "code" },
   { tab: "results", label: "Results", icon: "table" },
+  { tab: "chat", label: "AI", icon: "chat" },
 ];
 
 type Popup =
@@ -123,7 +127,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -460,6 +464,26 @@ export default function Terminal({ language: saved }: { language: Language }) {
     synced.current = chartScript;
     setEditor((text) => (text.trim() === "" || text === before ? chartScript : text));
   }, [ready, chartScript]);
+
+  // ---- the local AI, if a model is set in backend/.env
+  const [ai, setAi] = useState<AiStatus | null>(null);
+  const connectAi = useCallback(() => loadAi().then(setAi, () => {}), []);
+  useEffect(() => { connectAi(); }, [connectAi]);
+  const hasAi = ai !== null && ai.state !== "off";
+  const mistake = error instanceof ScriptMistake && error.script === editor ? error : null;
+  const chat = useChat({ place: "script", known, script: editor, problem: mistake?.english });
+  const showChat = () => {
+    setPhoneTab("chat");
+    setPanels((p) => ({ ...p, bottom: true, chat: true }));
+    if (ai?.state !== "ready") connectAi();
+  };
+  const insertScript = (code: string) => {
+    const before = editor;
+    setEditor(code);
+    setError(null);
+    showPanel("script");
+    if (before.trim()) setUndo({ text: t("The script was replaced"), run: () => setEditor(before) });
+  };
 
   const showPanel = (t: "script" | "results") => {
     setTab(t);
@@ -870,13 +894,23 @@ export default function Terminal({ language: saved }: { language: Language }) {
               {!panels.bottom && <button type="button" aria-label={t("Edit the script")} title={t("Edit the script")} onClick={() => showPanel("script")} className="min-w-0 flex-1 truncate px-2 text-left font-mono text-xs text-muted hover:text-ink">{chartScript.replace(/\s+/g, " ")}</button>}
               {panels.bottom && <div className="flex-1" />}
               <Credit className="hidden shrink-0 lg:block" />
+              {hasAi && <Button active={panels.bottom && panels.chat} onClick={() => (panels.bottom && panels.chat ? setPanels((p) => ({ ...p, chat: false })) : showChat())}><Icon name="chat" size={16} />{t("AI chat")}</Button>}
               {panels.bottom && <IconButton icon="down" label={t("Close panel")} onClick={() => setPanels((p) => ({ ...p, bottom: false }))} />}
             </div>
-            <div className={`min-h-0 flex-1 flex-col ${panels.bottom ? "flex" : "flex md:hidden"}`}>
+            <div className={`flex min-h-0 flex-1 ${panels.bottom ? "" : "md:hidden"}`}>
+            <div className={`min-h-0 min-w-0 flex-1 flex-col ${tab === "chat" ? "hidden md:flex" : "flex"}`}>
               {bottomTab === "script"
-                ? <ScriptEditor value={editor} known={known} scripts={scripts} onScripts={changeScripts} onIndicator={(code) => setPopup({ kind: "own", code })} only={only} symbol={current} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} />
+                ? <ScriptEditor value={editor} known={known} scripts={scripts} onScripts={changeScripts} onIndicator={(code) => setPopup({ kind: "own", code })} only={only} symbol={current} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} onFix={ai?.state === "ready" ? () => { showChat(); chat.send(t("Fix the mistake in my script")); } : undefined} />
                 : test ? <BacktestResult key={language} test={test.result} nameOf={nameOf} feesSet={fees !== null} onFees={() => setPopup({ kind: "preferences" })} onPick={pickSymbol} />
                 : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
+            </div>
+            {hasAi && panels.chat && <Splitter label={t("Width of the chat")} direction="x" target="after" min={260} minOther={320} className="max-md:hidden"
+              onResize={(size) => setSize("chat", size)} onReset={() => setSize("chat", undefined)} />}
+            {hasAi && <section aria-label={t("AI chat")} style={{ "--chat": `${sizes.chat ?? CHAT}px` } as CSSProperties}
+              className={`min-h-0 max-md:min-w-0 max-md:flex-1 md:w-[var(--chat)] md:max-w-[70%] md:shrink-0 ${tab === "chat" ? "flex" : "hidden"} ${panels.chat ? "md:flex" : "md:hidden"}`}>
+              <AiChat ai={ai} chat={chat} known={known} script={editor} hasMistake={mistake !== null} running={running} onInsert={insertScript} onRetryConnection={connectAi}
+                onRun={(code) => { setEditor(code); runScript(code); }} onClose={() => setPanels((p) => ({ ...p, chat: false }))} />
+            </section>}
             </div>
           </section>
         </div>
@@ -886,7 +920,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {/* Phone navigation */}
       <nav className="surface flex h-14 shrink-0 border-t border-line bg-page md:hidden">
-        {TABS.map((x) => (
+        {TABS.filter((x) => hasAi || x.tab !== "chat").map((x) => (
           <button key={x.tab} type="button" aria-current={page === "charts" && tab === x.tab ? "page" : undefined} onClick={() => { showCharts(); setTab(x.tab); }}
             className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-xs ${page === "charts" && tab === x.tab ? "font-semibold text-accent" : "text-muted"}`}>
             <Icon name={x.icon} />{t(x.label)}
@@ -900,7 +934,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {popup?.kind === "symbol" && <SymbolSearch title={t("Change symbol")} instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
+        <Settings ai={hasAi ? ai : null} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />

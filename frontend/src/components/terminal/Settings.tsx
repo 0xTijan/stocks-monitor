@@ -7,6 +7,9 @@ import { MetalUnit } from "@/lib/metals";
 import { BrokerFees } from "@/types/types";
 import { parseNumber } from "@/lib/portfolio";
 import { typed } from "@/lib/format";
+import { AiStatus } from "@/lib/api";
+import { Known } from "@/lib/suggest";
+import AiTest from "./AiTest";
 import PhoneDialog from "./PhoneDialog";
 import { Button, Dialog, Icon, inputClass } from "./ui";
 import { PAGES } from "@/components/docs/pages";
@@ -94,7 +97,10 @@ function FeesForm({ fees, onFees }: { fees: BrokerFees | null; onFees: (fees: Br
   );
 }
 
-export default function Settings({ layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+export default function Settings({ ai, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+  /** Null when no model is set */
+  ai: AiStatus | null;
+  known: Known;
   layout: PageLayout;
   glass: boolean;
   marks: boolean;
@@ -117,6 +123,7 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
   onClose: () => void;
 }) {
   const [phone, setPhone] = useState(false);
+  const [test, setTest] = useState(false);
   return (
     <>
     <Dialog title={t("Settings")} onClose={onClose} size="max-w-2xl">
@@ -195,6 +202,12 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
           <div><h3 className="font-semibold">{t("Open on your phone")}</h3><p className="text-xs text-muted">{t("Scan a code to use the app there")}</p></div>
           <Button className="border border-line" onClick={() => setPhone(true)}>{t("Show QR code")}</Button>
         </section>
+        {ai && (
+          <section className="flex items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2">
+            <div className="min-w-0"><h3 className="font-semibold">{t("AI model")}</h3><p className="text-xs text-muted">{t("{model}. See which of your models writes the best scripts.", { model: ai.model ?? "" })}</p></div>
+            <Button className="border border-line" onClick={() => setTest(true)}>{t("Compare models")}</Button>
+          </section>
+        )}
         <section>
           <h3 className="mb-2 font-semibold">{t("Documentation")}</h3>
           <ul className="space-y-1">
@@ -209,6 +222,7 @@ export default function Settings({ layout, glass, marks, theme, language, metalU
         </section>
       </div>
     </Dialog>
+    {test && ai && <AiTest ai={ai} known={known} onClose={() => setTest(false)} />}
     {phone && <PhoneDialog onClose={() => setPhone(false)} />}
     </>
   );

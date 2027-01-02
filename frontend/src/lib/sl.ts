@@ -11,6 +11,27 @@ export const SL = {
   "All": "Vse", "Delete {name}": "Izbriši {name}", "on {date}": "{date}",
   "Double-click for the normal size.": "Dvojni klik vrne običajno velikost.",
 
+  // ---- the local AI
+  "AI": "UI", "Stop": "Ustavi", "Try again": "Poskusi znova", "AI chat": "Klepet z UI", "AI model": "Model UI", "Compare models": "Primerjaj modele", "Compare AI models": "Primerjava modelov UI",
+  "{model}. See which of your models writes the best scripts.": "{model}. Preverite, kateri od vaših modelov piše najboljše skripte.",
+  "Reading your question…": "Berem vprašanje …", "Thinking…": "Razmišljam …", "Writing…": "Pišem …", "Checking the script…": "Preverjam skripto …", "Correcting a mistake…": "Popravljam napako …",
+  "This script still has a mistake: {message}": "Skripta ima še vedno napako: {message}", "In the editor": "V urejevalniku", "Insert": "Vstavi", "Checked": "Preverjeno",
+  "The app found no mistakes. Read it anyway: it may not be what you meant.": "Aplikacija ni našla napak. Vseeno jo preberite, morda ni to, kar ste mislili.",
+  "Fix the mistake in my script": "Popravi napako v moji skripti", "Explain my script": "Razloži mojo skripto", "Companies with a good dividend in an uptrend": "Podjetja z dobro dividendo v rastočem trendu",
+  "Compare the five largest companies with the index": "Primerjaj pet največjih podjetij z indeksom", "Test owning the strongest companies every month": "Preizkusi, kako bi bilo imeti vsak mesec najmočnejša podjetja",
+  "New conversation": "Nov pogovor", "Older conversations": "Starejši pogovori", "Close the chat": "Zapri klepet", "Width of the chat": "Širina klepeta", "Ask again": "Vprašaj znova", "Your message": "Vaše sporočilo", "Send": "Pošlji",
+  "Ollama is running, but it doesn’t have the model {model}. Write this in a terminal:": "Ollama deluje, a nima modela {model}. V terminal vpišite:",
+  "Ollama is not running, so there is no AI now. Start the Ollama program on your computer.": "Ollama ne deluje, zato UI zdaj ni na voljo. Na računalniku zaženite program Ollama.", "Ollama is not running": "Ollama ne deluje",
+  "Describe what you want to find, test or draw. The AI writes the script, and the app checks it.": "Opišite, kaj želite najti, preizkusiti ali narisati. UI napiše skripto, aplikacija pa jo preveri.",
+  "This model runs on the servers of Ollama. What you write, and the script in the editor, leave your computer.": "Ta model deluje na strežnikih Ollame. Vaša sporočila in skripta v urejevalniku zapustijo vaš računalnik.",
+  "What do you want to know?": "Kaj vas zanima?", "Let the AI correct it": "Naj jo popravi UI", "The script was replaced": "Skripta je bila zamenjana",
+  "The answer stopped before its end. Try again.": "Odgovor se je prekinil pred koncem. Poskusite znova.", "The model gave an empty answer. Try again.": "Model je vrnil prazen odgovor. Poskusite znova.",
+  "Every model answers the same {n} requests, half of them in Slovenian. The app runs its scripts, and compares what they find with what they should.": "Vsak model odgovori na istih {n} prošenj, polovica jih je v slovenščini. Aplikacija zažene njegove skripte in primerja, ali najdejo to, kar bi morale.",
+  "Your models": "Vaši modeli", "Let them think first. Slower, and not every model can.": "Naj prej razmislijo. Počasneje, in vsi modeli tega ne znajo.", "Start the test": "Začni preizkus", "with thinking": "z razmislekom",
+  "{right} of {n} right": "{right} od {n} pravilnih", "{seconds} s for an answer": "{seconds} s na odgovor", "{done} of {n} done": "opravljeno {done} od {n}", "Right": "Pravilno", "Finds something else": "Najde nekaj drugega", "Doesn’t work": "Ne deluje",
+  "It wrote no script.": "Ni napisal nobene skripte.", "Corrections needed: {n}": "Potrebnih popravkov: {n}",
+  "To use another model, write its name after AI_MODEL= in backend/.env and start the app again.": "Če želite drug model, vpišite njegovo ime za AI_MODEL= v backend/.env in aplikacijo znova zaženite.",
+
   // ---- dividends and results
   "P/E": "P/E", "Dividend yield": "Dividendni donos", "Dividend yield in %": "Dividendni donos v %", "Dividends and results": "Dividende in rezultati", "dividends and results": "dividende in rezultati",
   "Price divided by the earnings per share of the last published year": "Cena, deljena z dobičkom na delnico zadnjega objavljenega leta",

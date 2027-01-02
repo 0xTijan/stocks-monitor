@@ -7,8 +7,11 @@ import { Position } from "./portfolio";
 export class ScriptMistake extends Error {
   /** The line with the mistake, cut at the wrong part */
   readonly parts: [string, string, string] | null = null;
+  /** The message as the engine wrote it, for the AI */
+  readonly english: string;
   constructor(message: string, readonly script: string, readonly start?: number, readonly end?: number, line?: number) {
     super(line !== undefined && script.trim().includes("\n") ? `${t("Line {n}", { n: line })}: ${tError(message)}` : tError(message));
+    this.english = message;
     if (start === undefined || end === undefined || start >= end) return;
     const from = script.lastIndexOf("\n", start - 1) + 1;
     const next = script.indexOf("\n", start);

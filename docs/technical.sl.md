@@ -65,6 +65,7 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `portfolios` | Portfelj | `id` |
 | `portfolio_entries` | Nakup, prodaja, dividenda, delitev, polog, dvig, obresti ali strošek | `id` |
 | `user_data` | Ena nastavitev strani kot JSON | `key` |
+| `ai_chats` | Pogovor z UI: `place`, `title` in `messages` | `id` |
 | `logos` | Logotip v bajtih | `isin` |
 
 - `DATE` se prebere kot besedilo `LLLL-MM-DD`. Kot `Date` v JavaScriptu bi se zaradi časovnega pasu premaknil za en dan.
@@ -190,6 +191,9 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Jih spremeni, tudi z `/results` |
 | `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
 | `GET /logos`, `/logos/:isin` | Kateri logotipi obstajajo in enega od njih |
+| `GET /ai`, `/ai/models` | Model in ali je dosegljiv, ter vse nameščene |
+| `POST /ai/chat` | Odgovor modela, medtem ko nastaja |
+| `GET`, `POST`, `PUT`, `DELETE /ai/chats…` | Shranjene pogovore |
 | `GET /branding`, `/phone` | Vaše ime in kodi QR |
 | `GET /daily-update` (brez `/api`) | Prenese nove cene in odgovori, ko konča |
 
@@ -233,6 +237,17 @@ Pripravljene in lastne mere so istega tipa, `Lens` v `market.ts`. Lastna mera im
 - **Ključ** iz skripte, definicij v njej, `SHOW_ONLY` in enote za zlato se shrani z rezultati. Če se spremeni, skripta začne znova, sicer bi bilo spremenjeno pravilo videti kot sprememba trga.
 - **Skripte s portfeljem** se primerjajo samo z zadnjim zagonom na prejšnji dan.
 - **Trgovalni dnevi** so dnevi, ko ima neko podjetje ceno. Z zlatom se trguje tudi ob praznikih.
+
+### UI
+Model teče v Ollami. Zaledje (`services/ai.ts`) sporočila samo posreduje, zato Ollama ni odprta v omrežje, uporablja pa jo lahko tudi telefon. Vse drugo se zgodi v brskalniku.
+
+- **Kaj model prebere,** nastane v `lib/ai.ts`. `rules` opiše ves jezik: funkcije in besede iz `words.ts`, podjetja, lastne indikatorje in enajst primerov, skupaj približno 2.800 žetonov. Med pogovorom se ne spreminja, zato ga Ollama prebere samo enkrat. Skripta iz urejevalnika in njena napaka gresta v najnovejše vprašanje, skupaj z jezikom odgovora, ker majhni modeli jezike mešajo.
+- **Odgovor** prihaja v vrsticah JSON: `{ text }`, `{ thinking }` ter `{ done }` ali `{ error }`. Prazna vrstica vsakih pet sekund ohranja povezavo, medtem ko se model nalaga. Ko brskalnik odide, zaledje ustavi model.
+- **Preverjanje in popravljanje.** `ask` v odgovoru poišče skripte in jih da funkciji `check`, tako kot urejevalnik. Ob napaki dobi model sporočilo pogona in skripto napiše znova, največ dvakrat. Zamenja se samo skripta, besedilo okoli nje ostane.
+- **Nič v odgovoru ni HTML.** `AiText.tsx` iz nekaj znakov Markdowna naredi elemente Reacta. Skripta se izvede šele po kliku.
+- **Primerjava modelov:** `lib/aiTest.ts` ima 30 prošenj, vsako z našo skripto. Odgovor je pravilen, če najde isto, in v istem vrstnem redu, če je naša razvrščena. Filtri se izvedejo za štiri različne dni, ker bi dva različna lahko po naključju našla isto. Grafi se primerjajo po črtah, preizkusi strategij pa po končni vrednosti in številu poslov.
+
+`temperature` je 0,2, ker naj bo skripta pravilna in ne izvirna.
 
 ## Pogon za skripte
 
@@ -406,6 +421,7 @@ Aplikacija je narejena za eno osebo v domačem omrežju in **nima prijave**. Kdo
 - Vse vrednosti v SQL so parametri.
 - Logotipi pridejo z drugih strani, zato se pošljejo s `Content-Security-Policy`, ki v njih ne dovoli izvajanja.
 - Skripta lahko samo računa. Datotek ne more brati in ničesar ne more poslati.
+- UI samo piše besedilo. Ničesar ne more izvesti in vidi le vaša sporočila ter skripto v urejevalniku. Če model Ollame teče v njenem oblaku, klepet to pove.
 - Osebni podatki ne gredo nikamor. Zahteve borzama in Yahooju vsebujejo samo simbol in datume, logotipi pa se prenesejo kot vsaka spletna stran.
 
 ## Spreminjanje aplikacije
@@ -447,6 +463,7 @@ git checkout ../../frontend/public/wasm/package.json
 | Besedilo na strani | `sl.ts`, angleško in slovensko |
 | Tema | `THEMES` v `theme.ts` |
 | Tabela ali stolpec | `sql/schema.sql`, z `IF NOT EXISTS` |
+| Kaj UI ve o jeziku | `rules` v `lib/ai.ts`. Nove funkcije in besede pridejo same iz `words.ts` |
 | Skripta v knjižnici | `library.ts`, slovenska besedila v `sl.ts` |
 | Te strani | `docs` in `parser/docs.md`. Iz naslovov nastane meni |
 

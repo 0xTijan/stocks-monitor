@@ -161,3 +161,25 @@ export const loadReported = (isin: string) => getJson<Reported>(`/api/reported/$
 export const saveDividend = (isin: string, d: Pick<Dividend, "ex" | "pay" | "amount">, id?: number) => send(id ? "PUT" : "POST", `/reported/${isin}/dividends${id ? `/${id}` : ""}`, d);
 export const saveResult = (isin: string, r: Pick<Result, "year" | "eps" | "published">, id?: number) => send(id ? "PUT" : "POST", `/reported/${isin}/results${id ? `/${id}` : ""}`, r);
 export const deleteReported = (isin: string, kind: "dividends" | "results", id: number) => send("DELETE", `/reported/${isin}/${kind}/${id}`);
+
+// ---- the local AI
+
+export interface AiStatus {
+  model: string | null;
+  /** off: no model is set in backend/.env. missing: Ollama runs, but doesn't have the model. */
+  state: "off" | "ready" | "missing" | "unreachable";
+  think: boolean;
+  /** The model doesn't run on this computer */
+  cloud: boolean;
+}
+export interface ChatMessage { role: "user" | "assistant"; text: string }
+export type ChatPlace = "script" | "portfolio";
+export interface ChatInfo { id: number; title: string; updated: string }
+
+export const loadAi = () => getJson<AiStatus>("/api/ai");
+export const loadAiModels = () => getJson<string[]>("/api/ai/models");
+export const loadChats = (place: ChatPlace) => getJson<ChatInfo[]>(`/api/ai/chats?place=${place}`);
+export const loadChat = (id: number) => getJson<{ id: number; title: string; messages: ChatMessage[] }>(`/api/ai/chats/${id}`);
+export const saveChat = (id: number | null, place: ChatPlace, title: string, messages: ChatMessage[]): Promise<{ id: number }> =>
+  send(id === null ? "POST" : "PUT", `/ai/chats${id === null ? "" : `/${id}`}`, { place, title, messages });
+export const deleteChat = (id: number) => send("DELETE", `/ai/chats/${id}`);

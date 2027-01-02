@@ -51,6 +51,8 @@ The editor helps while you type:
 - **The line below the script** explains the word at the cursor.
 - **Mistakes are underlined** in red shortly after you stop typing, before you run anything. The line below says what is wrong.
 
+If you would rather describe what you want in your own words, [the AI](../docs/guide.md#ai-that-writes-scripts) writes the script.
+
 Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 70 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**. It can also [tell you when its list changes](../docs/guide.md#news-from-your-scripts), fill [a list of companies](../docs/guide.md#lists-and-saved-charts), or be [a report](../docs/guide.md#reading-the-page) on the portfolio page.
 
 > [!TIP]
