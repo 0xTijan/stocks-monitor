@@ -1,14 +1,15 @@
 import type { Backtest, Item } from "@/types/types";
-import { Instrument, loadAllReported, loadFundamentals, loadLastDay, loadMarket, loadReported, loadTradingDays, toInstrument } from "./api";
+import { CompanyOwners, Instrument, loadAllReported, loadFundamentals, loadLastDay, loadMarket, loadOwners, loadReported, loadTradingDays, toInstrument } from "./api";
 import { aYear, gainsOf, growth, years } from "./backtest";
 import { check, evaluate } from "./evaluator";
 import { type Moment, type Numbers, numbersOf, rowOf, type Unit as RowUnit, usual, valueOf } from "./fundamentals";
-import { simple, type Text } from "./language";
+import { getLanguage, simple, type Text } from "./language";
 import { getMetalUnit, isMetal } from "./metals";
 import { type CompanyData, type PortfolioBusiness, portfolioBusiness } from "./portfolioBusiness";
 import { dayGain, holdingValue, indexReturns, periodStart, type PortfolioData, positions, returns, risk, sum, track, yearlyReturn } from "./portfolio";
 import type { NewsItem } from "./news";
 import { REPORT_WORDS } from "./reportWords";
+import { KINDS as OWNER_KINDS, restOf, whoDecides } from "./owners";
 import { LEAST, remarks, score, total } from "./score";
 import { hasChart, readable, usesPortfolio } from "./script";
 
@@ -108,10 +109,20 @@ export function business(i: Instrument, numbers: Numbers): Facts[] {
   ];
 }
 
+/** Who owns a company */
+function ownersOf(i: Instrument, data: CompanyOwners): Facts {
+  const rest = restOf(data);
+  return {
+    title: text("Owners of {name} on {date}", { name: i.symbol, date: data.date }), head: [text("Owner"), text("Kind"), text("Part of all shares")],
+    rows: [...data.owners.map((o): Cell[] => [o.name, text(OWNER_KINDS[o.kind].one), num(o.share, "part")]), ...(rest > 0 ? [[text("Everyone else"), null, num(rest, "part")]] : [])],
+    note: text(...whoDecides(data)),
+  };
+}
+
 /** What the window of a company knows about it, in the form of a lookup */
-export function lookAtCompany(i: Instrument, numbers: Numbers): Looked {
+export function lookAtCompany(i: Instrument, numbers: Numbers, owners: CompanyOwners | null = null): Looked {
   const rows: Cell[][] = [[text("Price"), num(i.price, "money")], [text("the day’s change"), num(i.change, "percent")], [text("Market value"), num(valueOf("market_value", numbers.now), "big")], [text("Sector"), i.sector ?? null]];
-  return { ask: `company ${i.symbol}`, facts: [{ title: `${i.name} (${i.symbol})`, rows: rows.filter((r) => r[1] !== null) }, ...business(i, numbers)] };
+  return { ask: `company ${i.symbol}`, facts: [{ title: `${i.name} (${i.symbol})`, rows: rows.filter((r) => r[1] !== null) }, ...business(i, numbers), ...(owners ? [ownersOf(i, owners)] : [])] };
 }
 
 async function company(i: Instrument): Promise<Facts[]> {
@@ -119,8 +130,9 @@ async function company(i: Instrument): Promise<Facts[]> {
   const script = (conditions: string) => evaluate(`FILTER(items=[${i.symbol}], conditions=[${conditions}])`).then((r) => r.matching_items?.[0]);
   const ranked = (property: string) => evaluate(`SORT(items=[stocks], property=${property}, dir=asc)`)
     .then((r) => (r.matching_items ?? []).flatMap((x) => { const v = Object.values(valuesOf(x))[0]; return typeof v === "number" ? [v] : []; }));
-  const [market, reported, fundamentals, item, pes, yields, date] = await Promise.all([
+  const [market, reported, fundamentals, owners, item, pes, yields, date] = await Promise.all([
     loadMarket(), isStock ? loadReported(i.isin) : null, isStock ? loadFundamentals(i.isin).catch(() => null) : null,
+    isStock ? loadOwners(i.isin, getLanguage()).catch(() => null) : null,
     script(`RSI(14) >= 0 OR MA(50) > 0 OR MA(200) > 0${isStock ? " OR pe > 0 OR dividend_yield >= 0" : ""}`).catch(() => undefined),
     isStock ? ranked("pe") : [], isStock ? ranked("dividend_yield") : [],
     evaluate(`CHART(items=[${i.symbol}], from=3m)`).then((r) => r.charts?.find((c) => c.chart_type === "Price")?.data.at(-1)?.date ?? null).catch(() => null),
@@ -152,6 +164,7 @@ async function company(i: Instrument): Promise<Facts[]> {
   ];
   const facts: Facts[] = [{ title: `${i.name} (${i.symbol})`, rows: rows.filter((r) => r[1] !== null), ...(i.description && { note: i.description.slice(0, 400) }) }];
   if (reported && fundamentals) facts.push(...business(i, numbersOf(i, { ...fundamentals, reported })));
+  if (owners) facts.push(ownersOf(i, owners));
   if (reported?.dividends.length) facts.push({
     title: text("Dividends of {name}, for one share", { name: i.symbol }), head: [text("First day without it"), text("Paid on"), text("In euros")],
     rows: reported.dividends.slice(0, 6).map((d) => [d.ex, d.pay, num(d.now, "money")]),

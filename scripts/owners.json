@@ -1,0 +1,317 @@
+{
+ "ADPL": {"isin": "HRADPLRA0006", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31586", "owners": [
+  {"name": "AO Holding Avtokomponenty", "kind": "company", "share": 30.0},
+  {"name": "Raiffeisen pension fund, category B", "sl": "Pokojninski sklad Raiffeisen, kategorija B", "kind": "pension", "share": 10.8},
+  {"name": "Raiffeisen voluntary pension fund", "sl": "Prostovoljni pokojninski sklad Raiffeisen", "kind": "pension", "share": 4.9},
+  {"name": "Katija Klepo", "kind": "person", "share": 1.6},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 1.5},
+  {"name": "Josip Boban", "kind": "person", "share": 1.4},
+  {"name": "OTP indeks fond", "kind": "fund", "share": 1.2},
+  {"name": "Raiffeisen pension fund, category A", "sl": "Pokojninski sklad Raiffeisen, kategorija A", "kind": "pension", "share": 1.0},
+  {"name": "Ivica Tolić", "kind": "person", "share": 1.0},
+  {"name": "Marin Milišić", "kind": "person", "share": 0.9}
+ ]},
+ "ARNT": {"isin": "HRARNTRA0004", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31010", "owners": [
+  {"name": "Dvadeset Osam (PPHE Hotel Group)", "kind": "company", "share": 63.96},
+  {"name": "AZ pension fund, category B", "sl": "Pokojninski sklad AZ, kategorija B", "kind": "pension", "share": 11.93},
+  {"name": "Erste Plavi pension fund, category B", "sl": "Pokojninski sklad Erste Plavi, kategorija B", "kind": "pension", "share": 7.17},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 3.23}
+ ]},
+ "ATGR": {"isin": "HRATGRRA0003", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31402", "owners": [
+  {"name": "MYBERG (Emil Tedeschi)", "kind": "company", "share": 50.2},
+  {"name": "Raiffeisen pension fund", "sl": "Pokojninski sklad Raiffeisen", "kind": "pension", "share": 10.85},
+  {"name": "AZ pension fund", "sl": "Pokojninski sklad AZ", "kind": "pension", "share": 8.61},
+  {"name": "Erste Plavi pension fund", "sl": "Pokojninski sklad Erste Plavi", "kind": "pension", "share": 7.41},
+  {"name": "Lada Tedeschi Fiorio", "kind": "person", "share": 5.79},
+  {"name": "Other members of the management", "sl": "Drugi člani uprave", "kind": "group", "share": 1.23},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 0.63}
+ ]},
+ "BSQR": {"isin": "HRMRULRA0009", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31616", "note": {"en": "The report names one fund twice, probably because of a mistake.", "sl": "Poročilo en sklad navaja dvakrat, verjetno zaradi napake."}, "owners": [
+  {"name": "Orso Global", "kind": "company", "share": 51.99},
+  {"name": "PBZ CO pension fund, category B", "sl": "Pokojninski sklad PBZ CO, kategorija B", "kind": "pension", "share": 9.08},
+  {"name": "Erste Plavi pension fund, category B", "sl": "Pokojninski sklad Erste Plavi, kategorija B", "kind": "pension", "share": 8.93},
+  {"name": "Krško nuclear plant closing fund (NEK)", "sl": "Sklad za razgradnjo NEK (Hrvaška)", "kind": "state", "share": 8.41},
+  {"name": "Erste Plavi pension fund, category B", "sl": "Pokojninski sklad Erste Plavi, kategorija B", "kind": "pension", "share": 7.98},
+  {"name": "Raiffeisen voluntary pension fund", "sl": "Prostovoljni pokojninski sklad Raiffeisen", "kind": "pension", "share": 3.46},
+  {"name": "Raiffeisen pension fund, category B", "sl": "Pokojninski sklad Raiffeisen, kategorija B", "kind": "pension", "share": 3.42},
+  {"name": "AZ Profit voluntary pension fund", "sl": "Prostovoljni pokojninski sklad AZ Profit", "kind": "pension", "share": 1.16},
+  {"name": "PBZ CO pension fund, category A", "sl": "Pokojninski sklad PBZ CO, kategorija A", "kind": "pension", "share": 0.82},
+  {"name": "Erste Plavi pension fund, category A", "sl": "Pokojninski sklad Erste Plavi, kategorija A", "kind": "pension", "share": 0.79}
+ ]},
+ "CICG": {"isin": "SI0031103805", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92601", "owners": [
+  {"name": "Other individuals", "sl": "Druge fizične osebe", "kind": "group", "share": 24.66},
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 24.44},
+  {"name": "Modra zavarovalnica", "kind": "pension", "share": 20.17},
+  {"name": "OTP banka", "kind": "account", "share": 5.25},
+  {"name": "TR5", "kind": "company", "share": 4.52},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 3.71},
+  {"name": "First Pension Fund", "sl": "Kritni sklad Prvega pokojninskega sklada", "kind": "pension", "share": 2.06},
+  {"name": "Raiffeisenbank Austria", "kind": "account", "share": 1.95},
+  {"name": "NLB Skladi – Slovenija mešani", "kind": "fund", "share": 1.34},
+  {"name": "InterCapital Securities", "kind": "account", "share": 1.03},
+  {"name": "Zagrebačka banka", "kind": "account", "share": 0.86},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 0.82},
+  {"name": "Generali Jugovzhodna Evropa", "kind": "fund", "share": 0.69},
+  {"name": "Employees and other insiders", "sl": "Notranji delničarji", "kind": "group", "share": 0.65}
+ ]},
+ "DLKV": {"isin": "HRDLKVRA0006", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31473", "owners": [
+  {"name": "Končar", "kind": "company", "share": 75.16},
+  {"name": "Financial institutions", "sl": "Finančne ustanove", "kind": "group", "share": 18.68},
+  {"name": "Individuals", "sl": "Fizične osebe", "kind": "group", "share": 5.68}
+ ]},
+ "EQNX": {"isin": "SI0031117813", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92256", "owners": [
+  {"name": "Axor holding", "kind": "company", "share": 70.63},
+  {"name": "Kapitalska družba", "kind": "state", "share": 18.75},
+  {"name": "Radovan Bolko", "kind": "person", "share": 0.6},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 0.51},
+  {"name": "Astera", "kind": "company", "share": 0.47},
+  {"name": "Jelka Klemenc", "kind": "person", "share": 0.4},
+  {"name": "Alojz Hernaus", "kind": "person", "share": 0.35},
+  {"name": "Jože Janežič", "kind": "person", "share": 0.29},
+  {"name": "Metod Zaplotnik", "kind": "person", "share": 0.26},
+  {"name": "Boscarol", "kind": "company", "share": 0.26}
+ ]},
+ "ERNT": {"isin": "HRERNTRA0000", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31783", "owners": [
+  {"name": "Telefonaktiebolaget LM Ericsson", "kind": "company", "share": 49.07},
+  {"name": "Raiffeisen pension fund, category B", "sl": "Pokojninski sklad Raiffeisen, kategorija B", "kind": "pension", "share": 9.28},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 1.87},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 1.38},
+  {"name": "Raiffeisen voluntary pension fund", "sl": "Prostovoljni pokojninski sklad Raiffeisen", "kind": "pension", "share": 1.38},
+  {"name": "OTP indeks fond", "kind": "fund", "share": 0.84},
+  {"name": "Raiffeisen pension fund, category A", "sl": "Pokojninski sklad Raiffeisen, kategorija A", "kind": "pension", "share": 0.49},
+  {"name": "Erste & Steiermärkische Bank", "kind": "account", "share": 0.37},
+  {"name": "Raiffeisenbank Austria", "kind": "account", "share": 0.35},
+  {"name": "Branislav Zec", "kind": "person", "share": 0.25}
+ ]},
+ "GRNL": {"isin": "HRGRNLRA0006", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/32105", "owners": [
+  {"name": "Hrvoje Filipović", "kind": "person", "share": 58.11},
+  {"name": "Interkapital vrijednosni papiri", "kind": "account", "share": 19.93},
+  {"name": "C.I.M Banque", "kind": "company", "share": 5.52},
+  {"name": "OTP banka", "kind": "account", "share": 4.42},
+  {"name": "Auctus", "kind": "company", "share": 2.0},
+  {"name": "Agram banka", "kind": "account", "share": 1.1},
+  {"name": "Davorin Pavlović", "kind": "person", "share": 1.05},
+  {"name": "OTP banka (1MO)", "kind": "account", "share": 1.0},
+  {"name": "Digitalni tahograf", "kind": "company", "share": 0.26}
+ ]},
+ "HPB": {"isin": "HRHPB0RA0002", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31382", "owners": [
+  {"name": "Republic of Croatia", "sl": "Republika Hrvaška", "kind": "state", "share": 44.9},
+  {"name": "Hrvatska pošta", "kind": "state", "share": 11.93},
+  {"name": "Croatian Deposit Insurance Agency", "sl": "Hrvaška agencija za zavarovanje vlog", "kind": "state", "share": 8.98},
+  {"name": "Croatian State Pension Insurance Fund", "sl": "Hrvaški zavod za pokojninsko zavarovanje", "kind": "state", "share": 8.76},
+  {"name": "Krško nuclear plant closing fund (NEK)", "sl": "Sklad za razgradnjo NEK (Hrvaška)", "kind": "state", "share": 6.0}
+ ]},
+ "HT": {"isin": "HRHT00RA0005", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31353", "owners": [
+  {"name": "Deutsche Telekom Europe", "kind": "company", "share": 54.6},
+  {"name": "Private and institutional investors", "sl": "Zasebni in institucionalni vlagatelji", "kind": "group", "share": 36.4},
+  {"name": "Croatian War Veterans' Fund", "sl": "Hrvaški sklad vojnih veteranov", "kind": "state", "share": 7.1},
+  {"name": "Republic of Croatia (CERP)", "sl": "Republika Hrvaška (CERP)", "kind": "state", "share": 1.9}
+ ]},
+ "IG": {"isin": "HRIG00RA0009", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31834", "owners": [
+  {"name": "Branislav Brizar", "kind": "person", "share": 64.5},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 3.92},
+  {"name": "PBZ CO pension fund, category A", "sl": "Pokojninski sklad PBZ CO, kategorija A", "kind": "pension", "share": 2.83},
+  {"name": "AZ pension fund, category A", "sl": "Pokojninski sklad AZ, kategorija A", "kind": "pension", "share": 2.76},
+  {"name": "Erste Plavi pension fund, category A", "sl": "Pokojninski sklad Erste Plavi, kategorija A", "kind": "pension", "share": 2.36},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 1.14},
+  {"name": "Erste Plavi pension fund, category B", "sl": "Pokojninski sklad Erste Plavi, kategorija B", "kind": "pension", "share": 1.1},
+  {"name": "AZ pension fund, category B", "sl": "Pokojninski sklad AZ, kategorija B", "kind": "pension", "share": 1.04},
+  {"name": "Hrvatska poštanska banka", "kind": "account", "share": 0.94},
+  {"name": "AZ Profit voluntary pension fund", "sl": "Prostovoljni pokojninski sklad AZ Profit", "kind": "pension", "share": 0.8}
+ ]},
+ "IGH": {"isin": "HRIGH0RA0006", "date": "2024-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/30066", "owners": [
+  {"name": "Avenue mehanizacija", "kind": "company", "share": 38.24},
+  {"name": "Avenue Engineering and Construction", "kind": "company", "share": 20.42},
+  {"name": "Frotip Development", "kind": "company", "share": 16.17},
+  {"name": "Smirnov Managment & Transporting", "kind": "company", "share": 3.63},
+  {"name": "Ante Drnasin", "kind": "person", "share": 1.08},
+  {"name": "Ivan Lejo", "kind": "person", "share": 0.84},
+  {"name": "OTP banka", "kind": "account", "share": 0.81},
+  {"name": "Krunoslav Černošek", "kind": "person", "share": 0.56},
+  {"name": "Branko Mihaljević", "kind": "person", "share": 0.55},
+  {"name": "Capturis", "kind": "company", "share": 0.53},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 0.45}
+ ]},
+ "KOEI": {"isin": "HRKOEIRA0009", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31485", "owners": [
+  {"name": "Kapitalni fond", "kind": "state", "share": 28.17},
+  {"name": "AZ pension fund", "sl": "Pokojninski sklad AZ", "kind": "pension", "share": 15.48},
+  {"name": "PBZ CO pension fund, category B", "sl": "Pokojninski sklad PBZ CO, kategorija B", "kind": "pension", "share": 12.2},
+  {"name": "Erste Plavi pension fund", "sl": "Pokojninski sklad Erste Plavi", "kind": "pension", "share": 10.75},
+  {"name": "Republic of Croatia (CERP)", "sl": "Republika Hrvaška (CERP)", "kind": "state", "share": 2.33},
+  {"name": "Raiffeisen pension fund, category B", "sl": "Pokojninski sklad Raiffeisen, kategorija B", "kind": "pension", "share": 1.85},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 1.33},
+  {"name": "PBZ CO pension fund, category A", "sl": "Pokojninski sklad PBZ CO, kategorija A", "kind": "pension", "share": 1.13},
+  {"name": "AZ Profit voluntary pension fund", "sl": "Prostovoljni pokojninski sklad AZ Profit", "kind": "pension", "share": 1.05},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 0.92}
+ ]},
+ "KRKG": {"isin": "SI0031102120", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92565", "holders": 47882, "owners": [
+  {"name": "Kapitalska družba", "kind": "state", "share": 10.65},
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 9.0},
+  {"name": "Republic of Slovenia", "sl": "Republika Slovenija", "kind": "state", "share": 7.22},
+  {"name": "OTP banka", "kind": "account", "share": 4.52},
+  {"name": "Clearstream Banking", "kind": "account", "share": 3.4},
+  {"name": "Erste Group Bank", "kind": "account", "share": 3.05},
+  {"name": "Luka Koper", "kind": "company", "share": 1.32},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 1.14},
+  {"name": "Raiffeisen Bank International", "kind": "account", "share": 1.0},
+  {"name": "Hrvatska poštanska banka", "kind": "account", "share": 0.5}
+ ]},
+ "LKPC": {"isin": "HRLKPCRA0005", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31548", "owners": [
+  {"name": "Energia naturalis", "kind": "company", "share": 43.49},
+  {"name": "Mandatory pension funds", "sl": "Obvezni pokojninski skladi", "kind": "group", "share": 24.2},
+  {"name": "Small shareholders", "sl": "Mali delničarji", "kind": "group", "share": 17.77},
+  {"name": "Voluntary pension funds", "sl": "Prostovoljni pokojninski skladi", "kind": "group", "share": 7.58},
+  {"name": "Financial institutions", "sl": "Finančne ustanove", "kind": "group", "share": 6.56},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 0.41}
+ ]},
+ "LKPG": {"isin": "SI0031101346", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92627", "owners": [
+  {"name": "Republic of Slovenia", "sl": "Republika Slovenija", "kind": "state", "share": 51.0},
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 11.13},
+  {"name": "Kapitalska družba", "kind": "state", "share": 4.98},
+  {"name": "OTP banka", "kind": "account", "share": 3.14},
+  {"name": "Municipality of Koper", "sl": "Mestna občina Koper", "kind": "state", "share": 3.14},
+  {"name": "Rastoder", "kind": "company", "share": 1.77},
+  {"name": "Hrvatska poštanska banka", "kind": "account", "share": 1.07},
+  {"name": "Zagrebačka banka", "kind": "account", "share": 0.67},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 0.36},
+  {"name": "NLB Skladi – Slovenija mešani", "kind": "fund", "share": 0.36}
+ ]},
+ "LKRI": {"isin": "HRLKRIRA0007", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31679", "owners": [
+  {"name": "Port Acquisitions", "kind": "company", "share": 34.34},
+  {"name": "Republic of Croatia (CERP)", "sl": "Republika Hrvaška (CERP)", "kind": "state", "share": 25.02},
+  {"name": "AZ pension fund, category B", "sl": "Pokojninski sklad AZ, kategorija B", "kind": "pension", "share": 15.02},
+  {"name": "PBZ CO pension fund, category B", "sl": "Pokojninski sklad PBZ CO, kategorija B", "kind": "pension", "share": 7.6},
+  {"name": "Erste Plavi pension fund, category B", "sl": "Pokojninski sklad Erste Plavi, kategorija B", "kind": "pension", "share": 6.81},
+  {"name": "Erste & Steiermärkische Bank", "kind": "account", "share": 1.6},
+  {"name": "AZ pension fund, category A", "sl": "Pokojninski sklad AZ, kategorija A", "kind": "pension", "share": 0.85},
+  {"name": "AZ Profit voluntary pension fund", "sl": "Prostovoljni pokojninski sklad AZ Profit", "kind": "pension", "share": 0.71},
+  {"name": "Erste Plavi Expert voluntary pension fund", "sl": "Prostovoljni pokojninski sklad Erste Plavi Expert", "kind": "pension", "share": 0.68}
+ ]},
+ "MDKA": {"isin": "HRMDKARA0000", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31365", "owners": [
+  {"name": "Auctor", "kind": "company", "share": 48.04},
+  {"name": "Auctor Pharma", "kind": "company", "share": 25.32},
+  {"name": "Krka", "kind": "company", "share": 11.97},
+  {"name": "Individuals", "sl": "Fizične osebe", "kind": "group", "share": 5.61},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 4.11},
+  {"name": "Auctor Holding", "kind": "company", "share": 0.03}
+ ]},
+ "MONP": {"isin": "HRMONPRA0007", "date": "2022-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/25100", "owners": [
+  {"name": "Small shareholders", "sl": "Mali delničarji", "kind": "group", "share": 62.52},
+  {"name": "Plinio", "kind": "company", "share": 37.48}
+ ]},
+ "NLBR": {"isin": "SI0021117344", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92569", "note": {"en": "The Bank of New York Mellon keeps these shares for the owners of the GDRs in London. Among them, EBRD and Brandes Investment Partners each have between 5 and 10 percent of the bank.", "sl": "Bank of New York Mellon hrani te delnice za lastnike potrdil GDR v Londonu. Med njimi imata EBRD in Brandes Investment Partners vsak od 5 do 10 odstotkov banke."}, "owners": [
+  {"name": "Bank of New York Mellon (GDR)", "kind": "account", "share": 45.76},
+  {"name": "Republic of Slovenia", "sl": "Republika Slovenija", "kind": "state", "share": 25.0}
+ ]},
+ "PETG": {"isin": "SI0031102153", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92576", "holders": 21929, "owners": [
+  {"name": "J&T Banka", "kind": "account", "share": 12.78},
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 12.7},
+  {"name": "Republic of Slovenia", "sl": "Republika Slovenija", "kind": "state", "share": 10.82},
+  {"name": "Kapitalska družba", "kind": "state", "share": 8.27},
+  {"name": "OTP banka", "kind": "account", "share": 7.22},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 1.47}
+ ]},
+ "PODR": {"isin": "HRPODRRA0004", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31408", "owners": [
+  {"name": "Republic of Croatia (CERP)", "sl": "Republika Hrvaška (CERP)", "kind": "state", "share": 16.68},
+  {"name": "PBZ CO pension fund, category B", "sl": "Pokojninski sklad PBZ CO, kategorija B", "kind": "pension", "share": 15.42},
+  {"name": "AZ pension fund, category B", "sl": "Pokojninski sklad AZ, kategorija B", "kind": "pension", "share": 13.12},
+  {"name": "Raiffeisen pension fund, category B", "sl": "Pokojninski sklad Raiffeisen, kategorija B", "kind": "pension", "share": 8.78},
+  {"name": "Erste Plavi pension fund, category B", "sl": "Pokojninski sklad Erste Plavi, kategorija B", "kind": "pension", "share": 8.62},
+  {"name": "Mesna industrija braća Pivac", "kind": "company", "share": 7.18},
+  {"name": "Kapitalni fond", "kind": "state", "share": 5.71},
+  {"name": "Republic of Croatia", "sl": "Republika Hrvaška", "kind": "state", "share": 2.35},
+  {"name": "Radnik", "kind": "company", "share": 1.09},
+  {"name": "Bistra", "kind": "company", "share": 1.05}
+ ]},
+ "POSR": {"isin": "SI0021110513", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92501", "note": {"en": "Croatia osiguranje had 3,278,049 shares on 24 April 2025, kept on such bank accounts.", "sl": "Croatia osiguranje je imela 24. aprila 2025 na takih računih bank 3.278.049 delnic."}, "owners": [
+  {"name": "InterCapital Securities", "kind": "account", "share": 19.1},
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 17.7},
+  {"name": "Republic of Slovenia", "sl": "Republika Slovenija", "kind": "state", "share": 13.9},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 10.0},
+  {"name": "EBRD", "kind": "company", "share": 6.2},
+  {"name": "OTP banka", "kind": "account", "share": 5.3},
+  {"name": "Modra zavarovalnica", "kind": "pension", "share": 4.1},
+  {"name": "Hrvatska poštanska banka", "kind": "account", "share": 2.3},
+  {"name": "Guaranteed fund of civil servants", "sl": "Zajamčeni podsklad javnih uslužbencev", "kind": "pension", "share": 1.9},
+  {"name": "Kapitalska družba – SODPZ", "kind": "pension", "share": 1.4},
+  {"name": "Modra – guaranteed fund", "sl": "Modri zajamčeni podsklad", "kind": "pension", "share": 1.0}
+ ]},
+ "RIVP": {"isin": "HRRIVPRA0000", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31116", "owners": [
+  {"name": "Wurmböck Beteiligungs GmbH", "kind": "company", "share": 19.97},
+  {"name": "Goldscheider Keramik", "kind": "company", "share": 19.85},
+  {"name": "Satis", "kind": "company", "share": 5.24},
+  {"name": "Raiffeisenbank Austria", "kind": "account", "share": 4.48},
+  {"name": "AZ pension fund, category B", "sl": "Pokojninski sklad AZ, kategorija B", "kind": "pension", "share": 3.51},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 2.82},
+  {"name": "Enitor", "kind": "company", "share": 2.11},
+  {"name": "Erste Plavi pension fund, category B", "sl": "Pokojninski sklad Erste Plavi, kategorija B", "kind": "pension", "share": 1.21},
+  {"name": "Kapitalni fond", "kind": "state", "share": 1.13},
+  {"name": "Republic of Croatia (CERP)", "sl": "Republika Hrvaška (CERP)", "kind": "state", "share": 1.09},
+  {"name": "Privredna banka Zagreb", "kind": "account", "share": 0.94}
+ ]},
+ "SALR": {"isin": "SI0031110453", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92386", "note": {"en": "The report names only owners with a large share and companies of the management.", "sl": "Poročilo našteje samo lastnike z večjim deležem in družbe članov uprave."}, "owners": [
+  {"name": "JENFIN (Gregor Jenko)", "kind": "company", "share": 10.45},
+  {"name": "JH investicije (Žiga Hieng, Gregor Jenko)", "kind": "company", "share": 2.95}
+ ]},
+ "SPAN": {"isin": "HRSPANRA0007", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31949", "owners": [
+  {"name": "Nikola Dujmović", "kind": "person", "share": 30.79},
+  {"name": "Raiffeisen voluntary pension fund", "sl": "Prostovoljni pokojninski sklad Raiffeisen", "kind": "pension", "share": 6.69},
+  {"name": "PBZ CO pension fund, category A", "sl": "Pokojninski sklad PBZ CO, kategorija A", "kind": "pension", "share": 6.53},
+  {"name": "Erste Plavi pension fund, category A", "sl": "Pokojninski sklad Erste Plavi, kategorija A", "kind": "pension", "share": 3.36},
+  {"name": "PBZ CO pension fund, category B", "sl": "Pokojninski sklad PBZ CO, kategorija B", "kind": "pension", "share": 3.33},
+  {"name": "Marijan Pongrac", "kind": "person", "share": 2.81},
+  {"name": "Zvonimir Banek", "kind": "person", "share": 2.8},
+  {"name": "Darko Kolarek", "kind": "person", "share": 2.66},
+  {"name": "Raiffeisen pension fund, category A", "sl": "Pokojninski sklad Raiffeisen, kategorija A", "kind": "pension", "share": 2.66}
+ ]},
+ "TLSG": {"isin": "SI0031104290", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92610", "owners": [
+  {"name": "Republic of Slovenia", "sl": "Republika Slovenija", "kind": "state", "share": 62.54},
+  {"name": "Individuals", "sl": "Fizične osebe", "kind": "group", "share": 14.01},
+  {"name": "Foreign companies and banks", "sl": "Tuje družbe in banke", "kind": "group", "share": 7.85},
+  {"name": "Kapitalska družba", "kind": "state", "share": 5.59},
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 4.25},
+  {"name": "Slovenian financial companies and funds", "sl": "Slovenske finančne družbe in skladi", "kind": "group", "share": 2.96},
+  {"name": "Other Slovenian companies", "sl": "Druge slovenske družbe", "kind": "group", "share": 2.23},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 0.56}
+ ]},
+ "UKIG": {"isin": "SI0031108994", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92691", "owners": [
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 39.43},
+  {"name": "Štore Steel", "kind": "company", "share": 12.25},
+  {"name": "Kapitalska družba", "kind": "state", "share": 5.55},
+  {"name": "NLB Skladi – Slovenija mešani", "kind": "fund", "share": 4.57},
+  {"name": "Zavarovalnica Triglav", "kind": "company", "share": 3.52},
+  {"name": "TR5", "kind": "company", "share": 3.5},
+  {"name": "Tomaž Subotič", "kind": "person", "share": 2.93},
+  {"name": "Own shares", "sl": "Lastne delnice", "kind": "own", "share": 2.46},
+  {"name": "Port naložbe", "kind": "company", "share": 1.55},
+  {"name": "Železar Štore", "kind": "company", "share": 1.54}
+ ]},
+ "VZZR": {"isin": "SI0031118167", "date": "2025-10-01", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92672", "holders": 444753, "owners": [
+  {"name": "Individuals", "sl": "Fizične osebe", "kind": "group", "share": 84.77},
+  {"name": "Health Insurance Institute (ZZZS)", "sl": "Zavod za zdravstveno zavarovanje Slovenije (ZZZS)", "kind": "state", "share": 15.23}
+ ]},
+ "ZB": {"isin": "HRZB00RA0003", "date": "2025-12-31", "source": "https://eho.zse.hr/en/financial-reports/view/31606", "owners": [
+  {"name": "FINA", "kind": "state", "share": 9.99},
+  {"name": "RR One Capital", "kind": "company", "share": 9.99},
+  {"name": "PBZ CO pension fund", "sl": "Pokojninski sklad PBZ CO", "kind": "pension", "share": 9.98},
+  {"name": "InterKapital", "kind": "company", "share": 8.62},
+  {"name": "Baktun", "kind": "company", "share": 7.87},
+  {"name": "EBRD", "kind": "company", "share": 5.18},
+  {"name": "Inspirio", "kind": "fund", "share": 4.92},
+  {"name": "OTP banka", "kind": "account", "share": 4.57},
+  {"name": "Hrvatska poštanska banka", "kind": "account", "share": 3.98},
+  {"name": "Erste & Steiermärkische Bank", "kind": "account", "share": 3.3}
+ ]},
+ "ZVTG": {"isin": "SI0021111651", "date": "2025-12-31", "source": "https://seonet.ljse.si/default_en.aspx?doc=SEARCH&doc_id=92442", "owners": [
+  {"name": "Pension and Disability Insurance Institute (ZPIZ)", "sl": "Zavod za pokojninsko in invalidsko zavarovanje (ZPIZ)", "kind": "state", "share": 34.47},
+  {"name": "Slovenian Sovereign Holding (SDH)", "sl": "Slovenski državni holding (SDH)", "kind": "state", "share": 28.09},
+  {"name": "Erste Group Bank", "kind": "account", "share": 8.4},
+  {"name": "Hrvatska poštanska banka", "kind": "account", "share": 1.23},
+  {"name": "InterCapital Securities", "kind": "account", "share": 1.09},
+  {"name": "Clearstream Europe", "kind": "account", "share": 0.76},
+  {"name": "Citibank", "kind": "account", "share": 0.69},
+  {"name": "OTP banka", "kind": "account", "share": 0.62},
+  {"name": "NLB Skladi – Slovenija mešani", "kind": "fund", "share": 0.57},
+  {"name": "Forplan", "kind": "company", "share": 0.38}
+ ]}
+}

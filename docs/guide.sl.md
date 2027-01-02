@@ -358,6 +358,7 @@ Odprete ga z gumbom **Poslovanje** na kartici podjetja ali v podrobnostih delnic
 | **Dividende** | Po letih, delež dobička in vsako posebej |
 | **Primerjava** | Podjetje ob svoji preteklosti in ob največ štirih drugih |
 | **Poštena cena** | Računalo za ceno, ki bi bila danes prava |
+| **Lastniki** | [Kdo so lastniki podjetja](#lastniki) in kdo odloča |
 | **O podjetju** | Opis, poročila v obliki PDF in zadnje objave |
 
 - **Kliknite vrstico** in videli boste, kaj število pomeni, ter njegov graf po letih.
@@ -396,6 +397,18 @@ Z modelom UI je v tem oknu ob številih tudi klepet. Gumb **Vprašaj UI** ga skr
 
 #### Moja naložba
 Če imate podjetje v portfelju, **Pregled** pokaže tudi vaš del letnega dobička ter P/E in dividendni donos pri ceni, ki ste jo plačali. Zneski ostanejo skriti, če ste jih skrili v portfelju.
+
+#### Lastniki
+Zavihek **Lastniki** pokaže tortni graf lastnikov ter seznam z deležem in današnjo vrednostjo vsakega. Pokažite na kos ali vrstico in označen bo tudi v drugem. Najmanjši lastniki so skupaj v enem kosu. **Pregled** ima isti graf s prvimi petimi. Seznam je iz najnovejšega letnega poročila, ki jih navaja. Nad njim sta datum in povezava do poročila.
+
+- **Kdo odloča** pove, ali ima en lastnik ali država z vsem, kar ima v lasti, več kot polovico glasov. Delnice, ki jih je podjetje odkupilo, nimajo glasu, zato tu ne štejejo.
+- **Po vrsti lastnika** sešteje državo, pokojninske sklade, podjetja, ljudi in druge.
+- **Račun banke za stranke** pomeni, da ima delnice banka ali borznoposredniška hiša za druge. Kdo so, ni javno.
+- **Vsi drugi** je del, ki ga poročilo ne pojasni.
+- **Vaš delež** se pokaže, če imate delnice podjetja.
+- **Objavljeno pozneje** ima povezave do poznejših objav o spremembah glasovalnih pravic. Seznam ostane tak, kot je bil v poročilu.
+
+Seznami so del aplikacije, zato novi pridejo z njeno posodobitvijo in ne sami. Imajo ga vsa slovenska podjetja. Nekatera hrvaška ga nimajo, ker nimajo novejšega poročila, ki bi ga računalnik lahko prebral.
 
 #### Primerjava
 Izberite podjetje s seznama ali eno iz istega sektorja. Aplikacija si izbiro zapomni za vsako podjetje posebej. Stolpec **običajno** je srednja vrednost preteklih let podjetja, kljukica pa označi najboljše število v vrstici. Pod **Vrednotenje** isto pokaže črtkana črta na grafu.
@@ -488,6 +501,7 @@ Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
 | Vrstica | Kaj naredi |
 | --- | --- |
 | `SHOW_ONLY=si` | Pokaže samo Slovenijo (`hr` za Hrvaško). Cene obeh se še vedno shranjujejo |
+| `FOCUS=fundamentals` | Odpre aplikacijo v [poudarku na poslovanju](#poudarek-na-poslovanju) (`technical` za grafe). Stikalo na strani še vedno deluje, aplikacija pa si vašo izbiro zapomni, dokler ne spremenite te vrstice |
 | `SHOW_BRANDING=true` in `BRANDING_NAME=Moje delnice` | Na straneh pokaže vaše ime |
 | `AI_MODEL=gemma4:12b` | Vklopi [UI](#klepet-z-ui) s tem modelom |
 | `AI_THINK=true` | UI pred odgovorom razmisli. Počasneje in pogosto bolje |

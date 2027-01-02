@@ -25,6 +25,8 @@ The app has no password, so don't open port 3000 to the internet.
 To see only one country, put `SHOW_ONLY=si` (Slovenia) or `SHOW_ONLY=hr` (Croatia) in `backend/.env` and start the app again.
 Prices of both countries are still downloaded and saved, so nothing is lost when you remove the line.
 
+To open the app with the business of the companies instead of charts, put `FOCUS=fundamentals` in the same file. The switch on the page still works.
+
 To show your own name on the pages and the browser tab, put `SHOW_BRANDING=true` and `BRANDING_NAME=My Stocks` in the same file.
 
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
@@ -43,6 +45,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Your own indicators and news:** save your indicators and scripts, and let the app tell you when a company starts to match one.
 - **Fundamentals focus:** one switch turns the page from charts to a table with the profits, debts, dividends and scores of all companies.
 - **What’s new:** announcements, coming dividends, yearly reports and companies that are cheap for their own history, in one list.
+- **Owners:** who owns each company, from its yearly report, and who decides.
 - **Your companies as one:** your share of their profits and debts, the P/E of the whole portfolio, and the dividends of the next 12 months.
 - **Settings:** English or Slovenian, two page layouts (Market and Classic), nineteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
 

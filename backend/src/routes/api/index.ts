@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import aiRouter from './ai';
 import brandingRouter from './branding';
+import startRouter from './start';
 import stocksRouter from './stocks';
 import fundamentalsRouter from './fundamentals';
 import indexesRouter from './indexes';
@@ -17,6 +18,7 @@ const router = Router();
 
 router.use("/ai", aiRouter);
 router.use("/branding", brandingRouter);
+router.use("/start", startRouter);
 router.use("/stocks", stocksRouter);
 router.use("/indexes", indexesRouter);
 router.use("/fundamentals", fundamentalsRouter);

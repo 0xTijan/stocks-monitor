@@ -274,6 +274,8 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 
 Napaka v tem, kar je bilo vpisano, da status 400 z `{ "error": "…" }`. Sporočila so v angleščini, na strani jih prevede `tError`.
 
+`FOCUS` pošlje `/api/start`. Spletna stran ga prevzame enkrat in ga shrani v `panels.focusFrom`, zato stikalo na strani še vedno deluje. Znova šteje šele druga vrednost v datoteki.
+
 `SHOW_ONLY` postane v `config/country.ts` pogoj SQL z imenom `VISIBLE`. Uporablja ga samo branje. Prenosi in portfelj ga ne upoštevajo.
 
 ## Spletna stran
@@ -497,6 +499,15 @@ Standardni odklon dnevnih logaritemskih donosov za 252 trgovalnih dni. Potrebuje
 ```math
 \sigma_{\text{leto}} = \sqrt{252} \cdot \text{sd}\left(\ln\frac{1+R_t}{1+R_{t-1}}\right)
 ```
+
+### Lastniki
+`scripts/owners.json` vsebuje lastnike vsakega podjetja, ročno prepisane iz letnega poročila, ker jih vsako poročilo zapiše drugače. Vsak vnos ima datum, vir in vrsto, na primer `state` ali `account`. `services/owners.ts` prebere datoteko in doda objave o glasovalnih pravicah po tem datumu. `lib/owners.ts` izračuna ostanek do 100 %, vsote po vrstah in kdo odloča:
+
+```math
+\text{glasovi}_i = \frac{\text{delež}_i}{100\,\% - \text{lastne delnice}}
+```
+
+Klepet podjetja in poizvedba `company` dobita isti seznam.
 
 ### Poslovanje portfelja
 `portfolioBusiness.ts` deluje samo v poudarku na poslovanju, s številkami, ki jih je `useCompanyNews` že naložil. Delež uporabnika v znesku, na primer v dolgu ali prihodkih, je število njegovih delnic, deljeno z vsemi delnicami brez lastnih. Vsako razmerje sešteje obe strani samo za podjetja, pri katerih sta obe znani.

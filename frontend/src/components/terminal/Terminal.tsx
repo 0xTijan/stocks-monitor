@@ -4,7 +4,7 @@ import { Language, setLanguage, t, tData, Text } from "@/lib/language";
 import { Look, LOOK_CLASS, saveLook } from "@/lib/look";
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
-import { AiStatus, downloadNewPrices, Instrument, loadAi, loadInstruments, loadLogos, loadMarket, loadTradingDays, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
+import { AiStatus, downloadNewPrices, Instrument, loadAi, loadInstruments, loadLogos, loadMarket, loadStart, loadTradingDays, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
 import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate, ScriptMistake } from "@/lib/evaluator";
@@ -81,7 +81,7 @@ const BOTTOM = 280;
 const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { focus: Focus; /** Of the market line in the fundamentals focus */ businessLens: string; /** Measures in the list next to a company there */ businessColumns: string[]; /** A P/E up to this part of the usual one is good */ goodValue: number; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
+interface Panels { focus: Focus; /** The one in .env that was taken over last, so that a new one counts and the switch still works */ focusFrom: Focus | null; /** Of the market line in the fundamentals focus */ businessLens: string; /** Measures in the list next to a company there */ businessColumns: string[]; /** A P/E up to this part of the usual one is good */ goodValue: number; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
 
 /** In the editor at the start of the fundamentals focus */
 const BUSINESS_SCRIPT = "FILTER(items=[stocks], conditions=[pe < 12 AND roe > 10])\n  & SORT(property=pe, dir=asc)";
@@ -142,7 +142,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ focus: "technical", businessLens: "pe", businessColumns: [], goodValue: 0.8, table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ focus: "technical", focusFrom: null, businessLens: "pe", businessColumns: [], goodValue: 0.8, table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
   const [summary, setSummary] = useState<Summary | null>(null);
   /** The companies that each one is compared with in its window */
   const [compared, setCompared] = useState<Record<string, string[]>>({});
@@ -311,8 +311,9 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   useEffect(() => {
     (async () => {
-      const [saved, all] = await Promise.all([
+      const [saved, start, all] = await Promise.all([
         loadUserData().catch(() => null),
+        loadStart().catch(() => undefined),
         loadInstruments().catch(() => [] as Instrument[]),
       ]);
       setInstruments(all);
@@ -334,8 +335,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
       if (only && (!isKnown(next, all) || (next.script && !own))) {
         next = { ...next, script: null, config: { ...next.config, symbol: only === "hr" ? "CBX" : "SBITOP", compare: [] } };
       }
+      const savedPanels = saved?.panels as Partial<Panels> | undefined;
+      const firstFocus: Focus = start?.focus && start.focus !== savedPanels?.focusFrom ? start.focus : savedPanels?.focus ?? "technical";
       if (saved) {
-        setPanels((p) => ({ ...p, ...(saved.panels as Panels | undefined) }));
+        setPanels((p) => ({ ...p, ...savedPanels, ...(start && { focus: firstFocus, focusFrom: start.focus }) }));
         setFees((saved.fees as BrokerFees | undefined) ?? null);
         setOwnIndicators((saved.indicators as OwnIndicator[] | undefined) ?? []);
         setOwn(ownIndicators());
@@ -357,7 +360,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
       const url = new URLSearchParams(window.location.search);
       let openLinked = "";
       const linked = url.get("symbol") ?? all.find((i) => i.isin === url.get("isin"))?.symbol;
-      if (linked && (saved?.panels as Panels | undefined)?.focus === "fundamentals" && all.some((i) => i.symbol === linked)) openLinked = linked;
+      if (linked && firstFocus === "fundamentals" && all.some((i) => i.symbol === linked)) openLinked = linked;
       else if (linked) next = { ...next, script: null, config: { ...next.config, symbol: linked, compare: [] } };
       const linkedScript = url.get("script");
       if (linkedScript) {
@@ -852,8 +855,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   /** The business of a company, as a window or in the middle of the page */
   const business = (i: Instrument, inPage: boolean) => (
-    <CompanyWindow key={inPage ? `${i.symbol}:${jumps}` : i.symbol} instrument={i} instruments={instruments} position={positions?.find((p) => p.symbol === i.symbol)} hideMoney={panels.portfolio.hideMoney}
-      {...(inPage && { page: { theme, refresh }, start: companyTab, onTab: setCompanyTab })}
+    <CompanyWindow theme={theme} key={inPage ? `${i.symbol}:${jumps}` : i.symbol} instrument={i} instruments={instruments} position={positions?.find((p) => p.symbol === i.symbol)} hideMoney={panels.portfolio.hideMoney}
+      {...(inPage && { page: { refresh }, start: companyTab, onTab: setCompanyTab })}
       compared={compared[i.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [i.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }}
       ai={hasAi ? {
         status: ai, known, sources: { ...sources, shown: null }, running, isBusy: isTalking, onWriting: setExplaining, portfolio: entryTools.portfolio, onRetryConnection: connectAi,

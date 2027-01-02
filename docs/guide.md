@@ -358,6 +358,7 @@ Open it with **Fundamentals** on the card of a company, in the details of a hold
 | **Dividends** | By year, the share of the profit, and every single one |
 | **Comparison** | The company next to its own past, and next to up to four others |
 | **Fair value** | A calculator for the price that would be right today |
+| **Owners** | [Who owns the company](#owners) and who decides |
 | **About the company** | A description, its reports as PDF and its latest announcements |
 
 - **Click a row** to see what the number means, and a chart of it over the years.
@@ -396,6 +397,18 @@ With an AI model there is also a chat in this window, next to the numbers. **Ask
 
 #### My position
 If you own the company, **Overview** also shows your part of its yearly profit, and P/E and the dividend yield at the price that you paid. Amounts stay hidden if you hid them in the portfolio.
+
+#### Owners
+The tab **Owners** shows a pie chart of the owners, and a list with the part of each and what it is worth today. Point at a slice or a line to find it in the other. The smallest owners share one slice. **Overview** has the same chart with the first five. The list comes from the newest yearly report that names them, and its date and a link to the report are above it.
+
+- **Who decides** says whether one owner, or the state with everything it owns, has more than half of the votes. Shares that the company bought back have no vote, so they don't count here.
+- **By kind of owner** adds up the state, pension funds, companies, people and others.
+- **Bank account for clients** means that a bank or broker holds the shares for others. Who they are isn't public.
+- **Everyone else** is the part that the report doesn't explain.
+- **Your part** appears if you own shares of it.
+- **Announced since then** has links to later announcements about changed voting rights. The list itself stays as it was in the report.
+
+The lists come with the app, so new ones arrive with an update of the app and not by themselves. All Slovenian companies have one. Some Croatian companies have none, because they have no recent report that a computer can read.
 
 #### Comparison
 Choose a company from the list, or one of the same sector. The app remembers your choice for each company. The column **usually** is the middle value of the company's past years, and a tick marks the best number of a row. Under **Valuation**, a dashed line in the chart shows the same.
@@ -488,6 +501,7 @@ These go in `backend/.env`. Start the app again after a change.
 | Line | What it does |
 | --- | --- |
 | `SHOW_ONLY=si` | Shows only Slovenia (`hr` for Croatia). Prices of both are still saved |
+| `FOCUS=fundamentals` | Opens the app in the [fundamentals focus](#the-fundamentals-focus) (`technical` for charts). The switch on the page still works, and the app remembers your choice until you change this line |
 | `SHOW_BRANDING=true` and `BRANDING_NAME=My Stocks` | Shows your own name on the pages |
 | `AI_MODEL=gemma4:12b` | Turns on [the AI](#ai-chat), with this model |
 | `AI_THINK=true` | Lets the AI think before it answers. Slower, and often better |

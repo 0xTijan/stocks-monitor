@@ -274,6 +274,8 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 
 A mistake in what was typed in gives the status 400 with `{ "error": "…" }`. The messages are in English, and `tError` on the website translates them.
 
+`FOCUS` is sent by `/api/start`. The website takes it over once and keeps it in `panels.focusFrom`, so that the switch on the page still works. Only another value in the file counts again.
+
 `SHOW_ONLY` becomes the SQL condition `VISIBLE` in `config/country.ts`. Only reading uses it. Downloads and the portfolio ignore it.
 
 ## Website
@@ -497,6 +499,15 @@ The standard deviation of the daily logarithmic returns, for 252 trading days. I
 ```math
 \sigma_{\text{year}} = \sqrt{252} \cdot \text{sd}\left(\ln\frac{1+R_t}{1+R_{t-1}}\right)
 ```
+
+### Owners
+`scripts/owners.json` has the owners of each company, taken by hand from its yearly report, because every report writes them differently. Each entry has a date, a source and a kind, such as `state` or `account`. `services/owners.ts` reads the file and adds announcements about voting rights that came after the date. `lib/owners.ts` works out the rest up to 100%, the sums by kind and who decides:
+
+```math
+\text{votes}_i = \frac{\text{share}_i}{100\% - \text{own shares}}
+```
+
+The chat of a company and the lookup `company` get the same list.
 
 ### The business of the portfolio
 `portfolioBusiness.ts` works only in the fundamentals focus, with the numbers that `useCompanyNews` has already loaded. The user's part of a total, such as debt or sales, is the number of shares owned divided by all shares without those of the company itself. Every ratio adds up both sides only over companies for which both are known.

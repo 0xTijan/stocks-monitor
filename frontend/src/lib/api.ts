@@ -132,6 +132,8 @@ export async function saveUserData(key: string, value: unknown) {
   if (!res.ok) throw new Error(`The backend answered ${res.status}`);
 }
 
+/** What backend/.env puts first, or null when it says nothing */
+export const loadStart = () => getJson<{ focus: "technical" | "fundamentals" | null }>("/api/start");
 /** Name from backend/.env, or null when it is not shown */
 export const loadBranding = () => getJson<{ name: string | null }>("/api/branding");
 
@@ -179,6 +181,14 @@ export const deleteReported = (isin: string, kind: "dividends" | "results", id: 
 
 /** Numbers of the yearly reports of a company, the newest year first */
 export const loadFundamentals = (isin: string) => getJson<{ years: YearNumbers[]; /** The last price of each year that is over */ closes: Record<string, number> }>(`/api/fundamentals/${isin}`);
+export type OwnerKind = "state" | "pension" | "fund" | "company" | "person" | /** Of a bank, for its clients */ "account" | /** Bought back by the company */ "own" | "group";
+export interface CompanyOwners {
+  /** The day of the list */ date: string; source: string; /** How many shareholders there are */ holders: number | null; note: string | null;
+  /** The largest first, in percent of all shares */ owners: { name: string; kind: OwnerKind; share: number }[];
+  /** Announcements about changes after that day */ later: { published: string; title: string; url: string }[];
+}
+/** Null when the app has no list */
+export const loadOwners = (isin: string, language: string) => getJson<CompanyOwners | null>(`/api/fundamentals/${isin}/owners?language=${language}`);
 /** The same of every company, with its dividends and results, by ISIN. Without the lines of the statements. */
 export const loadAllFundamentals = () => getJson<Record<string, { years: YearNumbers[]; closes: Record<string, number>; reported: Reported }>>("/api/fundamentals/companies");
 /** In euros. It stays, whatever the report says. */
