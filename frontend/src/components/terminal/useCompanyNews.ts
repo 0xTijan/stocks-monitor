@@ -60,5 +60,5 @@ export function useCompanyNews({ active, instruments, refresh, language, limit }
     setSeen(next);
     saveUserData("seenNews", next).catch(() => {}); // then they are new again the next time
   }, [unread, seen]);
-  return { items, unread, failed: failed && !data, loading: !data || !announcements, load: setSeen, markRead };
+  return { /** Null while they are loading */ companies: data ? companies : null, items, unread, failed: failed && !data, loading: !data || !announcements, load: setSeen, markRead };
 }

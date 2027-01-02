@@ -481,7 +481,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const chartScript = useMemo(() => script ?? buildScript(shownConfig(config)), [script, config]);
   const run = useRef(0);
   const [linkedScreen, setLinkedScreen] = useState<string | null>(null);
-  const known = useMemo((): Known => ({ own, instruments, only }), [own, instruments, only]);
+  const known = useMemo((): Known => ({ own, instruments, only, business: isBusiness }), [own, instruments, only, isBusiness]);
   const needsPortfolio = usesPortfolio(chartScript);
   const waiting = needsPortfolio && !portfolio.data && !portfolio.error;
   const showNotes = (script: string, response: Response) =>
@@ -522,7 +522,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   useEffect(() => { connectAi(); }, [connectAi]);
   const hasAi = ai !== null && ai.state !== "off";
   const mistake = error instanceof ScriptMistake && error.script === editor ? error : null;
-  const sources = { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, news: news.items, results: { items: results, test: test?.result ?? null } };
+  const sources = { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, news: news.items, results: { items: results, test: test?.result ?? null }, companies: isBusiness ? companyNews.companies : null };
   const chat = useChat({ place: "script", known, script: editor, problem: mistake?.english,
     page: `${isBusiness ? study ? `The page shows ${study.symbol}.` : "The page shows a table with the business numbers of all companies." : script ? "" : `The chart shows ${config.symbol}.`}${test ? " The results of a strategy test are on the page." : results ? ` The results of a script are on the page: ${results.length} found.` : ""}`,
     sources: { ...sources, shown: null },
@@ -873,13 +873,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
       {page === "portfolio" ? (
         <PortfolioPage
           key={language}
-          data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} theme={theme}
+          data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} companies={isBusiness ? companyNews.companies : undefined} theme={theme}
           view={{ ...START_VIEW, ...panels.portfolio }} onView={(change) => setPanels((p) => ({ ...p, portfolio: { ...START_VIEW, ...p.portfolio, ...change } }))}
           actions={<>{newsButton}{refreshButton}{settingsButton}</>}
           chat={hasAi && <AiChat ai={ai} chat={portfolioChat} known={known} place="portfolio" topic="" hasResults={false} script={editor} hasMistake={false} running={running} {...entryTools} onRetryConnection={connectAi}
             onInsert={(code) => { showCharts(); insertScript(code); }} onRun={(code) => { showCharts(); setEditor(code); runScript(code); }} />}
           summary={hasAi && panels.summary && <DaySummary summary={daySummary} several={(portfolio.data?.portfolios.length ?? 0) > 1} />}
-          reports={{ scripts, onScripts: changeScripts, own, refresh, only, onRun: (code) => { showCharts(); setEditor(code); runScript(code); }, onEditor: () => { showCharts(); showPanel("script"); } }}
+          reports={{ business: isBusiness, scripts, onScripts: changeScripts, own, refresh, only, onRun: (code) => { showCharts(); setEditor(code); runScript(code); }, onEditor: () => { showCharts(); showPanel("script"); } }}
           entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onNumbers={openCompany} onCharts={showCharts}
           onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
         />
@@ -1119,7 +1119,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
       )}
       {popup?.kind === "columns" && <ColumnsDialog columns={columns.map((l) => l.id)} measures={measures} ready={isBusiness ? BUSINESS_LENSES : LENSES} isClassic={isClassic && !isBusiness} onClose={() => setPopup(null)}
         onColumns={(ids) => setPanels((p) => ({ ...p, [columnsKey]: ids }))} onEdit={(m) => setPopup({ kind: "measure", measure: m ?? undefined, from: "columns" })} />}
-      {popup?.kind === "fill" && <ScriptPicker use="list" scripts={scripts} only={only} symbol={current} onScripts={changeScripts} onClose={() => setPopup(null)}
+      {popup?.kind === "fill" && <ScriptPicker business={isBusiness} use="list" scripts={scripts} only={only} symbol={current} onScripts={changeScripts} onClose={() => setPopup(null)}
         onAdded={(s) => { setPanels((p) => ({ ...p, watchlist: scriptList(s) })); setPopup(null); }} onEditor={() => { setPopup(null); showPanel("script"); }} />}
       {popup?.kind === "measure" && (() => {
         const { measure, from } = popup;

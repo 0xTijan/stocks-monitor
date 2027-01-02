@@ -498,6 +498,11 @@ The standard deviation of the daily logarithmic returns, for 252 trading days. I
 \sigma_{\text{year}} = \sqrt{252} \cdot \text{sd}\left(\ln\frac{1+R_t}{1+R_{t-1}}\right)
 ```
 
+### The business of the portfolio
+`portfolioBusiness.ts` works only in the fundamentals focus, with the numbers that `useCompanyNews` has already loaded. The user's part of a total, such as debt or sales, is the number of shares owned divided by all shares without those of the company itself. Every ratio adds up both sides only over companies for which both are known.
+
+`expected` makes the list of dividends. An announced one whose first day without it has passed counts for the shares owned the day before that, also if they were sold later. One of the last 365 days is repeated a year later, unless an announced one is at most 120 days away from it. The chat of the portfolio gets the same numbers from `facts.ts`, without amounts when they are hidden.
+
 ## Security
 
 The app is made for one person on a home network, and **has no login**. Anyone who can reach port 3000 can read and change everything.

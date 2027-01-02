@@ -24,10 +24,11 @@ const mine = (s: OwnScript): Shown =>
   ({ id: s.id, kind: "mine", title: s.name, about: s.about, label: t("My scripts"), topics: [], code: s.code, search: simple(`${s.name} ${s.about} ${t("My scripts")} ${s.code}`), own: s });
 
 /** Ready scripts, and those of the user, to search, read and run */
-export default function ScriptLibrary({ only, symbol, hasScript, own, onOwn, onPick, onClose }: {
-  only: Country | null; symbol: string; hasScript: boolean; own: OwnScript[]; onOwn: (all: OwnScript[]) => void; /** `name` is set for a script of the user */ onPick: (code: string, run: boolean, name?: string) => void; onClose: () => void;
+export default function ScriptLibrary({ business, only, symbol, hasScript, own, onOwn, onPick, onClose }: {
+  /** Scripts about the business come first */ business: boolean; only: Country | null; symbol: string; hasScript: boolean; own: OwnScript[]; onOwn: (all: OwnScript[]) => void; /** `name` is set for a script of the user */ onPick: (code: string, run: boolean, name?: string) => void; onClose: () => void;
 }) {
-  const scripts = useMemo(() => [...own.map(mine), ...library(only, symbol).map(ready)], [own, only, symbol]);
+  const scripts = useMemo(() => [...own.map(mine), ...library(only, symbol, business).map(ready)], [own, only, symbol, business]);
+  const topics = business ? [...TOPICS].sort(([a], [b]) => Number(b === "value") - Number(a === "value")) : TOPICS;
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Shown["kind"] | null>(null);
   const [topic, setTopic] = useState<Topic | null>(null);
@@ -64,7 +65,7 @@ export default function ScriptLibrary({ only, symbol, hasScript, own, onOwn, onP
             aria-label={t("Search the scripts, for example RSI or breakout")} placeholder={t("Search the scripts, for example RSI or breakout")} />
         </form>
         {filter(t("Kind of script"), t("All scripts"), [["mine", t("My scripts"), own.length === 0 ? 0 : found.filter((s) => s.kind === "mine").length], ...KINDS.map(([k, name]): [Kind, string, number] => [k, t(name), found.filter((s) => s.kind === k).length])], kind, (next) => { setKind(next); if (next === "mine") setTopic(null); })}
-        {kind !== "mine" && filter(t("Topic"), t("All topics"), TOPICS.map(([k, name]) => [k, t(name), inKind.filter((s) => s.topics.includes(k)).length]), topic, setTopic)}
+        {kind !== "mine" && filter(t("Topic"), t("All topics"), topics.map(([k, name]) => [k, t(name), inKind.filter((s) => s.topics.includes(k)).length]), topic, setTopic)}
       </div>
       {editing && <SaveScript code={editing.code} script={editing} all={own} onClose={() => setEditing(null)}
         onSave={(s) => { onOwn(own.map((x) => (x.id === s.id ? s : x))); setEditing(null); }} />}

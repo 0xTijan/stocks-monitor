@@ -267,7 +267,9 @@ Spremeni se le prikaz. Grafi, risbe, indikatorji in skripte vas počakajo v drug
 | **Sredina strani** | Graf | Tabela vseh podjetij |
 | **Črta trga** | Spremembe cene, RSI, nihanje in števila o poslovanju | Samo števila o poslovanju |
 | **Klik na podjetje** | Pokaže njegov graf | Odpre [njegovo stran](#stran-podjetja) |
-| **Skripte, UI, portfelj** | Enako | Enako |
+| **Portfelj** | Vrednost, donos in nihanja | Tudi [koliko zaslužijo vaša podjetja](#vaša-podjetja-kot-eno), brez nihanj |
+| **Skripte** | Knjižnica in predlogi v običajnem vrstnem redu | Tiste o poslovanju so prve |
+| **UI** | Enako | Enako. V portfelju dobi tudi poslovne številke. |
 
 ### Tabela
 - **Kliknite naslov stolpca** in podjetja se razvrstijo po njem, najboljša najprej. To pomeni najnižji P/E, a najvišjo donosnost. Še en klik vrstni red obrne.
@@ -302,7 +304,9 @@ V tem poudarku zvonček odpre en seznam z vsem novim o podjetjih. Število na nj
 
 Cena podjetja je **ugodna**, ko je njegov P/E dovolj nizek v primerjavi z običajnim, torej s srednjim med preteklimi leti:
 
-$$\frac{\text{današnji P/E}}{\text{običajni P/E}} \le 0{,}8$$
+```math
+\frac{\text{današnji P/E}}{\text{običajni P/E}} \le 0{,}8
+```
 
 Mejo lahko spremenite v nastavitvah pod **Poudarek**. Tam je zapisana v odstotkih, torej 80.
 
@@ -311,6 +315,27 @@ Mejo lahko spremenite v nastavitvah pod **Poudarek**. Tam je zapisana v odstotki
 - **Tedenska obvestila**, na primer podjetij, ki kupujejo lastne delnice, so na seznamu enkrat in ne sprožijo zvončka.
 - **Nove objave** aplikacija išče vsake tri ure, ko teče. Objave iz Zagreba brez priloženega dokumenta lahko zamujajo do tri dni.
 
+
+### Vaša podjetja kot eno
+V tem poudarku se stran portfelja začne s poslovanjem vsega, kar imate, kot da bi bilo eno samo podjetje.
+
+- **Vaš delež letnega dobička** je to, kar so vaše delnice zaslužile po zadnjih letnih rezultatih, ne glede na to, ali je bilo izplačano. Pod njim je, koliko so iste delnice zaslužile v prejšnjih letih.
+
+```math
+\text{vaš dobiček} = \sum_i \text{delnice}_i \cdot \text{dobiček na delnico}_i
+```
+
+- **P/E** je vrednost vaših delnic, deljena s tem dobičkom. Ni povprečje posameznih P/E. Podjetje z izgubo ga zviša, kot je prav.
+
+```math
+\text{P/E} = \frac{\sum_i \text{delnice}_i \cdot \text{cena}_i}{\sum_i \text{delnice}_i \cdot \text{dobiček na delnico}_i}
+```
+
+- **Dolg** je vaš delež neto dolga vseh podjetij, deljen z vašim deležem njihovega EBITDA. Banke in zavarovalnice tu niso vštete.
+- **Pričakovane dividende** naštejejo naslednjih 12 mesecev. Napovedane so zapisane take, kot so. Vse drugo ima znak **≈** in je samo ocena: kar je podjetje izplačalo leto prej, za delnice, ki jih imate zdaj. Vse je pred davkom in stroški.
+- **Vaš delež v vsakem podjetju** pokaže, kdo za vas zasluži največ. Klik na naslov stolpca uredi tabelo, klik na podjetje odpre njegovo stran.
+
+Podjetja brez poslovnih številk ter zlato in srebro niso všteti. Našteti so pod številkami. Če skrijete zneske, so skriti tudi tukaj.
 
 ## Dividende in rezultati podjetij
 

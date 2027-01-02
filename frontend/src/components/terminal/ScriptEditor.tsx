@@ -51,7 +51,7 @@ export default function ScriptEditor({ value, known, scripts, onScripts, onIndic
   const [helpHeight, setHelpHeight] = useState<number>(); // on a phone it is below the script
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {showLibrary && <ScriptLibrary only={only} symbol={symbol} hasScript={value.trim() !== ""} own={scripts} onOwn={onScripts} onClose={() => setLibrary(false)}
+      {showLibrary && <ScriptLibrary business={!!known.business} only={only} symbol={symbol} hasScript={value.trim() !== ""} own={scripts} onOwn={onScripts} onClose={() => setLibrary(false)}
         onPick={(code, runs, name) => { setLibrary(false); setLast(name); change(code); if (runs) run(code); else area.current?.focus(); }} />}
       {saving && <SaveScript code={value} last={last} all={scripts} onClose={() => setSaving(false)}
         onSave={(s) => { onScripts(scripts.some((x) => x.id === s.id) ? scripts.map((x) => (x.id === s.id ? s : x)) : [...scripts, s]); setLast(s.name); setSaving(false); }} />}

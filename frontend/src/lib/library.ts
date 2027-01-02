@@ -309,6 +309,18 @@ FILTER(items=[stocks], conditions=[liquid, strong])
   & SORT(property=RSI(14), dir=desc)`,
   },
   {
+    kind: "portfolio", title: "My companies with a falling profit", topics: ["value"],
+    about: "The profit of the newest report is lower than the year before. The biggest fall first.",
+    code: `FILTER(items=[portfolio], conditions=[profit_growth < 0])
+  & SORT(property=profit_growth, dir=asc)`,
+  },
+  {
+    kind: "portfolio", title: "My companies with much debt", topics: ["value"],
+    about: "The business would need more than three years to pay its net debt.",
+    code: `FILTER(items=[portfolio], conditions=[net_debt_ebitda > 3])
+  & SORT(property=net_debt_ebitda, dir=desc)`,
+  },
+  {
     kind: "portfolio", title: "What my companies pay", topics: ["value"],
     about: "The dividend yield and the P/E of everything you own, the highest yield first.",
     code: `SORT(items=[portfolio], property=pe)
@@ -527,7 +539,7 @@ const yearsAgo = (n: number) => {
 };
 
 /** All scripts that make sense with the countries on the website, filled in for the symbol on the chart */
-export function library(only: Country | null, symbol: string): LibraryScript[] {
+export function library(only: Country | null, symbol: string, /** Those about the business come first */ business = false): LibraryScript[] {
   const croatian = only === "hr";
   const index = croatian ? "CBX" : "SBITOP";
   const words: Record<string, string> = {
@@ -538,5 +550,6 @@ export function library(only: Country | null, symbol: string): LibraryScript[] {
     start: `${new Date().getFullYear()}-01-01`,
   };
   const fill = (code: string) => code.replace(/\{(?:y(\d)|(\w+))\}/g, (_, years, word) => (years ? yearsAgo(Number(years)) : words[word]));
-  return SCRIPTS.filter((s) => !only || !s.countries || s.countries.join() === only).map(({ countries: _, ...s }) => ({ ...s, code: fill(s.code) }));
+  const all = business ? [...SCRIPTS].sort((a, b) => Number(b.topics.includes("value")) - Number(a.topics.includes("value"))) : SCRIPTS;
+  return all.filter((s) => !only || !s.countries || s.countries.join() === only).map(({ countries: _, ...s }) => ({ ...s, code: fill(s.code) }));
 }

@@ -15,6 +15,8 @@ import Credit from "../terminal/Credit";
 import { Button, Dialog, enterFullScreen, FullScreen, Icon, IconButton, inputClass, Menu, MenuItem, PrimaryButton } from "../terminal/ui";
 import EntryDialog, { EntryStart } from "./EntryDialog";
 import History from "./History";
+import Business from "./Business";
+import { CompanyData, portfolioBusiness } from "@/lib/portfolioBusiness";
 import Holdings, { Money } from "./Holdings";
 import { Allocation, Contributions, Dividends, Months, Risk, Section } from "./Insights";
 import PerformanceChart, { Line } from "./PerformanceChart";
@@ -64,13 +66,15 @@ function PortfolioForm({ start, onSave, onDelete, children }: { start?: Portfoli
   );
 }
 
-export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, chat, summary, reports, entry, onEntry, onReload, onOpenChart, onNumbers, onCharts, onNotice, onUndo }: {
+export default function PortfolioPage({ data, error, view, onView, instruments, companies, theme, actions, chat, summary, reports, entry, onEntry, onReload, onOpenChart, onNumbers, onCharts, onNotice, onUndo }: {
   data: PortfolioData | null;
   /** Why there is no data */
   error: string | null;
   view: PortfolioView;
   onView: (change: Partial<PortfolioView>) => void;
   instruments: Instrument[];
+  /** Their business numbers, in the fundamentals focus. Null while they are loading, undefined in the technical one. */
+  companies: CompanyData[] | null | undefined;
   theme: Theme;
   actions: ReactNode;
   /** The local AI, if there is one */
@@ -96,6 +100,8 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   const all = useMemo(() => (data ? track(data, ids) : null), [data, ids]);
   // for the reports, which see only what is on the website
   const owned = useMemo(() => (all ? positions(all).filter((p) => instruments.some((i) => i.symbol === p.symbol)) : []), [all, instruments]);
+  const isBusiness = companies !== undefined;
+  const business = useMemo(() => (all && data && companies ? portfolioBusiness(all, data, ids, companies) : null), [all, data, ids, companies]);
   const start = all ? periodStart(all, view.period) : -1;
   const own = useMemo(() => (all ? returns(all, start) : []), [all, start]);
   const always = useMemo(() => (all ? returns(all, -1) : []), [all]);
@@ -250,6 +256,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
             </dl>
           </div>
         </section>
+        {isBusiness && <Business business={business} cost={invested} nameOf={nameOf} money={money} onOpen={onNumbers} />}
         {summary}
 
         <div className="cells grid gap-3 max-md:gap-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -259,17 +266,18 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
 
         {chatCard}
 
-        <Section title={t("Holdings")}><Holdings track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onNumbers={onNumbers} onAdd={add} /></Section>
+        <Section title={t("Holdings")}><Holdings isBusiness={isBusiness} track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onNumbers={onNumbers} onAdd={add} /></Section>
 
         <Reports tools={reports} positions={owned} hideMoney={view.hideMoney} onOpen={onOpenChart} onNumbers={onNumbers} />
 
         <div className="cells grid gap-3 max-md:gap-2 lg:grid-cols-2">
           <Contributions track={all} start={start} period={t(PERIOD_NAMES[view.period])} nameOf={nameOf} money={money} />
-          <Risk dates={dates} percent={own} index={index && indexId ? { name: t(INDEX_NAMES[indexId]), percent: index } : null} yearly={yearlyReturn(all, start)} period={t(PERIOD_NAMES[view.period])} />
+          {!isBusiness && <Risk dates={dates} percent={own} index={index && indexId ? { name: t(INDEX_NAMES[indexId]), percent: index } : null} yearly={yearlyReturn(all, start)} period={t(PERIOD_NAMES[view.period])} />}
+          {isBusiness && <Dividends entries={entries} value={worth} nameOf={nameOf} money={money} />}
         </div>
-        <Months dates={all.dates} percent={always} />
+        {!isBusiness && <Months dates={all.dates} percent={always} />}
         <div className="cells grid items-start gap-3 max-md:gap-2 lg:grid-cols-2">
-          <Dividends entries={entries} value={worth} nameOf={nameOf} money={money} />
+          {!isBusiness && <Dividends entries={entries} value={worth} nameOf={nameOf} money={money} />}
           <Section title={t("Sold companies")} about={t("You no longer own these")}>
             {closed.length === 0 ? <p className="text-sm text-muted">{t("Nothing sold completely yet.")}</p> : (
               <ul className="text-sm tabular-nums">{closed.map((h) => (
@@ -309,7 +317,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
         </h1>
         <div className="flex-1" />
         {data && data.portfolios.length > 0 && <PrimaryButton className="mr-1" onClick={() => add()}><Icon name="plus" size={16} /><span className="max-sm:hidden">{t("Add an entry")}</span><span className="sm:hidden">{t("Add")}</span></PrimaryButton>}
-        <Button className="max-md:hidden" onClick={onCharts}><Icon name="chart" />{t("Charts")}</Button>
+        <Button className="max-md:hidden" onClick={onCharts}><Icon name={isBusiness ? "ledger" : "chart"} />{isBusiness ? t("Companies") : t("Charts")}</Button>
         {actions}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 max-md:px-1.5 max-md:pb-2 cells-scroll"><div className="cells mx-auto flex max-w-[100rem] flex-col gap-3 max-md:gap-2">{content}</div></div>

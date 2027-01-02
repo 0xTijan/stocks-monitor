@@ -498,6 +498,11 @@ Standardni odklon dnevnih logaritemskih donosov za 252 trgovalnih dni. Potrebuje
 \sigma_{\text{leto}} = \sqrt{252} \cdot \text{sd}\left(\ln\frac{1+R_t}{1+R_{t-1}}\right)
 ```
 
+### Poslovanje portfelja
+`portfolioBusiness.ts` deluje samo v poudarku na poslovanju, s številkami, ki jih je `useCompanyNews` že naložil. Delež uporabnika v znesku, na primer v dolgu ali prihodkih, je število njegovih delnic, deljeno z vsemi delnicami brez lastnih. Vsako razmerje sešteje obe strani samo za podjetja, pri katerih sta obe znani.
+
+`expected` sestavi seznam dividend. Napovedana dividenda, pri kateri je prvi dan brez nje že mimo, velja za delnice, ki jih je imel uporabnik dan prej, tudi če jih je pozneje prodal. Dividenda iz zadnjih 365 dni se ponovi leto pozneje, razen če je napovedana od nje oddaljena največ 120 dni. Klepet portfelja dobi iste številke iz `facts.ts`, brez zneskov, kadar so skriti.
+
 ## Varnost
 
 Aplikacija je narejena za eno osebo v domačem omrežju in **nima prijave**. Kdor doseže vrata 3000, lahko vse prebere in spremeni.

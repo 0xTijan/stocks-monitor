@@ -1,11 +1,12 @@
 import type { Instrument } from "./api";
 import { bare, type OwnIndicator } from "./own";
 import type { Country } from "./script";
+import { REPORT_WORDS } from "./reportWords";
 import { COMMANDS, COUNTRIES, DIRECTIONS, DURATIONS, FIELDS, FUNCTIONS, ITEMS, JOINTS, SETTINGS, TODAY, type Word } from "./words";
 
 // What could stand at the cursor of a script, and what the word there means
 
-export interface Known { own: OwnIndicator[]; instruments: Instrument[]; only: Country | null }
+export interface Known { own: OwnIndicator[]; instruments: Instrument[]; only: Country | null; /** Words about the business come first */ business?: boolean }
 
 export interface Suggestion {
   label: string;
@@ -19,6 +20,8 @@ export interface Suggestion {
 }
 
 export interface Suggestions { from: number; to: number; list: Suggestion[]; /** Nothing is typed yet, so Enter still means a new line */ quiet: boolean }
+
+const isReportWord = (w: Word) => w.word === "market_cap" || REPORT_WORDS.some((r) => r.word === w.word);
 
 const LETTER = /[\p{L}\p{N}_]/u;
 const MOST = 30;
@@ -82,8 +85,9 @@ export function suggest(script: string, at: number, known: Known, asked = false)
   const visible = (words: Word[]) => simple(known.only ? words.filter((w) => w.word !== "country") : words);
   const calculations = () => {
     const named = [...params, ...local, ...own];
+    const fields = known.business ? [...FIELDS.filter(isReportWord), ...FIELDS.filter((f) => !isReportWord(f))] : FIELDS;
     // a name of the script or of the user goes before a word such as debt
-    return [...named, ...visible(FIELDS).filter((f) => !named.some((n) => n.word === f.word)), ...simple(FUNCTIONS)];
+    return [...named, ...visible(fields).filter((f) => !named.some((n) => n.word === f.word)), ...simple(FUNCTIONS)];
   };
 
   let list: Suggestion[];

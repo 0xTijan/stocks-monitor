@@ -267,7 +267,9 @@ Only the view changes. Your charts, drawings, indicators and scripts wait for yo
 | **Middle of the page** | The chart | A table with all companies |
 | **Market line** | Changes of the price, RSI, volatility and business numbers | Only business numbers |
 | **A click on a company** | Shows its chart | Opens [its page](#the-page-of-a-company) |
-| **Scripts, AI, portfolio** | The same | The same |
+| **Portfolio** | Value, return and ups and downs | Also [what your companies earn](#your-companies-as-one), without the ups and downs |
+| **Scripts** | Library and suggestions in their usual order | Those about the business come first |
+| **AI** | The same | The same. In the portfolio it also gets the business numbers. |
 
 ### The table
 - **Click a heading** to order the companies by it, with the best ones first. That is the lowest P/E, but the highest return. Click again to turn it around.
@@ -302,7 +304,9 @@ In this focus the bell opens one list with everything new about the companies. T
 
 A company is a **good value** when its P/E is low enough compared with its usual one, the middle one of past years:
 
-$$\frac{\text{P/E today}}{\text{usual P/E}} \le 0.8$$
+```math
+\frac{\text{P/E today}}{\text{usual P/E}} \le 0.8
+```
 
 You can change the limit in the settings, under **Focus**. It is written there in percent, so 80.
 
@@ -311,6 +315,27 @@ You can change the limit in the settings, under **Focus**. It is written there i
 - **Weekly notices**, such as those of companies that buy their own shares, appear once and don't ring the bell.
 - **New announcements** are looked for every three hours while the app runs. Companies in Zagreb without an attached document can take up to three days.
 
+
+### Your companies as one
+In this focus the portfolio page starts with the business of everything you own, as if it were a single company.
+
+- **Your share of the yearly profit** is what your shares earned in the newest yearly results, whether it was paid out or not. Below it is what the same shares earned in earlier years.
+
+```math
+\text{your profit} = \sum_i \text{shares}_i \cdot \text{earnings per share}_i
+```
+
+- **P/E** is the value of your shares divided by this profit. It is not the average of the single P/Es. A company with a loss makes it higher, as it should.
+
+```math
+\text{P/E} = \frac{\sum_i \text{shares}_i \cdot \text{price}_i}{\sum_i \text{shares}_i \cdot \text{earnings per share}_i}
+```
+
+- **Debt** is your part of the net debt of all companies, divided by your part of their EBITDA. Banks and insurers don't count here.
+- **Expected dividends** lists the next 12 months. What is announced is written as it is. Everything else is marked with **≈** and is only an estimate: what the company paid a year before, for the shares you own now. All of it is before tax and fees.
+- **Your part of each company** shows who earns the most for you. Click a heading to order it, and a company to open its page.
+
+Companies without business numbers, and gold and silver, are not counted. They are named below the numbers. If you hide the amounts, all euros that are yours are hidden here too.
 
 ## Dividends and company results
 

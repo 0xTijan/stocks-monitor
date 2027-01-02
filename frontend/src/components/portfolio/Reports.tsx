@@ -15,7 +15,7 @@ import { Section } from "./Insights";
 
 /** What the reports need from the rest of the app */
 export interface ReportTools {
-  scripts: OwnScript[]; onScripts: (all: OwnScript[]) => void; own: OwnIndicator[]; refresh: number; only: Country | null;
+  scripts: OwnScript[]; onScripts: (all: OwnScript[]) => void; own: OwnIndicator[]; refresh: number; only: Country | null; /** In the fundamentals focus */ business: boolean;
   /** Opens it in the editor, and runs it */ onRun: (code: string) => void; onEditor: () => void;
 }
 
@@ -49,7 +49,7 @@ export default function Reports({ tools, positions, hideMoney, onOpen, onNumbers
         <Button className="border border-line" onClick={() => setChoosing(true)}><Icon name="plus" size={16} />{t("Add a report")}</Button>
         {reports.length === 0 && <span className="text-muted">{t("Show the results of your scripts here, for example what you own with a falling trend.")}</span>}
       </div>
-      {choosing && <ScriptPicker use="report" scripts={tools.scripts} only={tools.only} symbol="" onScripts={tools.onScripts} onAdded={() => {}} onEditor={tools.onEditor} onClose={() => setChoosing(false)} />}
+      {choosing && <ScriptPicker business={tools.business} use="report" scripts={tools.scripts} only={tools.only} symbol="" onScripts={tools.onScripts} onAdded={() => {}} onEditor={tools.onEditor} onClose={() => setChoosing(false)} />}
     </>
   );
 }

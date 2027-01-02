@@ -5,6 +5,7 @@ import { check, evaluate } from "./evaluator";
 import { type Moment, type Numbers, numbersOf, rowOf, type Unit as RowUnit, usual, valueOf } from "./fundamentals";
 import { simple, type Text } from "./language";
 import { getMetalUnit, isMetal } from "./metals";
+import { type CompanyData, type PortfolioBusiness, portfolioBusiness } from "./portfolioBusiness";
 import { dayGain, holdingValue, indexReturns, periodStart, type PortfolioData, positions, returns, risk, sum, track, yearlyReturn } from "./portfolio";
 import type { NewsItem } from "./news";
 import { REPORT_WORDS } from "./reportWords";
@@ -25,6 +26,8 @@ export interface Looked { ask: string; facts: Facts[]; /** Why nothing was found
 export interface Sources {
   instruments: Instrument[];
   portfolio: PortfolioData | null;
+  /** Set in the fundamentals focus, where the portfolio page shows what they earn */
+  companies?: CompanyData[] | null;
   /** The user hides amounts on the portfolio page, so they stay hidden here too */
   hideMoney: boolean;
   /** The portfolio that the user looks at, or null for all together */
@@ -278,6 +281,29 @@ export async function lookAtMarket(instruments: Instrument[]): Promise<Looked> {
   try { return { ask, facts: await marketDay(instruments) }; } catch (e) { return { ask, facts: [], problem: e instanceof Error ? e.message : String(e) }; }
 }
 
+/** The business part of the portfolio page */
+function owned(b: PortfolioBusiness, hideMoney: boolean, names: Map<string, string>): Facts[] {
+  const known = b.parts.filter((p) => p.profit !== null);
+  const facts: Facts[] = [{
+    title: text("Your companies as one"),
+    rows: [
+      ...(hideMoney ? [] : [[text("Your share of the yearly profit"), num(b.profit, "money")], [text("Your part of the sales"), num(b.sales, "money")]]),
+      [text("P/E"), num(b.pe, "number")], [text("P/B"), num(b.pb, "number")], [text("Dividend yield"), num(b.dividendYield, "part")],
+      [text("Return on equity (ROE)"), num(b.roe, "part")], [text("Net debt / EBITDA"), num(b.debt, "number")],
+    ].filter((r) => r[1] !== null),
+  }];
+  if (known.length > 0 && !hideMoney) facts.push({
+    title: text("Your share of the yearly profit"), head: [text("Symbol"), text("Name"), text("Your profit")],
+    rows: known.slice(0, 30).map((p) => [p.symbol, names.get(p.symbol) ?? null, num(p.profit, "money")]),
+  });
+  if (b.income.length > 0 && !hideMoney) facts.push({
+    title: text("Expected dividends"), head: [text("Symbol"), text("Name"), text("Date"), text("Amount"), null],
+    rows: [...b.income.slice(0, 30).map((i) => [i.symbol, names.get(i.symbol) ?? null, i.date, num(i.amount, "money"), text(i.announced ? "announced" : "estimate")]), [text("Together"), null, null, num(sum(b.income.map((i) => i.amount)), "money"), null]],
+    note: text("In the next 12 months, before tax and fees"),
+  });
+  return facts;
+}
+
 /** The chosen portfolio, or all together */
 const chosen = ({ portfolio: data, shown }: Sources) => data?.portfolios.find((p) => p.id === shown);
 const idsOf = (sources: Sources) => { const one = chosen(sources); return one ? [one.id] : sources.portfolio?.portfolios.map((p) => p.id) ?? []; };
@@ -327,6 +353,7 @@ function portfolio(sources: Sources): Facts[] {
         ...(hideMoney ? [] : [num(h.shares, "number"), num(h.cost / h.shares, "money"), num(h.price, "money"), num(holdingValue(h), "money"), num(h.dividends, "money")])];
     }),
   }];
+  if (sources.companies) facts.push(...owned(portfolioBusiness(all, data, idsOf(sources), sources.companies), hideMoney, names));
   if (sold.length > 0 && !hideMoney) facts.push({
     title: text("Sold completely"), head: [text("Symbol"), text("Name"), text("Gain on sold shares"), text("Dividends")],
     rows: sold.slice(0, 15).map((h) => [h.symbol, names.get(h.symbol) ?? null, num(h.realized, "gain"), num(h.dividends, "money")]),

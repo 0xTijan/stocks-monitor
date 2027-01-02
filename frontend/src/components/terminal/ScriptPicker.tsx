@@ -9,12 +9,12 @@ import { Country, newId } from "@/lib/script";
 import { Button, Dialog, Icon } from "./ui";
 
 /** Chooses scripts that fill a list of companies, or that are shown on the portfolio page */
-export default function ScriptPicker({ use, scripts, only, symbol, onScripts, onAdded, onEditor, onClose }: {
-  use: "list" | "report"; scripts: OwnScript[]; only: Country | null; symbol: string;
+export default function ScriptPicker({ use, scripts, only, symbol, onScripts, onAdded, onEditor, business, onClose }: {
+  /** Scripts about the business come first */ business: boolean; use: "list" | "report"; scripts: OwnScript[]; only: Country | null; symbol: string;
   onScripts: (all: OwnScript[]) => void; onAdded: (script: OwnScript) => void; onEditor: () => void; onClose: () => void;
 }) {
   const mine = scripts.filter((s) => canWatch(s.code));
-  const ready = useMemo(() => library(only, symbol).filter((s) => s.kind === (use === "list" ? "find" : "portfolio") && canWatch(s.code)), [only, symbol, use])
+  const ready = useMemo(() => library(only, symbol, business).filter((s) => s.kind === (use === "list" ? "find" : "portfolio") && canWatch(s.code)), [only, symbol, use, business])
     .filter((s) => !scripts.some((x) => x.code === s.code));
   const set = (script: OwnScript, on: boolean) => {
     const next: OwnScript = { ...script, [use]: on || undefined };
