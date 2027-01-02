@@ -7,7 +7,7 @@ import type { Response } from "@/types/types";
 
 // Compares models: each one answers the same requests, and its scripts have to find the same as ours
 
-interface Question { request: string; /** Ours */ code?: string; /** For a question about facts: what has to be looked up */ looks?: RegExp; /** Open in the editor while it is asked */ editor?: string }
+interface Question { request: string; /** Ours */ code?: string; /** For a question about facts, or an entry: what has to be looked up or written */ looks?: RegExp; /** Open in the editor while it is asked */ editor?: string }
 
 /** {index} and {company} depend on the country that is shown */
 const QUESTIONS: Question[] = [
@@ -51,6 +51,9 @@ const QUESTIONS: Question[] = [
   { request: "Katero podjetje ima najvišji dividendni donos in kolikšen je?", looks: /SORT[\s\S]*dividend_yield/ },
   { request: "Koliko sta od začetka leta 2023 zrasla {company} in {index}?", looks: /prices (?={company}|{index}).*from=2023-01-01/ },
   { request: "Je {company} v tem letu izplačala dividendo?", looks: /company {company}/ },
+  { request: "What are the biggest risks in my portfolio?", looks: /risks/ },
+  { request: "I got 84 € of dividends from {company} on 5 May 2026", looks: /dividend {company} (?=.*amount=84\b)(?=.*date=2026-05-05)/ },
+  { request: "Danes sem kupil 12 delnic {company} po 205,50 €, stroški so bili 3 €", looks: /buy {company} (?=.*shares=12\b)(?=.*price=205\.50?\b)(?=.*fees=3\b)/ },
 ];
 export const QUESTION_COUNT = QUESTIONS.length;
 
@@ -98,7 +101,7 @@ export async function testModel({ model, think, instruments, only, signal, onAns
       answer.seconds = (Date.now() - start) / 1000;
       if (looks) {
         // a script for a question is run too, see ask()
-        answer.code = lookupsIn(text).join("\n") || parts(text).find((p) => p.code !== null && isScript(p.code))?.code || null;
+        answer.code = lookupsIn(text).join("\n") || parts(text).find((p) => p.kind === "entry")?.code || parts(text).find((p) => p.code !== null && isScript(p.code))?.code || null;
         answer.works = answer.code !== null;
         answer.right = new RegExp(fill(looks.source), "i").test(answer.code ?? "");
       } else answer.code = parts(text).find((p) => p.code !== null && isScript(p.code))?.code ?? null;

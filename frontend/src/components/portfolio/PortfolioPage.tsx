@@ -64,7 +64,7 @@ function PortfolioForm({ start, onSave, onDelete, children }: { start?: Portfoli
   );
 }
 
-export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, reports, entry, onEntry, onReload, onOpenChart, onCharts, onNotice, onUndo }: {
+export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, chat, reports, entry, onEntry, onReload, onOpenChart, onCharts, onNotice, onUndo }: {
   data: PortfolioData | null;
   /** Why there is no data */
   error: string | null;
@@ -73,6 +73,8 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   instruments: Instrument[];
   theme: Theme;
   actions: ReactNode;
+  /** The local AI, if there is one */
+  chat: ReactNode;
   reports: ReportTools;
   /** The open form, also opened from other parts of the app */
   entry: Omit<EntryStart, "portfolio"> | null;
@@ -146,6 +148,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   };
   const add = (type?: EntryType, symbol?: string) => onEntry({ type, symbol });
 
+  const chatCard = chat && <section aria-label={t("Ask about your portfolio")} className="surface flex max-h-[min(40rem,75dvh)] min-w-0 flex-col overflow-hidden rounded-2xl bg-panel">{chat}</section>;
   let content: ReactNode;
   if (!data) content = <p className="py-16 text-center text-sm text-muted">{error ?? t("Loading…")}</p>;
   else if (data.portfolios.length === 0) content = (
@@ -157,6 +160,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
     </section>
   );
   else if (!all) content = (
+    <>
     <section className="surface mx-auto mt-[6dvh] w-full max-w-md rounded-2xl bg-panel p-6 text-center">
       <h2 className="font-display text-2xl font-semibold">{chosen ? t("{name} is empty", { name: chosen.name }) : t("No entries yet")}</h2>
       <p className="mt-1 text-sm text-muted">{chosen?.cash ?? true ? t("Start with a deposit, then add what you bought with it.") : t("Start with the first company you bought.")}</p>
@@ -165,6 +169,8 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
         <PrimaryButton onClick={() => add("buy")}>{t("Add a purchase")}</PrimaryButton>
       </div>
     </section>
+    {chatCard && <div className="mx-auto mt-3 w-full max-w-2xl">{chatCard}</div>}
+    </>
   );
   else {
     const value = all.values[all.values.length - 1];
@@ -247,6 +253,8 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
           {full ? <div className="surface min-h-112 rounded-2xl bg-panel" /> : chart}
           <Allocation track={all} companies={data.companies} nameOf={nameOf} money={money} theme={theme} />
         </div>
+
+        {chatCard}
 
         <Section title={t("Holdings")}><Holdings track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onAdd={add} /></Section>
 

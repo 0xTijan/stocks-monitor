@@ -5,7 +5,7 @@ import { ReactNode } from "react";
 import { highlight } from "./highlight";
 import { Icon } from "./ui";
 
-const dated = (text: string | number) => (/^\d{4}-\d\d-\d\d$/.test(String(text)) ? formatDate(String(text)) : String(text));
+const dated = (text: string | number) => (typeof text === "number" ? (Number.isInteger(text) ? String(text) : formatTwo(text)) : /^\d{4}-\d\d-\d\d$/.test(String(text)) ? formatDate(String(text)) : String(text));
 
 function show(cell: Cell | undefined): ReactNode {
   if (cell === null || cell === undefined) return "–";
@@ -36,7 +36,7 @@ function Table({ facts: { title, head, rows, note } }: { facts: Facts }) {
             <tbody>
               {rows.map((row, i) => (
                 <tr key={i} className="border-t border-line/60">
-                  {row.map((c, j) => <td key={j} className={`py-1 pr-3 align-top ${right(j) ? "whitespace-nowrap text-right" : ""} ${j === 0 && !head ? "text-muted" : ""}`}>{j === 0 && !head && c !== null && typeof c === "object" && "text" in c ? capital(t(c.text, c.values)) : show(c)}</td>)}
+                  {row.map((c, j) => <td key={j} className={`py-1 pr-3 align-top ${right(j) ? "whitespace-nowrap text-right" : ""} ${j === 0 && !head ? "text-muted" : ""}`}>{j === 0 && !head && c !== null && typeof c === "object" && "text" in c ? capital(String(show(c))) : show(c)}</td>)}
                 </tr>
               ))}
             </tbody>

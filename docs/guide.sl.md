@@ -32,6 +32,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | narediti svoj indikator | [Lastni indikatorji](script.sl.md#lastni-indikatorji) |
 | obdržati svojo skripto | **Shrani** nad skripto. Potem je v **Knjižnici skript** |
 | shraniti graf z indikatorji | **Postavitve**, glejte [Shranjeni grafi](#seznami-in-shranjeni-grafi) |
+| vpisati nakup z enim stavkom | [Vprašajte o portfelju](#na-strani-portfelja) |
 | vse gledati na telefonu | [Na telefonu](#na-telefonu) |
 | vse preseliti na drug računalnik | [Varnostna kopija](#varnostna-kopija-in-selitev-na-drug-računalnik) |
 
@@ -138,6 +139,7 @@ Brez `AI_MODEL` v aplikaciji ni nobene UI.
 | *Kaj se je zgodilo na trgu?* | Indekse ter najboljša in najslabša podjetja zadnjega dne |
 | *Katero podjetje ima najvišji dividendni donos?* | Najde ga skripta |
 | *Kako gre mojemu portfelju? Kdaj sem kupil Krko?* | Vaše naložbe, donose in vnose |
+| *Kakšna so tveganja v mojem portfelju?* | Kaj izstopa po stalnih pravilih, glejte spodaj |
 | *Kaj mi povedo ti rezultati?* | Rezultate ali preizkus strategije na strani |
 
 - **Števil ne pozna UI, ampak aplikacija.** UI pove, kaj potrebuje, aplikacija to poišče in izračuna, UI pa ubesedi.
@@ -145,6 +147,19 @@ Brez `AI_MODEL` v aplikaciji ni nobene UI.
 - **Števila, ki niso bila najdena,** so našteta v opombi pod odgovorom. UI jih je izračunala ali si jih izmislila.
 - **Ne odloča namesto vas.** Če vprašate, ali naj kaj kupite, dobite razloge za in proti iz podatkov aplikacije. O novicah, dolgovih in prihodnosti ne ve ničesar.
 - **Skriti zneski ostanejo skriti.** Če v portfelju skrijete zneske, dobi UI samo odstotke.
+
+### Na strani portfelja
+**Vprašajte o portfelju** je pod grafom. Govori o portfelju, ki ste ga izbrali zgoraj, ali o vseh skupaj.
+
+**Tveganja.** Aplikacija jih preveri po stalnih pravilih, UI pa razloži, kaj je našla: ena naložba nad 25 %, tri največje nad 60 %, manj kot osem naložb, sektor nad 40 %, država nad 80 %, cena 20 % pod najvišjo v letu, portfelj, ki niha bolj kot indeks, veliko denarja in delnice, s katerimi se trguje tako malo, da bi prodaja trajala več kot pet dni. Pri tem aplikacija predpostavlja, da lahko prodate petino običajnega dnevnega prometa.
+
+**Dodajanje vnosov z besedilom.** Napišite, kaj se je zgodilo: *včeraj sem kupil 10 Krk po 250 €, stroški 4 €, in nakazal 2.500 €*. Za vsak vnos dobite eno vrstico.
+
+1. Poglejte vrstico. Pod njo piše, kaj manjka in česa niste napisali sami.
+2. **Preveri in shrani** odpre običajen obrazec, ki je že izpolnjen.
+3. Popravite, kar je narobe, in pritisnite **Shrani**. Pred tem se ne shrani nič.
+
+Naenkrat jih lahko napišete več. Delujejo tudi *prodal sem vse Petrole po 61*, *dividenda 9,10 na vsako Krko* in *30 delnic za skupaj 1.825 €*, ker računa aplikacija. Vnose spremenite ali izbrišete v zgodovini na dnu strani.
 
 ### Skripte
 Opišite, kaj želite: *podjetja z dobro dividendo, ki so blizu najvišji ceni zadnjega leta*. UI zna tudi popraviti in razložiti skripto, ki je odprta v urejevalniku.
@@ -157,7 +172,7 @@ Opišite, kaj želite: *podjetja z dobro dividendo, ki so blizu najvišji ceni z
 - **Pogovori se shranijo.** Najdete jih pod uro, kjer jih lahko tudi izbrišete.
 
 ### Kateri model je najboljši?
-**Nastavitve > Primerjaj modele** da vsakemu od vaših modelov istih 40 prošenj, polovico v slovenščini. Aplikacija zažene njihove skripte in primerja, ali najdejo to, kar bi morale. Pri vprašanjih preveri, ali model poišče prave podatke. Za vsak model traja nekaj minut. Zmagovalca nato vpišite v `backend/.env`.
+**Nastavitve > Primerjaj modele** da vsakemu od vaših modelov istih 43 prošenj, polovico v slovenščini. Aplikacija zažene njihove skripte in primerja, ali najdejo to, kar bi morale. Pri vprašanjih preveri, ali model poišče prave podatke. Za vsak model traja nekaj minut. Zmagovalca nato vpišite v `backend/.env`.
 
 Prvi odgovor je počasen, ker mora Ollama naložiti model. Po pol ure brez vprašanj pomnilnik grafične kartice spet sprosti.
 

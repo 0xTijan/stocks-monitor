@@ -471,10 +471,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
   useEffect(() => { connectAi(); }, [connectAi]);
   const hasAi = ai !== null && ai.state !== "off";
   const mistake = error instanceof ScriptMistake && error.script === editor ? error : null;
+  const sources = { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, results: { items: results, test: test?.result ?? null } };
   const chat = useChat({ place: "script", known, script: editor, problem: mistake?.english,
     page: `${script ? "" : `The chart shows ${config.symbol}.`}${test ? " The results of a strategy test are on the page." : results ? ` The results of a script are on the page: ${results.length} found.` : ""}`,
-    sources: { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, results: { items: results, test: test?.result ?? null } },
+    sources: { ...sources, shown: null },
   });
+  const shownPortfolio = portfolio.data?.portfolios.find((p) => p.id === panels.portfolio.shown);
+  const portfolioChat = useChat({ place: "portfolio", known, script: "", page: "The user is on the portfolio page.", sources: { ...sources, shown: shownPortfolio?.id ?? null } });
   const showChat = () => {
     setPhoneTab("chat");
     setPanels((p) => ({ ...p, bottom: true, chat: true }));
@@ -688,6 +691,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
   if (!ready) return <main className="flex h-dvh flex-col items-center justify-center gap-4 bg-page text-muted"><Brand large className="max-w-[90vw]" /><p>{t("Loading…", undefined, language)}</p></main>;
 
+  const entryTools = {
+    data: portfolio.data, portfolio: shownPortfolio?.id ?? portfolio.data?.portfolios[0]?.id,
+    onEntry: (start: Omit<EntryStart, "portfolio">) => { showPortfolio(); setEntry(start); },
+  };
   const layoutMenu = (
     <LayoutMenu
       layouts={only ? layouts.filter((l) => l.workspace.script || isKnown(l.workspace, instruments)) : layouts}
@@ -741,6 +748,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
           data={portfolio.data} error={portfolio.error} onReload={portfolio.reload} instruments={instruments} theme={theme}
           view={{ ...START_VIEW, ...panels.portfolio }} onView={(change) => setPanels((p) => ({ ...p, portfolio: { ...START_VIEW, ...p.portfolio, ...change } }))}
           actions={<>{newsButton}{refreshButton}{settingsButton}</>}
+          chat={hasAi && <AiChat ai={ai} chat={portfolioChat} known={known} place="portfolio" topic="" hasResults={false} script={editor} hasMistake={false} running={running} {...entryTools} onRetryConnection={connectAi}
+            onInsert={(code) => { showCharts(); insertScript(code); }} onRun={(code) => { showCharts(); setEditor(code); runScript(code); }} />}
           reports={{ scripts, onScripts: changeScripts, own, refresh, only, onRun: (code) => { showCharts(); setEditor(code); runScript(code); }, onEditor: () => { showCharts(); showPanel("script"); } }}
           entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onCharts={showCharts}
           onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
@@ -911,7 +920,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
               onResize={(size) => setSize("chat", size)} onReset={() => setSize("chat", undefined)} />}
             {hasAi && <section aria-label={t("AI chat")} style={{ "--chat": `${sizes.chat ?? CHAT}px` } as CSSProperties}
               className={`min-h-0 max-md:min-w-0 max-md:flex-1 md:w-[var(--chat)] md:max-w-[70%] md:shrink-0 ${tab === "chat" ? "flex" : "hidden"} ${panels.chat ? "md:flex" : "md:hidden"}`}>
-              <AiChat ai={ai} chat={chat} known={known} topic={instruments.find((i) => i.symbol === current)?.kind === "index" ? "" : current && nameOf(current)} hasResults={test !== null || results !== null} script={editor} hasMistake={mistake !== null} running={running} onInsert={insertScript} onRetryConnection={connectAi}
+              <AiChat ai={ai} chat={chat} known={known} {...entryTools} topic={instruments.find((i) => i.symbol === current)?.kind === "index" ? "" : current && nameOf(current)} hasResults={test !== null || results !== null} script={editor} hasMistake={mistake !== null} running={running} onInsert={insertScript} onRetryConnection={connectAi}
                 onRun={(code) => { setEditor(code); runScript(code); }} onClose={() => setPanels((p) => ({ ...p, chat: false }))} />
             </section>}
             </div>

@@ -15,7 +15,7 @@ export const TYPE_NAMES: Record<EntryType, Text> = {
 const KUNA = 7.5345; // for one euro, the official rate
 const KUNA_END = "2023-01-01";
 
-export interface EntryStart { entry?: Entry; portfolio: number; type?: EntryType; symbol?: string; date?: string; amount?: number; inPortfolio?: number }
+export interface EntryStart { entry?: Entry; portfolio: number; type?: EntryType; symbol?: string; date?: string; amount?: number; shares?: number; price?: number; fees?: number; /** Of the weight and price, for gold and silver */ unit?: MetalUnit; inPortfolio?: number }
 
 export const today = () => {
   const d = new Date();
@@ -46,12 +46,12 @@ export default function EntryDialog({ start, data, instruments, onSaved, onClose
   const [symbol, setSymbol] = useState(entry?.symbol ?? start.symbol ?? null);
   const [date, setDate] = useState(entry?.date ?? start.date ?? today());
   // gold and silver can be typed in either unit; everything outside this window is in the unit of the settings
-  const [weightUnit, setWeightUnit] = useState<MetalUnit>(entry?.unit ?? getMetalUnit());
+  const [weightUnit, setWeightUnit] = useState<MetalUnit>(entry?.unit ?? start.unit ?? getMetalUnit());
   const typedIn = entry?.unit ? unitsIn(getMetalUnit(), entry.unit) : 1;
-  const [shares, setShares] = useState(text(entry?.shares && round(entry.shares * typedIn, 6)));
-  const [price, setPrice] = useState(entry?.price === 0 ? "0" : text(entry?.price && round(entry.price / typedIn, 6)));
+  const [shares, setShares] = useState(text(entry ? entry.shares && round(entry.shares * typedIn, 6) : start.shares));
+  const [price, setPrice] = useState((entry ?? start).price === 0 ? "0" : text(entry ? entry.price && round(entry.price / typedIn, 6) : start.price));
   const [amount, setAmount] = useState(text(entry?.amount ?? start.amount));
-  const [fees, setFees] = useState(text(entry?.fees));
+  const [fees, setFees] = useState(text(entry?.fees ?? start.fees));
   const [note, setNote] = useState(entry?.note ?? "");
   const [kuna, setKuna] = useState(false);
   const [query, setQuery] = useState("");

@@ -32,6 +32,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | make my own indicator | [Your own indicators](../parser/docs.md#your-own-indicators) |
 | keep my own script | **Save** above the script. It is then in the **Script library** |
 | save a chart with its indicators | **Layouts**, see [Saved charts](#lists-and-saved-charts) |
+| type in a purchase with one sentence | [Ask about your portfolio](#on-the-portfolio-page) |
 | look at it on my phone | [On your phone](#on-your-phone) |
 | move everything to another computer | [Backup](#backup-and-moving-to-another-computer) |
 
@@ -138,6 +139,7 @@ Without `AI_MODEL` there is no AI in the app.
 | *What happened on the market?* | Indexes, and the best and worst companies of the last day |
 | *Which company has the highest dividend yield?* | A script finds it |
 | *How is my portfolio doing? When did I buy Krka?* | Your holdings, returns and entries |
+| *What are the risks in my portfolio?* | What stands out by fixed rules, see below |
 | *What do these results tell me?* | The results or the strategy test on the page |
 
 - **The AI doesn't know the numbers, the app does.** The AI says what it needs, the app looks it up and calculates it, and the AI puts it in words.
@@ -145,6 +147,19 @@ Without `AI_MODEL` there is no AI in the app.
 - **Numbers that were not looked up** are listed in a note under the answer. The AI then calculated them, or made them up.
 - **It doesn't decide for you.** Ask if you should buy something, and you get what speaks for it and what against it, from the data of the app. It knows nothing of news, debts or the future.
 - **Hidden amounts stay hidden.** If you hide the amounts in the portfolio, the AI gets only percentages.
+
+### On the portfolio page
+**Ask about your portfolio** is under the chart. It talks about the portfolio that you have chosen above, or about all of them together.
+
+**Risks.** The app checks them by fixed rules, and the AI explains what it found: one investment over 25%, the three largest over 60%, fewer than eight, a sector over 40%, a country over 80%, a price 20% below its high of the year, a portfolio that swings more than the index, a lot of cash, and shares that are traded so little that selling them would take more than five days. For that, the app assumes that you can sell a fifth of the usual trading of a day.
+
+**Adding entries by text.** Write what happened: *yesterday I bought 10 Krka at 250 €, fees 4 €, and paid in 2,500 €*. You get one line for each entry.
+
+1. Look at the line. What is missing, or what you didn't write yourself, stands under it.
+2. **Check and save** opens the usual form, filled in.
+3. Correct what is wrong and press **Save**. Before that, nothing is saved.
+
+You can write several at once. *Sold all my Petrol at 61*, *9.10 dividend for each Krka share* and *30 shares for 1,825 € together* work too, because the app does the calculation. To change or delete an entry, use the history at the bottom of the page.
 
 ### Scripts
 Describe what you want: *companies with a good dividend that are close to their yearly high*. It can also correct and explain the script that is open in the editor.
@@ -157,7 +172,7 @@ Describe what you want: *companies with a good dividend that are close to their 
 - **Conversations are saved.** You find them under the clock, and can delete them there.
 
 ### Which model is the best?
-**Settings > Compare models** gives each of your models the same 40 requests, half of them in Slovenian. The app runs their scripts and compares what they find with what they should. For questions, it checks if the model looks up the right thing. It takes a few minutes for each model. Then write the winner in `backend/.env`.
+**Settings > Compare models** gives each of your models the same 43 requests, half of them in Slovenian. The app runs their scripts and compares what they find with what they should. For questions, it checks if the model looks up the right thing. It takes a few minutes for each model. Then write the winner in `backend/.env`.
 
 The first answer is slow, because Ollama has to load the model. After half an hour without questions it frees the memory of the graphics card again.
 

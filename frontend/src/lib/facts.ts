@@ -23,6 +23,8 @@ export interface Sources {
   portfolio: PortfolioData | null;
   /** The user hides amounts on the portfolio page, so they stay hidden here too */
   hideMoney: boolean;
+  /** The portfolio that the user looks at, or null for all together */
+  shown: number | null;
   /** What the page shows now */
   results: { items: Item[] | null; test: Backtest | null };
 }
@@ -34,7 +36,7 @@ const change = (from: number | undefined, to: number | undefined) => (from && to
 
 // ---- finding what is meant
 
-function findOne(name: string, instruments: Instrument[]): Instrument | undefined {
+export function findOne(name: string, instruments: Instrument[]): Instrument | undefined {
   const wanted = simple(name.trim());
   if (!wanted) return undefined;
   return instruments.find((i) => i.symbol.toLowerCase() === wanted)
@@ -187,8 +189,13 @@ async function market(instruments: Instrument[]): Promise<Facts[]> {
   ].filter((f) => f.rows.length > 0);
 }
 
-function portfolio({ portfolio: data, hideMoney, instruments }: Sources): Facts[] {
-  const all = data && track(data, data.portfolios.map((p) => p.id));
+/** The chosen portfolio, or all together */
+const chosen = ({ portfolio: data, shown }: Sources) => data?.portfolios.find((p) => p.id === shown);
+const idsOf = (sources: Sources) => { const one = chosen(sources); return one ? [one.id] : sources.portfolio?.portfolios.map((p) => p.id) ?? []; };
+
+function portfolio(sources: Sources): Facts[] {
+  const { portfolio: data, hideMoney, instruments } = sources;
+  const all = data && track(data, idsOf(sources));
   if (!data || !all) throw new Error("The user has no entries in the portfolio yet.");
   const last = all.values.length - 1;
   const names = new Map([...data.companies, ...instruments].map((c) => [c.symbol, c.name]));
@@ -206,7 +213,7 @@ function portfolio({ portfolio: data, hideMoney, instruments }: Sources): Facts[
   };
   const money = (rows: Cell[][]) => (hideMoney ? [] : rows);
   const facts: Facts[] = [{
-    title: text("All portfolios, on {date}", { date: all.dates[last] }),
+    title: data.portfolios.length > 1 && chosen(sources) ? text("Portfolio {name}, on {date}", { name: chosen(sources)!.name, date: all.dates[last] }) : text("All portfolios, on {date}", { date: all.dates[last] }),
     rows: [
       ...money([
         [text("Value"), num(total, "money")], [text("Money you put in"), num(sum(all.flows), "money")], [text("Gain with dividends and sold shares"), num(total - sum(all.flows), "gain")],
@@ -238,12 +245,80 @@ function portfolio({ portfolio: data, hideMoney, instruments }: Sources): Facts[
   return facts;
 }
 
+const COUNTRY: Record<string, Text> = { XLJU: "Slovenia", XZAG: "Croatia" };
+/** What could go wrong with the portfolio, by fixed rules. The model only puts it in words. */
+async function risks(sources: Sources): Promise<Facts[]> {
+  const { portfolio: data } = sources;
+  const all = data && track(data, idsOf(sources));
+  const own = all ? positions(all).sort((a, b) => (b.share ?? 0) - (a.share ?? 0)) : [];
+  if (!data || !all || own.length === 0) throw new Error("The user owns nothing in the portfolio now.");
+  const company = new Map(data.companies.map((c) => [c.symbol, c]));
+  const names = new Map([...data.companies, ...sources.instruments].map((c) => [c.symbol, c.name]));
+  const shown = own.filter((p) => sources.instruments.some((i) => i.symbol === p.symbol));
+  const stocks = shown.filter((p) => !isMetal(p.symbol)).map((p) => p.symbol);
+  const [{ charts = [] }, traded] = await Promise.all([
+    shown.length ? evaluate(`CHART(items=[${shown.map((p) => p.symbol).join(", ")}], from=1y)`) : { charts: [] },
+    stocks.length ? evaluate(`traded = AVG(volume, 60)\nFILTER(items=[${stocks.join(", ")}], conditions=[traded >= 0])`).then((r) => new Map((r.matching_items ?? []).map((x) => [symbolOf(x), Number(valuesOf(x).traded)]))) : new Map<string, number>(),
+  ]);
+  const rows = own.map((p) => {
+    const closes = charts.find((c) => c.item === p.symbol && c.chart_type === "Price")?.data.map((d) => ({ date: d.date, close: d.value[0] })) ?? [];
+    const volume = traded.get(p.symbol);
+    return {
+      ...p, name: names.get(p.symbol) ?? p.symbol, sector: company.get(p.symbol)?.sector ?? null, mic: company.get(p.symbol)?.mic ?? "",
+      // a fifth of the usual trading can be sold without moving the price much
+      days: volume ? p.owned / (volume * 0.2) : null,
+      swings: closes.length > 60 ? risk(closes.map((d) => d.date), closes.map((d) => (d.close / closes[0].close - 1) * 100)).volatility : null,
+      high: closes.length > 0 ? (closes.at(-1)!.close / Math.max(...closes.map((d) => d.close)) - 1) * 100 : null,
+    };
+  });
+  const group = (key: (r: (typeof rows)[number]) => string | null) => {
+    const sums = new Map<string, number>();
+    for (const r of rows) { const k = key(r); if (k && !isMetal(r.symbol)) sums.set(k, (sums.get(k) ?? 0) + (r.share ?? 0)); }
+    return [...sums].sort((a, b) => b[1] - a[1]);
+  };
+  const [sectors, countries] = [group((r) => r.sector), group((r) => COUNTRY[r.mic] ?? null)];
+  const total = all.values.at(-1)! - Math.min(0, all.cash);
+  const cash = total > 0 && all.tracksCash ? (all.cash / total) * 100 : null;
+  const index = Object.keys(data.indexes)[0] as string | undefined;
+  const start = periodStart(all, "1Y");
+  const dates = all.dates.slice(start + 1);
+  const mine = risk(dates, returns(all, start));
+  const theirs = index ? indexReturns(data.indexes[index], all.dates, start) : null;
+  const other = theirs && risk(dates, theirs);
+  const three = sum(rows.slice(0, 3).map((r) => r.share ?? 0));
+
+  const found: Cell[] = [
+    ...rows.filter((r) => (r.share ?? 0) > 25).map((r) => text("{name} alone is {part}% of the portfolio. If it falls by half, the portfolio loses {loss}%.", { name: r.name, part: r.share!, loss: r.share! / 2 })),
+    ...(rows.length > 3 && three > 60 ? [text("The three largest are {part}% together.", { part: three })] : []),
+    ...(rows.length < 8 ? [text("There are only {n} different investments, so each one matters a lot.", { n: rows.length })] : []),
+    ...(sectors[0]?.[1] > 40 ? [text("{part}% is in one sector: {name}.", { part: sectors[0][1], name: sectors[0][0] })] : []),
+    ...(countries[0]?.[1] > 80 ? [text("{part}% is in companies of one country. What is bad for it hits them all.", { part: countries[0][1] })] : []),
+    ...rows.filter((r) => (r.days ?? 0) > 5).map((r) => text("{name} is traded so little that selling all of it would take about {n} days without pressing the price.", { name: r.name, n: Math.ceil(r.days!) })),
+    ...rows.filter((r) => (r.high ?? 0) < -20).map((r) => text("{name} is {part}% below its highest close of a year.", { name: r.name, part: -r.high! })),
+    ...(mine.volatility && other?.volatility && mine.volatility > other.volatility * 1.2 ? [text("In the last year the portfolio swung more than the index: {own}% against {index}%.", { own: mine.volatility, index: other.volatility })] : []),
+    ...(cash !== null && cash < -0.5 ? [text("The cash is below zero. A deposit is probably missing.")] : []),
+    ...(cash !== null && cash > 25 ? [text("{part}% is cash, which takes no part when prices rise.", { part: cash })] : []),
+  ];
+  return [{
+    title: text("What stands out"), rows: found.length > 0 ? found.map((f) => [f]) : [[text("Nothing stands out by these rules. That doesn’t mean that there is no risk.")]],
+    note: text("The rules: one investment over 25%, three over 60%, fewer than 8, a sector over 40%, a country over 80%, more than 5 days to sell, 20% below the high, swings a fifth larger than those of the index."),
+  }, {
+    title: text("Every investment"), head: [text("Symbol"), text("Name"), text("Part of the portfolio in %"), text("Ups and downs in a year"), text("Distance from the year’s high"), text("Days to sell")],
+    rows: rows.slice(0, 20).map((r) => [r.symbol, r.name, num(r.share, "part"), num(r.swings, "part"), num(r.high, "percent"), num(r.days === null ? null : Math.ceil(r.days), "number")]),
+  }, {
+    title: text("The last year"), head: [null, text("You"), index ?? null],
+    rows: [[text("Biggest fall"), num(mine.fall.percent, "percent"), num(other?.fall.percent, "percent")], [text("Ups and downs in a year"), num(mine.volatility, "part"), num(other?.volatility, "part")]],
+  }];
+}
+
 const KINDS: Record<string, Text> = { buy: "Purchase", sell: "Sale", dividend: "Dividend", split: "Share split", deposit: "Deposit", withdrawal: "Withdrawal", interest: "Interest", fee: "Fee" };
-function entries({ portfolio: data, hideMoney, instruments }: Sources, words: string): Facts[] {
+function entries(sources: Sources, words: string): Facts[] {
+  const { portfolio: data, hideMoney, instruments } = sources;
+  const ids = idsOf(sources);
   if (!data?.entries.length) throw new Error("The user has no entries in the portfolio yet.");
   const known = [...data.companies.map((c) => ({ symbol: c.symbol, name: c.name }) as Instrument), ...instruments];
   const wanted = words.trim() ? findAll(words, known).map((i) => i.symbol) : null;
-  const found = data.entries.filter((e) => !wanted || (e.symbol && wanted.includes(e.symbol))).sort((a, b) => b.date.localeCompare(a.date));
+  const found = data.entries.filter((e) => ids.includes(e.portfolio)).filter((e) => !wanted || (e.symbol && wanted.includes(e.symbol))).sort((a, b) => b.date.localeCompare(a.date));
   if (found.length === 0) throw new Error("The user has no entries for that.");
   return [{
     title: wanted ? text("Entries for {name}", { name: wanted.join(", ") }) : text("Entries of the portfolio"),
@@ -325,7 +400,7 @@ async function run(code: string, sources: Sources): Promise<Facts[]> {
 const dateOf = (v: string | undefined) => (v === undefined || v === "today" ? undefined : /^\d{4}$/.test(v) ? `${v}-01-01` : /^\d{4}-\d\d$/.test(v) ? `${v}-01` : v);
 
 /** The words that a lookup can start with */
-export const LOOKUPS = ["company", "prices", "market", "portfolio", "entries", "results"];
+export const LOOKUPS = ["company", "prices", "market", "portfolio", "risks", "entries", "results"];
 
 /** Answers one line, or one whole script */
 export async function look(ask: string, sources: Sources, isScript: boolean): Promise<Looked> {
@@ -339,6 +414,7 @@ export async function look(ask: string, sources: Sources, isScript: boolean): Pr
       case "prices": return { ask, facts: await prices(findAll(words, sources.instruments), setting("from"), setting("to")) };
       case "market": return { ask, facts: await market(sources.instruments) };
       case "portfolio": return { ask, facts: portfolio(sources) };
+      case "risks": return { ask, facts: await risks(sources) };
       case "entries": return { ask, facts: entries(sources, words) };
       case "results": return { ask, facts: shown(sources) };
       default: throw new Error(`There is no lookup with the name ${word || ask}. There are ${LOOKUPS.join(", ")}, or a whole script.`);
@@ -354,7 +430,7 @@ const plain = (n: number, digits = Math.abs(n) > 0 && Math.abs(n) < 1 ? 4 : 2) =
 function written(cell: Cell): string {
   if (cell === null) return "-";
   if (typeof cell === "string") return cell;
-  if ("text" in cell) return cell.text.replace(/\{(\w+)\}/g, (_, name) => String(cell.values?.[name] ?? ""));
+  if ("text" in cell) return cell.text.replace(/\{(\w+)\}/g, (_, name) => { const v = cell.values?.[name] ?? ""; return typeof v === "number" ? plain(v) : v; });
   const { n, as } = cell;
   const plus = n > 0 ? "+" : "";
   switch (as) {
@@ -371,7 +447,7 @@ export function factsText({ ask, facts, problem }: Looked): string {
   if (problem) return `${ask}\nNothing was found: ${problem}`;
   return facts.map((f) => [
     written(f.title),
-    ...(f.head ? [f.head.map(written).join(" | "), ...f.rows.map((r) => r.map(written).join(" | "))] : f.rows.map(([name, ...rest]) => `${written(name)}: ${rest.map(written).join(", ")}`)),
+    ...(f.head ? [f.head.map(written).join(" | "), ...f.rows.map((r) => r.map(written).join(" | "))] : f.rows.map(([name, ...rest]) => (rest.length > 0 ? `${written(name)}: ${rest.map(written).join(", ")}` : `- ${written(name)}`))),
     ...(f.note ? [`Note: ${written(f.note)}`] : []),
   ].join("\n")).join("\n\n");
 }

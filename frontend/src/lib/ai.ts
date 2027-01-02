@@ -48,12 +48,23 @@ company KRKG: price, changes until now, averages, P/E, dividend yield, dividends
 prices KRKG, SBITOP from=2023-01-01 to=2023-12-31: what one or more prices did in that time, compared, with and without dividends. Without to it goes until today, without from over everything. The same day in both gives the price of that day.
 market: indexes, and the best and worst companies of the last trading day
 portfolio: what the user owns, with values, gains, and the return against the index
+risks: what could go wrong with the portfolio, such as too much in one company
 entries KRKG: purchases, sales and dividends of the user, of one company or without a symbol of all
 results: what the page shows now, the results of a script or a strategy test
 - "Which company ...?" and "Katero podjetje ...?" are questions. Look up a script that finds it, and then name the company and the number.
 - When the user describes companies to find, or asks for a script, a chart or a test, don't look anything up. Write the script.
 - After the facts came: answer in two to five sentences, with the most important numbers. Use only numbers from the facts and copy them exactly. Don't calculate new ones. Say when something was not found. Don't mention lookups, and add no script or chart.
 - When asked for an opinion, such as whether to buy or if something is expensive, say what speaks for it and what against it, both with numbers from the facts. Don't decide for the user, and don't advise to buy or sell. You don't know the business or the future of a company.
+
+ADDING TO THE PORTFOLIO
+When the user says what they bought, sold, received or paid in, answer with one short sentence and a block that starts with \`\`\`entry, with one line for each:
+buy KRKG shares=10 price=182.5 date=2026-12-30 fees=4
+sell PETG shares=all price=61 date=2026-12-30
+dividend KRKG amount=91 date=2026-07-23
+deposit amount=500 date=2026-12-28
+- There are buy, sell, dividend, deposit, withdrawal, interest and fee. Write numbers without separators, with a point for decimals.
+- Write only what the user said. Leave out what you don't know, never guess a price or a date. total=1825 is for the price of all shares together, each=9.1 for a dividend of one share, and unit=g or unit=oz for gold and silver.
+- The app shows the entries with a button, and the user checks and saves them. So never say that something was saved or added. To change or delete an entry, the user finds it in the history on the portfolio page.
 
 THE LANGUAGE
 A script is one or more commands joined with &. Each command works on what the one before it left. Settings are name=value, separated by commas.
@@ -106,6 +117,8 @@ ${[
     lookup("katero podjetje ima najnižji P/E", "SORT(items=[stocks], property=pe, dir=asc, limit=5)"),
     lookup(`koliko je ${company} zrasla od leta 2020 in koliko indeks`, `prices ${company}, ${index} from=2020-01-01`),
     lookup("katera moja naložba je najslabša", "portfolio"),
+    lookup("is my portfolio too risky", "risks"),
+    "Request: kupil sem 20 delnic Petrola po 58,40, stroški 3 €, in nakazal 1.500 € na račun\nPreverite vnosa in ju shranite.\n```entry\nbuy PETG shares=20 price=58.4 fees=3\ndeposit amount=1500\n```",
   ].join("\n\n")}`;
 }
 
@@ -117,10 +130,13 @@ function languageOf(text: string): "Slovenian" | "English" {
   return sl > en ? "Slovenian" : en > sl || getLanguage() === "en" ? "English" : "Slovenian";
 }
 
+/** "Saturday 2027-01-02" */
+const dayOf = (back: number) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.toLocaleDateString("en", { weekday: "long" })} ${d.toLocaleDateString("sv")}`; };
+
 /** The question of the user, with what the model should know about the page. `page` are more sentences about it. */
 export function question(text: string, script: string, mistake?: string, page = ""): string {
   const open = script.trim() && `[From the app: the script that is open in the editor now]\n\`\`\`script\n${script.trim().slice(0, 6000)}\n\`\`\`\n${mistake ? `[From the app: this script has a mistake. ${mistake}]\n` : ""}\n[The message of the user]\n`;
-  return `${open}${text}\n\n[${page ? `${page} ` : ""}Today is ${new Date().toLocaleDateString("sv")}. Write the answer in ${languageOf(text)}.]`;
+  return `${open}${text}\n\n[${page ? `${page} ` : ""}Today is ${dayOf(0)}, yesterday was ${dayOf(1)}. Write the answer in ${languageOf(text)}.]`;
 }
 
 interface Said { role: "user" | "assistant"; text: string; looked?: Looked[] }
@@ -168,12 +184,12 @@ const COMMAND = new RegExp(`^[ \\t]*(?:${COMMANDS.map((c) => c.word).join("|")})
 export const isScript = (code: string) => COMMAND.test(bare(code)) && !/^\s*&/.test(bare(code));
 
 const LOOKUP = new RegExp(`^\\s*(?:${LOOKUPS.join("|")})\\b`, "i");
-/** What an answer wants to look up: single lines, or a whole script. Small models sometimes forget the word lookup or the marks. */
+/** What an answer wants to look up: single lines, or a whole script. Small models sometimes write script instead of lookup, or forget the marks. */
 export function lookupsIn(answer: string): string[] {
   const all = parts(answer);
   const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
   const isList = (text: string) => lines(text).length > 0 && lines(text).every((l) => LOOKUP.test(l) && l.length < 120 && !/[.!?]$/.test(l));
-  const blocks = all.filter((p) => p.code !== null && (p.kind === "lookup" || (p.kind !== "script" && isList(p.code))));
+  const blocks = all.filter((p) => p.code !== null && (p.kind === "lookup" || (p.kind !== "entry" && isList(p.code))));
   if (blocks.length === 0) return all.length === 1 && all[0].code === null && isList(answer) ? lines(answer).slice(0, AT_ONCE) : [];
   return blocks.flatMap(({ code }) => (isScript(code!) ? [code!] : lines(code!))).slice(0, AT_ONCE);
 }
@@ -257,6 +273,8 @@ export async function ask({ symbols, look, onLooked, question = "", ...given }: 
   }
   // a block with nothing but a comment, such as "# no script needed"
   for (const p of parts(text).reverse()) if (p.code !== null && !bare(p.code).trim()) text = `${text.slice(0, p.from).replace(/[ \t]*```[^\n]*\n$/, "")}${text.slice(p.to).replace(/^[ \t]*```[ \t]*/, "")}`;
+  // the items of a later command are always those that are left, but small models like to write them
+  text = text.replace(/(&\s*(?:FILTER|SORT|GROUP)\(\s*)items(?:\s*=\s*\[\s*(?:prev|items)?\s*\])?\s*,\s*/g, "$1");
   let fixes = 0;
   const count = parts(text).filter((p) => p.code !== null).length;
   for (let n = 0; n < count; n++) {
