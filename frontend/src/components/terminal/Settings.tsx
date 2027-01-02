@@ -204,7 +204,7 @@ export default function Settings({ ai, known, layout, glass, marks, theme, langu
         </section>
         {ai && (
           <section className="flex items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2">
-            <div className="min-w-0"><h3 className="font-semibold">{t("AI model")}</h3><p className="text-xs text-muted">{t("{model}. See which of your models writes the best scripts.", { model: ai.model ?? "" })}</p></div>
+            <div className="min-w-0"><h3 className="font-semibold">{t("AI model")}</h3><p className="text-xs text-muted">{t("{model}. See which of your models is the best one here.", { model: ai.model ?? "" })}</p></div>
             <Button className="border border-line" onClick={() => setTest(true)}>{t("Compare models")}</Button>
           </section>
         )}

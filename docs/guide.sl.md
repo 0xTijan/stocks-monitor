@@ -28,7 +28,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | vedno videti, kdo ustreza mojim pravilom | [Seznam, ki se polni sam](#seznami-in-shranjeni-grafi) |
 | razvrstiti trg po svojem številu | [Lastne mere](#lastne-mere) |
 | imeti svoje poročilo v portfelju | **Dodaj poročilo**, glejte [Kako brati stran](#kako-brati-stran) |
-| prepustiti pisanje skripte umetni inteligenci | [UI, ki piše skripte](#ui-ki-piše-skripte) |
+| kaj vprašati ali prepustiti pisanje skripte UI | [Klepet z UI](#klepet-z-ui) |
 | narediti svoj indikator | [Lastni indikatorji](script.sl.md#lastni-indikatorji) |
 | obdržati svojo skripto | **Shrani** nad skripto. Potem je v **Knjižnici skript** |
 | shraniti graf z indikatorji | **Postavitve**, glejte [Shranjeni grafi](#seznami-in-shranjeni-grafi) |
@@ -117,9 +117,9 @@ V oknu zvonca kliknite podjetje, da odprete njegov graf, ali **Ves seznam**, da 
 - **Če skripto spremenite,** začne znova. Njene stare novice ostanejo.
 - Shranjenih je zadnjih 200 novic. Če skripto izbrišete ali izberete **Brez novic**, se izbrišejo tudi njene novice.
 
-## UI, ki piše skripte
+## Klepet z UI
 
-Po slovensko ali angleško opišite, kaj želite, in lokalna umetna inteligenca (UI) napiše skripto: *podjetja z dobro dividendo, ki so blizu najvišji ceni zadnjega leta*. Zna tudi popraviti in razložiti skripto, ki je odprta v urejevalniku. Deluje na vašem računalniku, zato nič, kar napišete, ne gre drugam.
+Lokalna umetna inteligenca (UI) odgovarja na vprašanja o podjetjih, cenah, vašem portfelju in rezultatih skript ter za vas piše skripte, po slovensko ali angleško. Deluje na vašem računalniku, zato nič, kar napišete, ne gre drugam.
 
 ### Kako jo vklopite
 1. Namestite [Ollamo](https://ollama.com), program, ki poganja UI, in prenesite model. V terminalu: `ollama pull gemma4:12b`. Potrebuje grafično kartico s približno 12 GB pomnilnika. Če ga imate manj, poskusite manjšega, na primer `gemma4:e4b`.
@@ -128,17 +128,36 @@ Po slovensko ali angleško opišite, kaj želite, in lokalna umetna inteligenca 
 
 Brez `AI_MODEL` v aplikaciji ni nobene UI.
 
-### Uporaba
+### Vprašanja
+
+| Vprašate | Aplikacija poišče |
+| --- | --- |
+| *Kako je šlo Krki letos? Je draga?* | Ceno, spremembe, povprečja, P/E, dividende in dobičke |
+| *Koliko sta od leta 2023 zrasla Krka in indeks?* | Obe ceni v istih dneh, tudi z dividendami |
+| *Kakšna je bila cena zlata 3. marca 2025?* | Ceno na ta dan |
+| *Kaj se je zgodilo na trgu?* | Indekse ter najboljša in najslabša podjetja zadnjega dne |
+| *Katero podjetje ima najvišji dividendni donos?* | Najde ga skripta |
+| *Kako gre mojemu portfelju? Kdaj sem kupil Krko?* | Vaše naložbe, donose in vnose |
+| *Kaj mi povedo ti rezultati?* | Rezultate ali preizkus strategije na strani |
+
+- **Števil ne pozna UI, ampak aplikacija.** UI pove, kaj potrebuje, aplikacija to poišče in izračuna, UI pa ubesedi.
+- **Od kod so podatki** pod odgovorom pokaže vse, kar je bilo najdeno. Majhni modeli lahko kakšno število narobe preberejo, zato poglejte tja, preden se nanj zanesete.
+- **Števila, ki niso bila najdena,** so našteta v opombi pod odgovorom. UI jih je izračunala ali si jih izmislila.
+- **Ne odloča namesto vas.** Če vprašate, ali naj kaj kupite, dobite razloge za in proti iz podatkov aplikacije. O novicah, dolgovih in prihodnosti ne ve ničesar.
+- **Skriti zneski ostanejo skriti.** Če v portfelju skrijete zneske, dobi UI samo odstotke.
+
+### Skripte
+Opišite, kaj želite: *podjetja z dobro dividendo, ki so blizu najvišji ceni zadnjega leta*. UI zna tudi popraviti in razložiti skripto, ki je odprta v urejevalniku.
+
 - **Vstavi** da skripto v urejevalnik, **Razveljavi** pa vrne prejšnjo. **Zaženi** jo tudi izvede.
 - **Aplikacija preveri vsako skripto.** Če najde napako, jo lahko UI popravi, največ dvakrat. Ko napak ni, piše *Preverjeno*.
 - **Preverjeno ne pomeni pravilno.** Skripta deluje, morda pa ne naredi tega, kar ste mislili. Preberite jo, preden zaupate rezultatom.
 - **Pogovor lahko nadaljujete.** »Samo tista s P/E pod 10« spremeni zadnjo skripto.
 - **Če je napaka v vaši skripti,** v sporočilu pritisnite **Naj jo popravi UI**.
 - **Pogovori se shranijo.** Najdete jih pod uro, kjer jih lahko tudi izbrišete.
-- **Cen, rezultatov in vašega portfelja še ne vidi.** Prosite jo za skripto, ki najde odgovor.
 
 ### Kateri model je najboljši?
-**Nastavitve > Primerjaj modele** da vsakemu od vaših modelov istih 30 prošenj, polovico v slovenščini. Aplikacija zažene njihove skripte in primerja, ali najdejo to, kar bi morale. Za vsak model traja nekaj minut. Zmagovalca nato vpišite v `backend/.env`.
+**Nastavitve > Primerjaj modele** da vsakemu od vaših modelov istih 40 prošenj, polovico v slovenščini. Aplikacija zažene njihove skripte in primerja, ali najdejo to, kar bi morale. Pri vprašanjih preveri, ali model poišče prave podatke. Za vsak model traja nekaj minut. Zmagovalca nato vpišite v `backend/.env`.
 
 Prvi odgovor je počasen, ker mora Ollama naložiti model. Po pol ure brez vprašanj pomnilnik grafične kartice spet sprosti.
 
@@ -297,7 +316,7 @@ Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
 | --- | --- |
 | `SHOW_ONLY=si` | Pokaže samo Slovenijo (`hr` za Hrvaško). Cene obeh se še vedno shranjujejo |
 | `SHOW_BRANDING=true` in `BRANDING_NAME=Moje delnice` | Na straneh pokaže vaše ime |
-| `AI_MODEL=gemma4:12b` | Vklopi [UI](#ui-ki-piše-skripte) s tem modelom |
+| `AI_MODEL=gemma4:12b` | Vklopi [UI](#klepet-z-ui) s tem modelom |
 | `AI_THINK=true` | UI pred odgovorom razmisli. Počasneje in pogosto bolje |
 | `AI_URL=http://192.168.1.20:11434` | Samo če Ollama deluje na drugem računalniku |
 | `AI_CONTEXT=16384` | Koliko lahko UI prebere naenkrat. Več potrebuje več pomnilnika grafične kartice |

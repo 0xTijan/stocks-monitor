@@ -2,6 +2,7 @@
 
 import { t, tData, Text } from "@/lib/language";
 import { ReactNode, useContext, useMemo, useState } from "react";
+import { aYear, gainsOf, growth, years } from "@/lib/backtest";
 import { changeColor, countShares, formatDate, formatMoney, formatOne, formatPercent, formatPrice, formatShares, withPercent } from "@/lib/format";
 import { risk, sum, yearlyReturn } from "@/lib/portfolio";
 import { slotColor } from "@/lib/theme";
@@ -17,18 +18,6 @@ const LARGE = 0.1;
 const FEW = 30;
 const SHOWN = 50;
 
-/** Growth in percent since the start, without the money that was paid in */
-function growth(values: number[], flows: number[]): number[] {
-  let all = 1;
-  return values.map((value, i) => {
-    const before = (values[i - 1] ?? 0) + flows[i];
-    if (before > 0) all *= value / before;
-    return (all - 1) * 100;
-  });
-}
-
-const years = (dates: string[]) => (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / (365.25 * 86_400_000);
-const aYear = (percent: number, time: number) => (time < 1 || percent <= -100 ? null : ((1 + percent / 100) ** (1 / time) - 1) * 100);
 const isLarge = (trade: Trade) => (trade.part ?? 0) > LARGE;
 const money = (v: number) => formatMoney(v);
 const percent = (v: number) => formatPercent(v);
@@ -88,10 +77,8 @@ export default function BacktestResult({ test, nameOf, feesSet, onFees, onPick }
   ];
 
   // the company that brought the most
-  const gains = new Map<string, number>();
-  for (const x of sales) gains.set(x.symbol, (gains.get(x.symbol) ?? 0) + x.gain!);
-  for (const o of owned) gains.set(o.symbol, (gains.get(o.symbol) ?? 0) + o.value - o.cost);
-  const [best, bestGain] = [...gains].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  const gains = gainsOf(test);
+  const [best, bestGain] = gains[0] ?? ["", 0];
   const large = trades.filter(isLarge).length;
 
   const warnings: ReactNode[] = [
@@ -100,7 +87,7 @@ export default function BacktestResult({ test, nameOf, feesSet, onFees, onPick }
     })),
     ...(!feesSet ? [<>{t("This test has no broker fees, so the result is too good.")} <button type="button" className="font-semibold text-accent underline" onClick={onFees}>{t("Enter your fees")}</button></>] : []),
     ...(large > 0 ? [t("{n} of {all} trades were larger than a tenth of all trading in that company on that day. In reality, the price would have been worse, or there would have been nobody to trade with.", { n: large, all: trades.length })] : []),
-    ...(gain > 0 && gains.size > 1 && bestGain > gain / 2 ? [t("Most of the gain came from one company: {company} brought {amount} of {all}. Without it, the strategy looks very different.", { company: nameOf(best), amount: money(bestGain), all: money(gain) })] : []),
+    ...(gain > 0 && gains.length > 1 && bestGain > gain / 2 ? [t("Most of the gain came from one company: {company} brought {amount} of {all}. Without it, the strategy looks very different.", { company: nameOf(best), amount: money(bestGain), all: money(gain) })] : []),
     ...(sales.length > 0 && sales.length < FEW ? [t("It sold only {n} times. That is too few to tell a good strategy from luck.", { n: sales.length })] : []),
   ];
   const limits = [

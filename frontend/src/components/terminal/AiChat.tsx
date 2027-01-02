@@ -5,7 +5,8 @@ import { AiStep, isScript, parts } from "@/lib/ai";
 import { AiStatus } from "@/lib/api";
 import { t, Text } from "@/lib/language";
 import { Known } from "@/lib/suggest";
-import AiText from "./AiText";
+import AiFacts from "./AiFacts";
+import AiText, { local } from "./AiText";
 import { useCheck } from "./CodeField";
 import { highlight } from "./highlight";
 import { CopyButton } from "./OwnDialogs";
@@ -13,7 +14,7 @@ import { Button, Icon, IconButton, Menu, MenuItem } from "./ui";
 import type { Chat } from "./useChat";
 
 const STEPS: Record<AiStep, Text> = {
-  waiting: "Reading your question…", thinking: "Thinking…", writing: "Writing…", checking: "Checking the script…", fixing: "Correcting a mistake…",
+  waiting: "Reading your question…", looking: "Looking it up…", thinking: "Thinking…", writing: "Writing…", checking: "Checking the script…", fixing: "Correcting a mistake…",
 };
 
 /** A script in an answer. It is checked each time it is shown, because the user's own indicators can change. */
@@ -35,19 +36,19 @@ function Script({ code, known, inEditor, running, onInsert, onRun }: { code: str
 
 const Code = ({ code }: { code: string }) => <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">{highlight(code)}</pre>;
 
-export default function AiChat({ ai, chat, known, script, hasMistake, running, onInsert, onRun, onRetryConnection, onClose }: {
-  ai: AiStatus; chat: Chat; known: Known; /** In the editor */ script: string; hasMistake: boolean; running: boolean;
+export default function AiChat({ ai, chat, known, script, hasMistake, topic, hasResults, running, onInsert, onRun, onRetryConnection, onClose }: {
+  ai: AiStatus; chat: Chat; known: Known; /** In the editor */ script: string; hasMistake: boolean; /** Name of what the chart shows, if it is one thing */ topic: string; /** Of a script, on the page */ hasResults: boolean; running: boolean;
   onInsert: (code: string) => void; onRun: (code: string) => void; onRetryConnection: () => void; onClose?: () => void;
 }) {
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
-  const { messages, draft, step, error, refresh } = chat;
+  const { messages, draft, looked, step, error, refresh } = chat;
   useEffect(() => { if (ai.state === "ready") refresh(); }, [ai.state, refresh]);
 
   // stays at the newest words, unless the user scrolled up to read
-  useLayoutEffect(() => { if (atEnd.current) box.current?.scrollTo(0, box.current.scrollHeight); }, [messages, draft, step, error]);
+  useLayoutEffect(() => { if (atEnd.current && messages.length > 0) box.current?.scrollTo(0, box.current.scrollHeight); }, [messages, draft, looked, step, error]);
   useLayoutEffect(() => {
     const field = area.current;
     if (!field) return;
@@ -57,14 +58,17 @@ export default function AiChat({ ai, chat, known, script, hasMistake, running, o
 
   const send = (question: string) => { atEnd.current = true; chat.send(question); };
   const submit = () => { if (step || !text.trim()) return; send(text); setText(""); };
+  const scriptCard = (code: string) => <Script code={code} known={known} inEditor={code.trim() === script.trim()} running={running} onInsert={() => onInsert(code)} onRun={() => onRun(code)} />;
   const answer = (content: string, done: boolean): ReactNode => parts(content).map((p) => (
     p.code === null ? <AiText key={p.from} text={p.text} />
-      : done && isScript(p.code) ? <Script key={p.from} code={p.code} known={known} inEditor={p.code.trim() === script.trim()} running={running} onInsert={() => onInsert(p.code!)} onRun={() => onRun(p.code!)} />
+      : done && isScript(p.code) ? <div key={p.from}>{scriptCard(p.code)}</div>
         : <Code key={p.from} code={p.code} />
   ));
-  const ideas: Text[] = [
-    ...(script.trim() ? [hasMistake ? "Fix the mistake in my script" : "Explain my script"] as Text[] : []),
-    "Companies with a good dividend in an uptrend", "Compare the five largest companies with the index", "Test owning the strongest companies every month",
+  const ideas: string[] = [
+    ...(hasResults ? [t("What do these results tell me?")] : []),
+    ...(script.trim() ? [t(hasMistake ? "Fix the mistake in my script" : "Explain my script")] : []),
+    ...(topic ? [t("What speaks for and what against {name}?", { name: topic })] : []), t("What happened on the market on the last trading day?"), t("How is my portfolio doing?"),
+    ...(["Companies with a good dividend in an uptrend", "Compare the five largest companies with the index", "Test owning the strongest companies every month"] as Text[]).map((x) => t(x)),
   ];
 
   return (
@@ -98,16 +102,21 @@ export default function AiChat({ ai, chat, known, script, hasMistake, running, o
           </div>
         ) : messages.length === 0 && (
           <>
-            <p className="text-muted">{t("Describe what you want to find, test or draw. The AI writes the script, and the app checks it.")}</p>
-            {ai.cloud && <p role="note" className="rounded-lg border border-line bg-raised p-2 text-xs">{t("This model runs on the servers of Ollama. What you write, and the script in the editor, leave your computer.")}</p>}
+            <p className="text-muted">{t("Ask about companies, your portfolio or the results, or describe what you want to find, test or draw. The app looks up the facts and checks the scripts.")}</p>
+            {ai.cloud && <p role="note" className="rounded-lg border border-line bg-raised p-2 text-xs">{t("This model runs on the servers of Ollama. What you write, the script in the editor, and what the AI looks up, also in your portfolio, leave your computer.")}</p>}
             <div className="flex flex-col items-start gap-1.5">
-              {ideas.map((idea) => <button key={idea} type="button" onClick={() => send(t(idea))} className="rounded-2xl border border-line px-3 py-1.5 text-left hover:bg-ink/8 max-md:py-2">{t(idea)}</button>)}
+              {ideas.map((idea) => <button key={idea} type="button" onClick={() => send(idea)} className="rounded-2xl border border-line px-3 py-1.5 text-left hover:bg-ink/8 max-md:py-2">{idea}</button>)}
             </div>
           </>
         )}
         {messages.map((m, i) => m.role === "user"
           ? <p key={i} className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-selected px-3 py-1.5 [overflow-wrap:anywhere]">{m.text}</p>
-          : <div key={i} className="space-y-2">{answer(m.text, true)}</div>)}
+          : <div key={i} className="space-y-2">
+            {answer(m.text, true)}
+            {m.strange && <p role="note" className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs">{t("These numbers are not in the data that was looked up: {numbers}. The AI calculated or invented them, so check them.", { numbers: local(m.strange.join("; ")) })}</p>}
+            {m.looked && <AiFacts looked={m.looked} script={scriptCard} />}
+          </div>)}
+        {step && looked.length > 0 && <AiFacts looked={looked} />}
         {step && draft && <div className="space-y-2">{answer(draft, false)}</div>}
         {step && <p role="status" className="flex items-center gap-2 text-xs text-muted"><span aria-hidden className="size-2 animate-pulse rounded-full bg-accent" />{t(STEPS[step])}</p>}
         {error && <div role="alert" className="rounded border border-down/50 bg-down/10 px-3 py-2">{error}</div>}

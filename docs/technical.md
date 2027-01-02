@@ -241,11 +241,15 @@ Ready measures and the user's own are the same type, `Lens` in `market.ts`. Its 
 ### The AI
 The model runs in Ollama. The backend (`services/ai.ts`) only passes messages on, so Ollama doesn't have to be open to the network, and a phone can use it too. Everything else happens in the browser.
 
-- **What the model reads** is made in `lib/ai.ts`. `rules` describes the whole language, with the functions and words of `words.ts`, the companies, the user's own indicators and eleven examples, in about 2,800 tokens. It stays the same during a conversation, so Ollama reads it only once. The script in the editor and its mistake go into the newest question, with the language of the answer, because small models mix languages up.
+- **What the model reads** is made in `lib/ai.ts`. `rules` describes the whole language, with the functions and words of `words.ts`, the companies, the user's own indicators the lookups and examples, in about 3,500 tokens. It stays the same during a conversation, so Ollama reads it only once. The script in the editor and its mistake go into the newest question, with the language of the answer, because small models mix languages up.
 - **The answer** comes as lines of JSON: `{ text }`, `{ thinking }`, and `{ done }` or `{ error }`. An empty line every five seconds keeps the connection open while a model is loaded. When the browser leaves, the backend stops the model.
+- **Looking up facts.** The model knows no numbers. When it needs some, its whole answer is a block `lookup` with lines such as `prices KRKG, SBITOP from=2023-01-01`, or a script. `look` in `lib/facts.ts` loads and calculates them, and the model answers with the result, after at most three rounds. This works with every model, also with those that have no tool calls. The words are `company`, `prices`, `market`, `portfolio`, `entries` and `results`.
+- **One result, two forms.** `Facts` are cells with a number and its unit. `factsText` writes them in English for the model, and `AiFacts.tsx` shows them in the language of the page. They are saved with the answer.
+- **A question always gets an answer.** Small models often write a script for "Which company is the cheapest?" and stop there. If the message is a question and the script isn't a chart, `ask` runs it as a lookup.
+- **Numbers are checked.** `strangeNumbers` compares every number of an answer with the facts and the conversation, rounded and in both ways of writing. It can't know if a right number is used in the wrong place.
 - **Check and correct.** `ask` finds the scripts in an answer and gives them to `check`, like the editor. If there is a mistake, the model gets the message of the engine and writes the script again, up to two times. Only the block is replaced, the text around it stays.
 - **Nothing in an answer is HTML.** `AiText.tsx` makes React elements from a few signs of Markdown. A script runs only after a click.
-- **Comparing models:** `lib/aiTest.ts` has 30 requests, each with a script of ours. An answer is right if it finds the same, in the same order if ours is sorted. Screens are run on four different days, because two different ones could find the same by chance. Charts are compared by their lines, strategy tests by their final value and number of trades.
+- **Comparing models:** `lib/aiTest.ts` has 40 requests, 30 of them with a script of ours. An answer is right if it finds the same, in the same order if ours is sorted. Screens are run on four different days, because two different ones could find the same by chance. Charts are compared by their lines, strategy tests by their final value and number of trades. For the ten questions about facts, a pattern says what has to be looked up.
 
 `temperature` is 0.2, because a script should be right rather than original.
 
@@ -421,7 +425,7 @@ The app is made for one person on a home network, and **has no login**. Anyone w
 - All values in SQL are parameters.
 - Logos come from other websites, so they are sent with a `Content-Security-Policy` that lets nothing in them run.
 - A script can only calculate. It can't read files or send anything.
-- The AI only writes text. It can't run anything, and sees only what you write and the script in the editor. If a model of Ollama runs in its cloud, the chat says so.
+- The AI only writes text. It can't run anything, and sees only what you write, the script in the editor and what it looks up, which can be your portfolio. If a model of Ollama runs in its cloud, the chat says so.
 - No personal data is sent out. Requests to the exchanges and to Yahoo have only a symbol and dates, and logos are downloaded like any web page.
 
 ## Changing the app
@@ -464,11 +468,13 @@ git checkout ../../frontend/public/wasm/package.json
 | A theme | `THEMES` in `theme.ts` |
 | A table or column | `sql/schema.sql`, with `IF NOT EXISTS` |
 | What the AI knows about the language | `rules` in `lib/ai.ts`. New functions and words come from `words.ts` by themselves |
+| What the AI can look up | `look` in `lib/facts.ts`, and a line in `rules` |
 | A script in the library | `library.ts`, and its Slovenian texts in `sl.ts` |
 | These pages | `docs` and `parser/docs.md`. The headings become the menu |
 
 ## Known limits
 
+- **The AI can misunderstand** a question or a number. The smaller the model, the more often.
 - **Companies that left the exchange are missing.** Screens in the past see only those that are listed today, so the results look better than they really were.
 - **Strategy tests trade at the opening price,** as if an order never moved it. They only warn when it is large for that day.
 - **Dividends are not in the prices,** so charts fall on the ex-date, and strategy tests don't count them as gain.

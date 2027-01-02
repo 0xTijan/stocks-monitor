@@ -48,7 +48,7 @@ export default function AiTest({ ai, known, onClose }: { ai: AiStatus; known: Kn
   return (
     <Dialog title={t("Compare AI models")} onClose={onClose} size="max-w-2xl">
       <div className="space-y-4 overflow-y-auto p-4 text-sm">
-        <p className="text-muted">{t("Every model answers the same {n} requests, half of them in Slovenian. The app runs its scripts, and compares what they find with what they should.", { n: QUESTION_COUNT })}</p>
+        <p className="text-muted">{t("Every model answers the same {n} requests, half of them in Slovenian. The app runs its scripts and compares what they find with what they should. For questions about facts, it checks if the model looks up the right thing.", { n: QUESTION_COUNT })}</p>
         {failed && <p role="alert">{t("Ollama is not running, so there is no AI now. Start the Ollama program on your computer.")}</p>}
         {models && (
           <fieldset disabled={running} className="space-y-1">
@@ -83,10 +83,10 @@ export default function AiTest({ ai, known, onClose }: { ai: AiStatus; known: Kn
                   <li key={a.request}>
                     <details>
                       <summary className="flex cursor-pointer items-start gap-2 py-1.5">
-                        <span className={`w-28 shrink-0 text-xs leading-5 ${a.right ? "text-up" : "text-down"}`}>{a.right ? t("Right") : a.works ? t("Finds something else") : t("Doesn’t work")}</span>
+                        <span className={`w-28 shrink-0 text-xs leading-5 ${a.right ? "text-up" : "text-down"}`}>{a.right ? t("Right") : a.works ? t(a.isLookup ? "Looks up something else" : "Finds something else") : t("Doesn’t work")}</span>
                         <span className="min-w-0">{a.request}</span>
                       </summary>
-                      <pre className="mb-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-ink/5 p-2 font-mono text-xs">{a.code ? highlight(a.code) : t("It wrote no script.")}</pre>
+                      <pre className="mb-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-ink/5 p-2 font-mono text-xs">{a.code ? highlight(a.code) : t("It wrote no script and looked nothing up.")}</pre>
                       {a.fixes > 0 && <p className="mb-2 text-xs text-muted">{t("Corrections needed: {n}", { n: a.fixes })}</p>}
                     </details>
                   </li>

@@ -1,0 +1,412 @@
+import type { Backtest, Item } from "@/types/types";
+import { Instrument, loadMarket, loadReported, loadTradingDays, toInstrument } from "./api";
+import { aYear, gainsOf, growth, years } from "./backtest";
+import { check, evaluate } from "./evaluator";
+import { simple, type Text } from "./language";
+import { getMetalUnit, isMetal } from "./metals";
+import { dayGain, holdingValue, indexReturns, periodStart, type PortfolioData, positions, returns, risk, sum, track, yearlyReturn } from "./portfolio";
+import { hasChart, readable, usesPortfolio } from "./script";
+
+// What the AI can look up. It asks with a line such as "company KRKG", and everything is loaded and calculated here.
+// Each fact is written twice: in English for the model, and as a table in the language of the page for the user.
+
+/** "price" has no sign of the euro, because an index has none. "percent" has a + or −, "part" doesn't. */
+type Unit = "money" | "gain" | "price" | "percent" | "part" | "number" | "big";
+/** A name or an ISO date, a text to be translated, or a number */
+export type Cell = string | null | { text: Text; values?: Record<string, string | number> } | { n: number; as: Unit };
+export interface Facts { title: Cell; head?: Cell[]; rows: Cell[][]; note?: Cell; /** A script whose results these are */ code?: string }
+/** One question of the model, and what was found */
+export interface Looked { ask: string; facts: Facts[]; /** Why nothing was found, in English */ problem?: string }
+
+export interface Sources {
+  instruments: Instrument[];
+  portfolio: PortfolioData | null;
+  /** The user hides amounts on the portfolio page, so they stay hidden here too */
+  hideMoney: boolean;
+  /** What the page shows now */
+  results: { items: Item[] | null; test: Backtest | null };
+}
+
+const MOST_ROWS = 20;
+const text = (x: Text, values?: Record<string, string | number>): Cell => ({ text: x, ...(values && { values }) });
+const num = (n: number | null | undefined, as: Unit): Cell => (n === null || n === undefined || !Number.isFinite(n) ? null : { n, as });
+const change = (from: number | undefined, to: number | undefined) => (from && to !== undefined ? (to / from - 1) * 100 : null);
+
+// ---- finding what is meant
+
+function findOne(name: string, instruments: Instrument[]): Instrument | undefined {
+  const wanted = simple(name.trim());
+  if (!wanted) return undefined;
+  return instruments.find((i) => i.symbol.toLowerCase() === wanted)
+    ?? instruments.find((i) => simple(i.name) === wanted)
+    ?? (wanted.length > 2 ? instruments.find((i) => simple(i.name).startsWith(wanted)) ?? instruments.find((i) => simple(i.name).includes(wanted)) : undefined);
+}
+
+/** Symbols or names, with commas or spaces between them */
+function findAll(words: string, instruments: Instrument[]): Instrument[] {
+  const found = words.split(/[,;&]|\s(?:and|in|vs)\s/i).filter((w) => w.trim()).flatMap((part) => {
+    const one = findOne(part, instruments);
+    if (one) return [one];
+    return part.trim().split(/\s+/).map((word) => {
+      const i = findOne(word, instruments);
+      if (!i) throw new Error(`There is nothing with the name ${word} in the app. Use a symbol from the lists.`);
+      return i;
+    });
+  });
+  if (found.length === 0) throw new Error("The symbol is missing.");
+  return [...new Set(found)].slice(0, 8);
+}
+
+// ---- the lookups
+
+const valuesOf = (item: Item) => Object.fromEntries([...item.extra_data].map(([k, v]) => [k, "Number" in v ? v.Number : v.Text]));
+const symbolOf = ({ item }: Item) => ("Stock" in item ? item.Stock.symbol : "Index" in item ? item.Index.symbol : item.Derived.id);
+
+async function company(i: Instrument): Promise<Facts[]> {
+  const isStock = i.kind === "stock";
+  const script = (conditions: string) => evaluate(`FILTER(items=[${i.symbol}], conditions=[${conditions}])`).then((r) => r.matching_items?.[0]);
+  const ranked = (property: string) => evaluate(`SORT(items=[stocks], property=${property}, dir=asc)`)
+    .then((r) => (r.matching_items ?? []).flatMap((x) => { const v = Object.values(valuesOf(x))[0]; return typeof v === "number" ? [v] : []; }));
+  const [market, reported, item, pes, yields, date] = await Promise.all([
+    loadMarket(), isStock ? loadReported(i.isin) : null,
+    script(`RSI(14) >= 0 OR MA(50) > 0 OR MA(200) > 0${isStock ? " OR pe > 0 OR dividend_yield >= 0" : ""}`).catch(() => undefined),
+    isStock ? ranked("pe") : [], isStock ? ranked("dividend_yield") : [],
+    evaluate(`CHART(items=[${i.symbol}], from=3m)`).then((r) => r.charts?.find((c) => c.chart_type === "Price")?.data.at(-1)?.date ?? null).catch(() => null),
+  ]);
+  const s = market.find((x) => x.symbol === i.symbol);
+  const v = (item ? valuesOf(item) : {}) as Record<string, number | undefined>;
+  const middle = (all: number[]) => num(all.sort((a, b) => a - b)[Math.floor(all.length / 2)], "number");
+  const unit = i.kind === "index" ? "price" : "money";
+  const rows: Cell[][] = [
+    [text("Price"), num(i.price, unit)],
+    ...(isMetal(i.symbol) ? [[text("Unit"), getMetalUnit()]] : []),
+    [text("Date of the price"), date],
+    [text("the day’s change"), num(i.change, "percent")],
+    ...(s ? [
+      [text("change in a week"), num(s.periods.week, "percent")], [text("change in a month"), num(s.periods.month, "percent")],
+      [text("change in 3 months"), num(s.periods.quarter, "percent")], [text("change this year"), num(s.periods.ytd, "percent")],
+      [text("change in a year"), num(s.periods.year, "percent")],
+      [text("Highest close of a year"), num(s.high, unit)], [text("Lowest close of a year"), num(s.low, unit)],
+      [text("distance from the all-time high"), num((s.last / s.peak - 1) * 100, "percent")],
+    ] : []),
+    [text("RSI"), num(v.RSI_14, "number")],
+    [text("Price against its 50-day average"), num(change(v.MA_50, i.price ?? undefined), "percent")],
+    [text("Price against its 200-day average"), num(change(v.MA_200, i.price ?? undefined), "percent")],
+    ...(isStock ? [
+      [text("P/E"), num(v.pe, "number")], [text("P/E in the middle of all companies"), middle(pes)],
+      [text("Dividend yield"), num(v.dividend_yield, "part")], [text("Dividend yield in the middle of all companies"), num((middle(yields) as { n: number } | null)?.n, "part")],
+      [text("Market cap"), num(i.marketCap, "big")], [text("Sector"), i.sector ?? null],
+    ] : []),
+  ];
+  const facts: Facts[] = [{ title: `${i.name} (${i.symbol})`, rows: rows.filter((r) => r[1] !== null), ...(i.description && { note: i.description.slice(0, 400) }) }];
+  if (reported?.dividends.length) facts.push({
+    title: text("Dividends of {name}, for one share", { name: i.symbol }), head: [text("First day without it"), text("Paid on"), text("In euros")],
+    rows: reported.dividends.slice(0, 6).map((d) => [d.ex, d.pay, num(d.now, "money")]),
+  });
+  if (reported?.results.length) facts.push({
+    title: text("Earnings per share of {name}", { name: i.symbol }), head: [text("Year"), text("In euros"), text("Published")],
+    rows: reported.results.slice(0, 6).map((r) => [String(r.year), num(r.now, "money"), r.published]),
+  });
+  return facts;
+}
+
+/** What happened to one or more prices in some time */
+async function prices(items: Instrument[], from: string | undefined, to: string | undefined): Promise<Facts[]> {
+  const one = from !== undefined && from === to; // the price on a day, or on the last trading day before it
+  const back = (days: number) => new Date(Date.parse(from!) - days * 86_400_000).toISOString().slice(0, 10);
+  // a comparison from a holiday on starts with the last price before it
+  const isDate = from !== undefined && /^\d{4}-\d\d-\d\d$/.test(from);
+  const { charts = [] } = await evaluate(`CHART(items=[${items.map((i) => i.symbol).join(", ")}]${from ? `, from=${isDate ? back(15) : from}` : ""}${to ? `, to=${to}` : ""})`);
+  let series = items.flatMap((i) => {
+    const data = charts.find((c) => c.item === i.symbol && c.chart_type === "Price")?.data.map((d) => ({ date: d.date, close: d.value[0], high: d.value[2], low: d.value[3] })) ?? [];
+    return data.length > 0 ? [{ i, data: isDate ? data.slice(Math.max(0, data.findLastIndex((d) => d.date <= from!))) : data }] : [];
+  });
+  if (series.length === 0) throw new Error("There are no prices for that time.");
+  if (one) return [{ title: text("Price at the end of the day"), head: [text("Symbol"), text("Date"), text("Price")], rows: series.map(({ i, data }) => [i.symbol, data.at(-1)!.date, num(data.at(-1)!.close, i.kind === "index" ? "price" : "money")]) }];
+
+  const newest = series.map((s) => s.data.at(-1)!.date).sort().at(-1)!;
+  if (isDate && from! > newest) throw new Error(`There are no prices from ${from} on yet. The last trading day was ${newest}, so "this year" is ${newest.slice(0, 4)}.`);
+
+  // all of them from the same day, or the comparison would not be fair
+  const start = series.map((s) => s.data[0].date).sort().at(-1)!;
+  const late = series.find((s) => s.data[0].date === start)!;
+  const moved = series.length > 1 && series.some((s) => Date.parse(start) - Date.parse(s.data[0].date) > 15 * 86_400_000);
+  series = series.map((s) => ({ ...s, data: s.data.slice(Math.max(0, s.data.findLastIndex((d) => d.date <= start))) }));
+  const dividends = await Promise.all(series.map(({ i, data }) => i.kind !== "stock" ? null
+    : loadReported(i.isin).then((r) => sum(r.dividends.filter((d) => d.ex > data[0].date && d.ex <= data.at(-1)!.date).map((d) => d.now)))));
+  const facts: Facts[] = series.map(({ i, data }, n) => {
+    const unit = i.kind === "index" ? "price" : "money";
+    const [first, last] = [data[0], data.at(-1)!];
+    const high = data.reduce((a, b) => (b.high > a.high ? b : a));
+    const low = data.reduce((a, b) => (b.low < a.low ? b : a));
+    const percent = data.map((d) => (d.close / first.close - 1) * 100);
+    const { fall, volatility } = risk(data.map((d) => d.date), percent);
+    const time = years([first.date, last.date]);
+    return {
+      title: text("{name} from {from} to {to}", { name: `${i.name} (${i.symbol})`, from: first.date, to: last.date }),
+      rows: [
+        [text("Price at the start"), num(first.close, unit)], [text("Price at the end"), num(last.close, unit)], [text("Change"), num(percent.at(-1), "percent")],
+        ...(dividends[n] ? [[text("Dividends in this time, for one share"), num(dividends[n], "money")], [text("Change with the dividends"), num(((last.close + dividends[n]!) / first.close - 1) * 100, "percent")]] : []),
+        [text("Change in a year, on average"), num(aYear(percent.at(-1)!, time), "percent")],
+        [text("Highest price"), num(high.high, unit), high.date], [text("Lowest price"), num(low.low, unit), low.date],
+        [text("Biggest fall"), num(fall.percent, "percent"), ...(fall.percent < 0 ? [text("From the high on {from} to {to}", { from: fall.from, to: fall.to })] : [])],
+        [text("Ups and downs in a year"), num(volatility, "part")],
+      ].filter((r) => r[1] !== null),
+    };
+  });
+  const all = [...new Set(series.flatMap((s) => s.data.map((d) => d.date.slice(0, 4))))].sort().reverse().slice(0, 12);
+  if (all.length > 1) facts.push({
+    title: text("Change in each year"), head: [text("Year"), ...series.map((s) => s.i.symbol)],
+    rows: all.map((year) => [year, ...series.map(({ data }) => {
+      const inYear = data.filter((d) => d.date.startsWith(year));
+      const base = data.findLast((d) => d.date < `${year}-01-01`) ?? inYear[0];
+      return inYear.length === 0 || base === inYear.at(-1) ? null : num(change(base.close, inYear.at(-1)!.close), "percent");
+    })]).filter((r) => r.slice(1).some((c) => c !== null)),
+  });
+  const without = items.filter((i) => !series.some((s) => s.i === i));
+  if (without.length > 0) facts.push({ title: text("No prices in this time: {names}", { names: without.map((i) => i.symbol).join(", ") }), rows: [] });
+  if (moved) facts[0].note = text("All start on {date}, because there are no earlier prices of {name}.", { date: start, name: late.i.symbol });
+  return facts;
+}
+
+async function market(instruments: Instrument[]): Promise<Facts[]> {
+  const [all, { days }] = await Promise.all([loadMarket(), loadTradingDays()]);
+  const stats = new Map(all.map((s) => [s.symbol, s]));
+  const head = [text("Symbol"), text("Name"), text("Price"), text("Day"), text("1 week"), text("1 month"), text("This year"), text("1 year")];
+  const row = (i: Instrument): Cell[] => {
+    const p = stats.get(i.symbol)?.periods;
+    return [i.symbol, i.name, num(i.price, i.kind === "index" ? "price" : "money"), ...[i.change, p?.week, p?.month, p?.ytd, p?.year].map((v) => num(v, "percent"))];
+  };
+  const stocks = instruments.filter((i) => i.kind === "stock" && i.change !== null).sort((a, b) => b.change! - a.change!);
+  const [up, down] = [stocks.filter((i) => i.change! > 0), stocks.filter((i) => i.change! < 0)];
+  return [
+    { title: text("Indexes and metals"), head, rows: instruments.filter((i) => i.kind !== "stock").map(row) },
+    { title: text("Companies of the last trading day"), rows: [[text("Date"), days[0] ?? null], [text("Went up"), num(up.length, "number")], [text("Went down"), num(down.length, "number")], [text("Didn’t change"), num(stocks.length - up.length - down.length, "number")]] },
+    { title: text("Best of the day"), head, rows: up.slice(0, 5).map(row) },
+    { title: text("Worst of the day"), head, rows: down.slice(-5).reverse().map(row) },
+  ].filter((f) => f.rows.length > 0);
+}
+
+function portfolio({ portfolio: data, hideMoney, instruments }: Sources): Facts[] {
+  const all = data && track(data, data.portfolios.map((p) => p.id));
+  if (!data || !all) throw new Error("The user has no entries in the portfolio yet.");
+  const last = all.values.length - 1;
+  const names = new Map([...data.companies, ...instruments].map((c) => [c.symbol, c.name]));
+  const own = new Map(positions(all).map((p) => [p.symbol, p]));
+  const held = all.holdings.filter((h) => h.shares > 0).sort((a, b) => holdingValue(b) - holdingValue(a));
+  const sold = all.holdings.filter((h) => h.shares === 0);
+  const total = all.values[last];
+  const day = dayGain(all.values, all.flows, all.last);
+  const own100 = returns(all, -1);
+  const { fall, volatility } = risk(all.dates, own100);
+  const index = Object.keys(data.indexes)[0] as string | undefined;
+  const since = (period: "YTD" | "1Y" | "All"): Cell[] => {
+    const start = periodStart(all, period);
+    return [num(returns(all, start).at(-1), "percent"), num(index ? indexReturns(data.indexes[index], all.dates, start)?.at(-1) : null, "percent")];
+  };
+  const money = (rows: Cell[][]) => (hideMoney ? [] : rows);
+  const facts: Facts[] = [{
+    title: text("All portfolios, on {date}", { date: all.dates[last] }),
+    rows: [
+      ...money([
+        [text("Value"), num(total, "money")], [text("Money you put in"), num(sum(all.flows), "money")], [text("Gain with dividends and sold shares"), num(total - sum(all.flows), "gain")],
+        ...(all.tracksCash ? [[text("Cash"), num(all.cash, "money")]] : []),
+        [text("Gain on sold shares"), num(sum(all.holdings.map((h) => h.realized)), "gain")], [text("Dividends"), num(sum(all.holdings.map((h) => h.dividends)), "money")],
+        [text("Gain of the last trading day"), num(day, "gain")],
+      ]),
+      [text("Yearly return on the money"), num(yearlyReturn(all, -1), "percent")],
+      [text("Biggest fall"), num(fall.percent, "percent"), ...(fall.percent < 0 ? [text("From the high on {from} to {to}", { from: fall.from, to: fall.to })] : [])],
+      [text("Ups and downs in a year"), num(volatility, "part")],
+    ].filter((r) => r[1] !== null),
+    ...(hideMoney && { note: text("Amounts are hidden in the portfolio, so the AI doesn’t get them.") }),
+  }, {
+    title: text("Return, without the effect of deposits"), head: [null, text("You"), index ?? null],
+    rows: [[text("This year"), ...since("YTD")], [text("1 year"), ...since("1Y")], [text("Since the start"), ...since("All")]],
+  }, {
+    title: text("What you own"),
+    head: [text("Symbol"), text("Name"), text("Part of the portfolio in %"), text("Gain in %"), text("Days held"), ...(hideMoney ? [] : [text("Shares"), text("Average price"), text("Price"), text("Value"), text("Dividends")])],
+    rows: held.slice(0, 30).map((h) => {
+      const p = own.get(h.symbol);
+      return [h.symbol, names.get(h.symbol) ?? null, num(p?.share, "part"), num(p?.gain, "percent"), num(p?.days_held, "number"),
+        ...(hideMoney ? [] : [num(h.shares, "number"), num(h.cost / h.shares, "money"), num(h.price, "money"), num(holdingValue(h), "money"), num(h.dividends, "money")])];
+    }),
+  }];
+  if (sold.length > 0 && !hideMoney) facts.push({
+    title: text("Sold completely"), head: [text("Symbol"), text("Name"), text("Gain on sold shares"), text("Dividends")],
+    rows: sold.slice(0, 15).map((h) => [h.symbol, names.get(h.symbol) ?? null, num(h.realized, "gain"), num(h.dividends, "money")]),
+  });
+  return facts;
+}
+
+const KINDS: Record<string, Text> = { buy: "Purchase", sell: "Sale", dividend: "Dividend", split: "Share split", deposit: "Deposit", withdrawal: "Withdrawal", interest: "Interest", fee: "Fee" };
+function entries({ portfolio: data, hideMoney, instruments }: Sources, words: string): Facts[] {
+  if (!data?.entries.length) throw new Error("The user has no entries in the portfolio yet.");
+  const known = [...data.companies.map((c) => ({ symbol: c.symbol, name: c.name }) as Instrument), ...instruments];
+  const wanted = words.trim() ? findAll(words, known).map((i) => i.symbol) : null;
+  const found = data.entries.filter((e) => !wanted || (e.symbol && wanted.includes(e.symbol))).sort((a, b) => b.date.localeCompare(a.date));
+  if (found.length === 0) throw new Error("The user has no entries for that.");
+  return [{
+    title: wanted ? text("Entries for {name}", { name: wanted.join(", ") }) : text("Entries of the portfolio"),
+    head: [text("Date"), text("Type"), text("Symbol"), ...(hideMoney ? [] : [text("Shares"), text("Price"), text("Amount"), text("Fee")])],
+    rows: found.slice(0, 30).map((e) => [e.date, text(KINDS[e.type]), e.symbol, ...(hideMoney ? [] : [num(e.shares, "number"), num(e.price, "money"), num(e.amount ?? (e.shares && e.price ? e.shares * e.price : null), "money"), num(e.fees || null, "money")])]),
+    ...(found.length > 30 && { note: text("The newest {n} of {all}", { n: 30, all: found.length }) }),
+  }];
+}
+
+const COLUMNS: Record<string, [Text, Unit]> = {
+  pe: ["P/E", "number"], eps: ["Earnings per share", "money"], dividend_yield: ["Dividend yield", "part"], gain: ["Gain in %", "percent"], share: ["Part of the portfolio in %", "part"],
+  market_cap: ["Market cap", "big"], volume: ["Volume", "number"], owned: ["Shares owned", "number"], average_price: ["Average price", "money"], days_held: ["Days held", "number"],
+};
+function table(items: Item[], hideMoney: boolean): Facts {
+  const title = text("{n} found", { n: items.length });
+  if (items.length === 0) return { title, rows: [], note: text("Nothing matches the conditions of this script.") };
+  const all = items.map((x) => ({ x, values: valuesOf(x) }));
+  const secret = hideMoney ? ["owned", "average_price"] : [];
+  const keys = [...new Set(all.flatMap((r) => Object.keys(r.values)))].filter((k) => k !== "price" && !secret.some((s) => k.includes(s))).slice(0, 5);
+  return {
+    title,
+    head: [text("Symbol"), text("Name"), text("Price"), text("Day"), ...keys.map((k) => (COLUMNS[k] ? text(COLUMNS[k][0]) : k === "group" ? text("Group") : readable(k)))],
+    rows: all.slice(0, MOST_ROWS).map(({ x, values }) => {
+      const i = "Derived" in x.item ? null : toInstrument(x.item);
+      return [symbolOf(x), i?.name ?? null, num(i?.price, i?.kind === "index" ? "price" : "money"), num(i?.change, "percent"),
+        ...keys.map((k): Cell => { const v = values[k]; return typeof v === "number" ? num(v, COLUMNS[k]?.[1] ?? "number") : v ?? null; })];
+    }),
+    ...(items.length > MOST_ROWS && { note: text("The first {n} of {all}", { n: MOST_ROWS, all: items.length }) }),
+  };
+}
+
+function strategy(test: Backtest): Facts[] {
+  const { dates, values, flows, trades, against } = test;
+  const [own, other] = [growth(values, flows), growth(against.values, flows)];
+  const time = years(dates);
+  const [risks, otherRisks] = [risk(dates, own), risk(dates, other)];
+  const sales = trades.filter((x) => x.gain !== undefined);
+  const gains = gainsOf(test);
+  const [end, otherEnd, paid] = [values.at(-1)!, against.values.at(-1)!, sum(flows)];
+  return [{
+    title: text("Strategy test from {from} to {to}", { from: dates[0], to: dates.at(-1)! }), head: [null, text("Strategy"), against.symbol ?? text("All equally")],
+    rows: [
+      [text("Money put in"), num(paid, "money"), num(paid, "money")],
+      [text("Value at the end"), num(end, "money"), num(otherEnd, "money")],
+      [text("Gain"), num(end - paid, "gain"), num(otherEnd - paid, "gain")],
+      [text("Return"), num(own.at(-1), "percent"), num(other.at(-1), "percent")],
+      [text("Return in a year"), num(aYear(own.at(-1)!, time), "percent"), num(aYear(other.at(-1)!, time), "percent")],
+      [text("Biggest fall"), num(risks.fall.percent, "percent"), num(otherRisks.fall.percent, "percent")],
+      [text("Ups and downs in a year"), num(risks.volatility, "part"), num(otherRisks.volatility, "part")],
+      [text("Trades"), num(trades.length, "number"), null],
+      [text("Sales"), num(sales.length, "number"), null],
+      [text("Sold with a gain"), num(sales.length ? (sales.filter((x) => x.gain! > 0).length / sales.length) * 100 : null, "part"), null],
+      [text("Fees paid"), num(test.from_fees + test.monthly_fees, "money"), null],
+    ],
+    note: text("Dividends are not in the result. Companies that left the exchange are missing, so it looks better than it would have been. With fewer than 30 sales, luck decides."),
+  }, {
+    title: text("What the companies brought"), rows: (gains.length > 8 ? [...gains.slice(0, 4), ...gains.slice(-4)] : gains).map(([symbol, gain]) => [symbol, num(gain, "gain")]),
+  }];
+}
+
+function shown({ results: { items, test }, hideMoney }: Sources): Facts[] {
+  if (test) return strategy(test);
+  if (items) return [table(items, hideMoney)];
+  throw new Error("No script has been run yet, so there are no results on the page.");
+}
+
+async function run(code: string, sources: Sources): Promise<Facts[]> {
+  const { error } = await check(code, sources.instruments.map((i) => i.symbol));
+  if (error) throw new Error(`This script has a mistake: ${error.english}`);
+  if (hasChart(code)) throw new Error("A chart has no results to read. Use a script with FILTER, SORT or BACKTEST, or the lookup prices.");
+  const data = sources.portfolio;
+  const all = data && track(data, data.portfolios.map((p) => p.id));
+  const response = await evaluate(code, usesPortfolio(code) ? (all ? positions(all) : []).filter((p) => sources.instruments.some((i) => i.symbol === p.symbol)) : undefined);
+  const facts = response.backtest ? strategy(response.backtest) : [table(response.matching_items ?? [], sources.hideMoney)];
+  return [{ ...facts[0], code }, ...facts.slice(1)];
+}
+
+/** "2024" and "2024-03" are the first day of it */
+const dateOf = (v: string | undefined) => (v === undefined || v === "today" ? undefined : /^\d{4}$/.test(v) ? `${v}-01-01` : /^\d{4}-\d\d$/.test(v) ? `${v}-01` : v);
+
+/** The words that a lookup can start with */
+export const LOOKUPS = ["company", "prices", "market", "portfolio", "entries", "results"];
+
+/** Answers one line, or one whole script */
+export async function look(ask: string, sources: Sources, isScript: boolean): Promise<Looked> {
+  try {
+    if (isScript) return { ask, facts: await run(ask, sources) };
+    const [, word, rest] = ask.trim().match(/^(\w+):?\s*(.*)$/) ?? ["", "", ""];
+    const setting = (name: string) => dateOf(rest.match(new RegExp(`\\b${name}\\s*=\\s*([\\w-]+)`))?.[1]);
+    const words = rest.replace(/\b\w+\s*=\s*[\w-]+/g, "").replace(/[()"'[\]]/g, " ").replace(/[,\s]+$/, "");
+    switch (word.toLowerCase()) {
+      case "company": return { ask, facts: (await Promise.all(findAll(words, sources.instruments).slice(0, 3).map(company))).flat() };
+      case "prices": return { ask, facts: await prices(findAll(words, sources.instruments), setting("from"), setting("to")) };
+      case "market": return { ask, facts: await market(sources.instruments) };
+      case "portfolio": return { ask, facts: portfolio(sources) };
+      case "entries": return { ask, facts: entries(sources, words) };
+      case "results": return { ask, facts: shown(sources) };
+      default: throw new Error(`There is no lookup with the name ${word || ask}. There are ${LOOKUPS.join(", ")}, or a whole script.`);
+    }
+  } catch (e) {
+    return { ask, facts: [], problem: e instanceof Error ? ("english" in e ? String(e.english) : e.message) : String(e) };
+  }
+}
+
+// ---- for the model
+
+const plain = (n: number, digits = Math.abs(n) > 0 && Math.abs(n) < 1 ? 4 : 2) => String(Number(n.toFixed(digits)));
+function written(cell: Cell): string {
+  if (cell === null) return "-";
+  if (typeof cell === "string") return cell;
+  if ("text" in cell) return cell.text.replace(/\{(\w+)\}/g, (_, name) => String(cell.values?.[name] ?? ""));
+  const { n, as } = cell;
+  const plus = n > 0 ? "+" : "";
+  switch (as) {
+    case "money": return `${plain(n, 2)} EUR`;
+    case "gain": return `${plus}${plain(n, 2)} EUR`;
+    case "percent": return `${plus}${plain(n, 2)}%`;
+    case "part": return `${plain(n, 2)}%`;
+    case "big": return Math.abs(n) >= 1e9 ? `${plain(n / 1e9)} billion EUR` : `${plain(n / 1e6)} million EUR`;
+    default: return plain(n);
+  }
+}
+
+export function factsText({ ask, facts, problem }: Looked): string {
+  if (problem) return `${ask}\nNothing was found: ${problem}`;
+  return facts.map((f) => [
+    written(f.title),
+    ...(f.head ? [f.head.map(written).join(" | "), ...f.rows.map((r) => r.map(written).join(" | "))] : f.rows.map(([name, ...rest]) => `${written(name)}: ${rest.map(written).join(", ")}`)),
+    ...(f.note ? [`Note: ${written(f.note)}`] : []),
+  ].join("\n")).join("\n\n");
+}
+
+// ---- are the numbers of an answer true?
+
+interface Written { value: number; digits: number }
+/** All that a number can mean: "1.234" is a thousand in Slovenian and a bit more than one in English */
+function readings(number: string): Written[] {
+  const marks = number.match(/[.,]/g) ?? [];
+  if (marks.length === 0) return [{ value: Number(number), digits: 0 }];
+  const at = Math.max(number.lastIndexOf("."), number.lastIndexOf(","));
+  const decimal = { value: Number(`${number.slice(0, at).replace(/[.,]/g, "")}.${number.slice(at + 1)}`), digits: number.length - at - 1 };
+  const whole = { value: Number(number.replace(/[.,]/g, "")), digits: 0 };
+  if (number.length - at - 1 !== 3) return [decimal];
+  return new Set(marks).size === 2 ? [decimal] : marks.length > 1 ? [whole] : [decimal, whole];
+}
+const NUMBER = /\d+(?:[.,]\d+)*/g;
+
+/**
+ * Numbers of an answer that stand neither in what was looked up nor in the conversation: calculated by the model, or invented.
+ * Without facts it is an explanation of a script, where only amounts of money are suspicious.
+ */
+export function strangeNumbers(answer: string, sources: string, hasFacts: boolean): string[] {
+  const known = [...new Set(sources.match(NUMBER) ?? [])].flatMap((n) => readings(n).map((r) => r.value));
+  const words = answer.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, " ")
+    .replace(/\d{4}-\d\d-\d\d/g, " ").replace(/\d{1,2}\.\s?\d{1,2}\.\s?\d{4}/g, " ") // dates
+    .replace(/^\s*\d+[.)]\s/gm, " ").replace(/\d{1,2}\.?\s(?=\p{L}{3,}\s\d{4})/gu, " ").replace(/\p{L}[\w]*\d+/gu, " "); // "1. ", "3 March 2024", SBI10
+  return [...new Set([...words.matchAll(NUMBER)].flatMap((m) => {
+    const after = words.slice(m.index + m[0].length, m.index + m[0].length + 3);
+    const all = readings(m[0]);
+    const small = all[0].digits === 0 && !/^\s?[%€]/.test(after) && (all[0].value <= 31 || (all[0].value >= 1990 && all[0].value <= 2100));
+    const fits = ({ value, digits }: Written) => known.some((k) => [1, 1e3, 1e6, 1e9].some((by) =>
+      Math.abs(k / by - value) < 10 ** -digits || (digits === 0 && Math.abs(k / by - value) <= value * 0.01)));
+    if (!hasFacts && !/^\s?€/.test(after) && words[m.index - 1] !== "€") return [];
+    return small || all.some(fits) ? [] : [m[0] + (/^\s?%/.test(after) ? " %" : /^\s?€/.test(after) ? " €" : "")];
+  }))];
+}

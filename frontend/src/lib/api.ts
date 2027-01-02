@@ -1,5 +1,6 @@
 import { t, tError } from "@/lib/language";
 import { Index, Stock } from "@/types/types";
+import type { Looked } from "./facts";
 import { shortName, Stat } from "./market";
 import { isMetal, MetalUnit, setMetalUnit } from "./metals";
 import { NewEntry, Portfolio, PortfolioData } from "./portfolio";
@@ -172,7 +173,7 @@ export interface AiStatus {
   /** The model doesn't run on this computer */
   cloud: boolean;
 }
-export interface ChatMessage { role: "user" | "assistant"; text: string }
+export interface ChatMessage { role: "user" | "assistant"; text: string; /** What the answer is made from */ looked?: Looked[]; /** Numbers in it that don't come from there */ strange?: string[] }
 export type ChatPlace = "script" | "portfolio";
 export interface ChatInfo { id: number; title: string; updated: string }
 

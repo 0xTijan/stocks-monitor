@@ -471,7 +471,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
   useEffect(() => { connectAi(); }, [connectAi]);
   const hasAi = ai !== null && ai.state !== "off";
   const mistake = error instanceof ScriptMistake && error.script === editor ? error : null;
-  const chat = useChat({ place: "script", known, script: editor, problem: mistake?.english });
+  const chat = useChat({ place: "script", known, script: editor, problem: mistake?.english,
+    page: `${script ? "" : `The chart shows ${config.symbol}.`}${test ? " The results of a strategy test are on the page." : results ? ` The results of a script are on the page: ${results.length} found.` : ""}`,
+    sources: { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, results: { items: results, test: test?.result ?? null } },
+  });
   const showChat = () => {
     setPhoneTab("chat");
     setPanels((p) => ({ ...p, bottom: true, chat: true }));
@@ -908,7 +911,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
               onResize={(size) => setSize("chat", size)} onReset={() => setSize("chat", undefined)} />}
             {hasAi && <section aria-label={t("AI chat")} style={{ "--chat": `${sizes.chat ?? CHAT}px` } as CSSProperties}
               className={`min-h-0 max-md:min-w-0 max-md:flex-1 md:w-[var(--chat)] md:max-w-[70%] md:shrink-0 ${tab === "chat" ? "flex" : "hidden"} ${panels.chat ? "md:flex" : "md:hidden"}`}>
-              <AiChat ai={ai} chat={chat} known={known} script={editor} hasMistake={mistake !== null} running={running} onInsert={insertScript} onRetryConnection={connectAi}
+              <AiChat ai={ai} chat={chat} known={known} topic={instruments.find((i) => i.symbol === current)?.kind === "index" ? "" : current && nameOf(current)} hasResults={test !== null || results !== null} script={editor} hasMistake={mistake !== null} running={running} onInsert={insertScript} onRetryConnection={connectAi}
                 onRun={(code) => { setEditor(code); runScript(code); }} onClose={() => setPanels((p) => ({ ...p, chat: false }))} />
             </section>}
             </div>

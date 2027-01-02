@@ -1,22 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AiStep, ask, recent, rules, question } from "@/lib/ai";
-import { ChatInfo, ChatMessage, ChatPlace, deleteChat, loadChat, loadChats, saveChat } from "@/lib/api";
+import { AiStep, ask, asMessages, recent, rules, question } from "@/lib/ai";
+import { ChatInfo, ChatMessage, ChatPlace, deleteChat, loadChat, loadChats, loadTradingDays, saveChat } from "@/lib/api";
 import { check } from "@/lib/evaluator";
+import { factsText, look, Looked, Sources, strangeNumbers } from "@/lib/facts";
 import { t } from "@/lib/language";
 import { Known } from "@/lib/suggest";
 
 /** The conversation with the AI. It goes on while another part of the page is shown. */
-export function useChat({ place, known, script, problem }: {
+export function useChat({ place, known, script, problem, page, sources }: {
   place: ChatPlace; known: Known; /** In the editor */ script: string; /** What the last run of it said, in English */ problem?: string;
+  /** What else is on the page, in English */ page: string; sources: Sources;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [id, setId] = useState<number | null>(null);
   /** The answer that is being written */
   const [draft, setDraft] = useState("");
+  const [looked, setLooked] = useState<Looked[]>([]);
   const [step, setStep] = useState<AiStep | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [chats, setChats] = useState<ChatInfo[]>([]);
   const running = useRef<AbortController | null>(null);
+
+  const now = useRef(sources);
+  useEffect(() => { now.current = sources; });
 
   const refresh = useCallback(() => loadChats(place).then(setChats, () => {}), [place]);
   const stop = useCallback(() => { running.current?.abort(); }, []);
@@ -27,6 +33,7 @@ export function useChat({ place, known, script, problem }: {
     running.current = control;
     setMessages(history);
     setDraft("");
+    setLooked([]);
     setError(null);
     setStep("waiting");
     let written = "";
@@ -35,15 +42,19 @@ export function useChat({ place, known, script, problem }: {
       const symbols = known.instruments.map((i) => i.symbol);
       const mistake = script.trim() ? problem ?? (await check(script, symbols)).error?.english : undefined;
       const sent = recent(history);
-      const { text } = await ask({
+      const day = (await loadTradingDays().catch(() => null))?.days[0];
+      const time = day ? ` The newest prices are of ${day}.${day.slice(0, 4) !== String(new Date().getFullYear()) ? ` So "this year" means ${day.slice(0, 4)} for prices.` : ""}` : "";
+      const { text, looked } = await ask({
         messages: [
           { role: "system", content: rules(known) },
-          ...sent.map((m, i) => ({ role: m.role, content: i === sent.length - 1 ? question(m.text, script, mistake) : m.text })),
+          ...sent.flatMap((m, i) => asMessages(i === sent.length - 1 ? { role: m.role, text: question(m.text, script, mistake, page + time) } : m)),
         ],
         symbols, signal: control.signal, onStep: setStep,
+        question: history.at(-1)!.text, look: (ask, isScript) => look(ask, now.current, isScript), onLooked: setLooked,
         onText: (text) => { written = text; setDraft(text); },
       });
-      done = [...history, { role: "assistant", text }];
+      const strange = strangeNumbers(text, [...looked.map(factsText), script, ...sent.map((m) => m.text)].join("\n"), looked.length > 0);
+      done = [...history, { role: "assistant", text, ...(looked.length > 0 && { looked }), ...(strange.length > 0 && { strange }) }];
     } catch (e) {
       // what was written before the user stopped it stays
       if (control.signal.aborted) { if (written.trim()) done = [...history, { role: "assistant", text: written }]; }
@@ -75,7 +86,7 @@ export function useChat({ place, known, script, problem }: {
   };
   const reset = () => { leave(); setMessages([]); setId(null); };
   return {
-    messages, draft, step, error, chats, id, refresh, stop, reset,
+    messages, draft, looked, step, error, chats, id, refresh, stop, reset,
     send: (text: string) => { if (!step && text.trim()) answer([...messages, { role: "user", text: text.trim() }]); },
     /** After a mistake of the connection, the last question is still without an answer */
     retry: messages.at(-1)?.role === "user" && !step ? () => answer(messages) : undefined,

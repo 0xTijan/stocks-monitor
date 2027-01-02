@@ -28,7 +28,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | always see who matches my rules | [A list that fills itself](#lists-and-saved-charts) |
 | order the market by my own number | [Your own measures](#your-own-measures) |
 | see my own report in the portfolio | **Add a report**, see [Reading the page](#reading-the-page) |
-| let an AI write the script for me | [AI that writes scripts](#ai-that-writes-scripts) |
+| ask questions, or have a script written for me | [AI chat](#ai-chat) |
 | make my own indicator | [Your own indicators](../parser/docs.md#your-own-indicators) |
 | keep my own script | **Save** above the script. It is then in the **Script library** |
 | save a chart with its indicators | **Layouts**, see [Saved charts](#lists-and-saved-charts) |
@@ -117,9 +117,9 @@ In the window of the bell, click a company to open its chart, or **Whole list** 
 - **If you change a script,** it starts anew. Its old news stay.
 - The last 200 news are kept. Deleting a script, or choosing **No news**, deletes its news too.
 
-## AI that writes scripts
+## AI chat
 
-Describe what you want, in English or Slovenian, and a local AI writes the script: *companies with a good dividend that are close to their yearly high*. It can also correct and explain the script that is open in the editor. It runs on your own computer, so nothing you write leaves it.
+A local AI answers questions about companies, prices, your portfolio and the results of your scripts, and writes scripts for you, in English or Slovenian. It runs on your own computer, so nothing you write leaves it.
 
 ### Turning it on
 1. Install [Ollama](https://ollama.com), the program that runs the AI, and download a model. In a terminal: `ollama pull gemma4:12b`. It needs a graphics card with about 12 GB of memory. With less, try a smaller one, such as `gemma4:e4b`.
@@ -128,17 +128,36 @@ Describe what you want, in English or Slovenian, and a local AI writes the scrip
 
 Without `AI_MODEL` there is no AI in the app.
 
-### Using it
+### Asking questions
+
+| You ask | The app looks up |
+| --- | --- |
+| *How has Krka done this year? Is it expensive?* | Price, changes, averages, P/E, dividends and earnings |
+| *How much did Krka and the index grow since 2023?* | Both prices over the same days, also with dividends |
+| *What was the price of gold on 3 March 2025?* | The price on that day |
+| *What happened on the market?* | Indexes, and the best and worst companies of the last day |
+| *Which company has the highest dividend yield?* | A script finds it |
+| *How is my portfolio doing? When did I buy Krka?* | Your holdings, returns and entries |
+| *What do these results tell me?* | The results or the strategy test on the page |
+
+- **The AI doesn't know the numbers, the app does.** The AI says what it needs, the app looks it up and calculates it, and the AI puts it in words.
+- **Where this comes from** under an answer shows everything that was looked up. Small models can misread a number, so look there before you rely on one.
+- **Numbers that were not looked up** are listed in a note under the answer. The AI then calculated them, or made them up.
+- **It doesn't decide for you.** Ask if you should buy something, and you get what speaks for it and what against it, from the data of the app. It knows nothing of news, debts or the future.
+- **Hidden amounts stay hidden.** If you hide the amounts in the portfolio, the AI gets only percentages.
+
+### Scripts
+Describe what you want: *companies with a good dividend that are close to their yearly high*. It can also correct and explain the script that is open in the editor.
+
 - **Insert** puts the script in the editor, and **Undo** brings the old one back. **Run** also runs it.
 - **The app checks every script.** If there is a mistake in it, the AI gets to correct it, up to two times. You see *Checked* when the app finds none.
 - **Checked doesn't mean right.** The script works, but it may not do what you meant. Read it before you trust its results.
 - **Keep talking.** "Only those with a P/E under 10" changes the last script.
 - **When your own script has a mistake,** press **Let the AI correct it** in the message.
 - **Conversations are saved.** You find them under the clock, and can delete them there.
-- **It can't see prices, results or your portfolio yet.** Ask it for a script that finds the answer.
 
 ### Which model is the best?
-**Settings > Compare models** gives each of your models the same 30 requests, half of them in Slovenian. The app runs their scripts and compares what they find with what they should. It takes a few minutes for each model. Then write the winner in `backend/.env`.
+**Settings > Compare models** gives each of your models the same 40 requests, half of them in Slovenian. The app runs their scripts and compares what they find with what they should. For questions, it checks if the model looks up the right thing. It takes a few minutes for each model. Then write the winner in `backend/.env`.
 
 The first answer is slow, because Ollama has to load the model. After half an hour without questions it frees the memory of the graphics card again.
 
@@ -297,7 +316,7 @@ These go in `backend/.env`. Start the app again after a change.
 | --- | --- |
 | `SHOW_ONLY=si` | Shows only Slovenia (`hr` for Croatia). Prices of both are still saved |
 | `SHOW_BRANDING=true` and `BRANDING_NAME=My Stocks` | Shows your own name on the pages |
-| `AI_MODEL=gemma4:12b` | Turns on [the AI](#ai-that-writes-scripts), with this model |
+| `AI_MODEL=gemma4:12b` | Turns on [the AI](#ai-chat), with this model |
 | `AI_THINK=true` | Lets the AI think before it answers. Slower, and often better |
 | `AI_URL=http://192.168.1.20:11434` | Only if Ollama runs on another computer |
 | `AI_CONTEXT=16384` | How much the AI can read at once. More needs more memory of the graphics card |

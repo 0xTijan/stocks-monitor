@@ -15,7 +15,7 @@ const LABELS: Record<string, Text> = {
   symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
   sector_id: "Sector", sector: "Sector", volume: "Volume", pe: "P/E", eps: "Earnings per share", dividend_yield: "Dividend yield in %", owned: "Shares owned", average_price: "Average price", gain: "Gain in %", share: "Part of the portfolio in %", days_held: "Days held", quantity: "Shares", mic: "Exchange", isin: "ISIN",
 };
-const label = (key: string) => LABELS[key] ? t(LABELS[key]) : readable(key);
+export const columnName = (key: string) => LABELS[key] ? t(LABELS[key]) : readable(key);
 
 function toRow({ item, extra_data }: Item): Row {
   const extra: Record<string, Cell> = {};
@@ -74,7 +74,7 @@ export default function ResultsTable({ items, current, hideNumbers, onPick }: { 
                 className={`p-0 font-normal ${isNumber(k) ? "text-right" : "text-left"} ${k === "symbol" ? "sticky left-0 bg-panel" : ""}`}>
                 <button type="button" className="h-8 px-3 hover:text-ink"
                   onClick={() => setSort({ key: k, down: active?.key === k ? !active.down : isNumber(k), items })}>
-                  {label(k)}{active?.key === k ? (active.down ? " ↓" : " ↑") : ""}
+                  {columnName(k)}{active?.key === k ? (active.down ? " ↓" : " ↑") : ""}
                 </button>
               </th>
             ))}

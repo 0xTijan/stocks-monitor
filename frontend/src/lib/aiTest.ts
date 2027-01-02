@@ -1,5 +1,5 @@
 import type { Instrument } from "./api";
-import { ask, parts, isScript, rules, question } from "./ai";
+import { ask, lookupsIn, parts, isScript, rules, question } from "./ai";
 import { check, evaluate } from "./evaluator";
 import type { Position } from "./portfolio";
 import type { Country } from "./script";
@@ -7,7 +7,7 @@ import type { Response } from "@/types/types";
 
 // Compares models: each one answers the same requests, and its scripts have to find the same as ours
 
-interface Question { request: string; /** Ours */ code: string; /** Open in the editor while it is asked */ editor?: string }
+interface Question { request: string; /** Ours */ code?: string; /** For a question about facts: what has to be looked up */ looks?: RegExp; /** Open in the editor while it is asked */ editor?: string }
 
 /** {index} and {company} depend on the country that is shown */
 const QUESTIONS: Question[] = [
@@ -41,6 +41,16 @@ const QUESTIONS: Question[] = [
   { request: "Preizkusi strategijo od 2018: kupi, ko cena preseže 200-dnevno povprečje, prodaj, ko pade pod njega. Največ 5 podjetij, primerjaj z {index}.", code: "BACKTEST(items=[stocks], buy=[CROSSES_ABOVE(close, MA(200))], sell=[CROSSES_BELOW(close, MA(200))], hold=5, from=2018-01-01, against={index})" },
   { request: "Namesto RSI uporabi spremembo zadnjih 60 dni, nad 5 %", editor: "FILTER(items=[stocks], conditions=[RSI(14) > 50])", code: "FILTER(items=[stocks], conditions=[CHANGE(close, 60) > 5])" },
   { request: "Popravi napako", editor: "SORT(items=[stocks], property=MA(50) / MA(200, dir=desc, limit=5)", code: "SORT(items=[stocks], property=MA(50) / MA(200), dir=desc, limit=5)" },
+  { request: "How has {company} done this year?", looks: /company {company}|prices {company}.*from=/ },
+  { request: "What was the price of GOLD on 3 March 2025?", looks: /prices GOLD.*from=2025-03-03/ },
+  { request: "What happened on the market on the last trading day?", looks: /market/ },
+  { request: "When did I buy {company}, and for how much?", looks: /entries {company}/ },
+  { request: "What do the results on the page tell me?", looks: /results/ },
+  { request: "Kaj govori za nakup delnic {company} in kaj proti?", looks: /company {company}/ },
+  { request: "Kako gre mojemu portfelju v primerjavi z indeksom?", looks: /portfolio/ },
+  { request: "Katero podjetje ima najvišji dividendni donos in kolikšen je?", looks: /SORT[\s\S]*dividend_yield/ },
+  { request: "Koliko sta od začetka leta 2023 zrasla {company} in {index}?", looks: /prices (?={company}|{index}).*from=2023-01-01/ },
+  { request: "Je {company} v tem letu izplačala dividendo?", looks: /company {company}/ },
 ];
 export const QUESTION_COUNT = QUESTIONS.length;
 
@@ -67,7 +77,7 @@ async function isRight(code: string, ours: string, portfolio: Position[]): Promi
   return true;
 }
 
-export interface Answer { request: string; /** What the model wrote */ code: string | null; works: boolean; right: boolean; fixes: number; seconds: number; error?: string }
+export interface Answer { request: string; /** What the model wrote */ code: string | null; /** It is a question about facts, and this is what the model wanted to look up */ isLookup: boolean; works: boolean; right: boolean; fixes: number; seconds: number; error?: string }
 
 /** Goes through all the questions. Without a mistake of the connection, every one of them gets an answer. */
 export async function testModel({ model, think, instruments, only, signal, onAnswer }: {
@@ -78,16 +88,21 @@ export async function testModel({ model, think, instruments, only, signal, onAns
   const system = rules({ instruments, own: [], only });
   const fill = (text: string) => text.replaceAll("{index}", only === "hr" ? "CBX" : "SBITOP").replaceAll("{company}", only === "hr" ? "KOEI" : "KRKG");
   const portfolio = instruments.filter((i) => i.kind === "stock").slice(0, 6).map((i): Position => ({ symbol: i.symbol, owned: 10, average_price: 10, gain: 0, share: 15, days_held: 100 }));
-  for (const { request, code: ours, editor = "" } of QUESTIONS) {
+  for (const { request, code: ours, looks, editor = "" } of QUESTIONS) {
     const start = Date.now();
-    const answer: Answer = { request: fill(request), code: null, works: false, right: false, fixes: 0, seconds: 0 };
+    const answer: Answer = { request: fill(request), code: null, isLookup: !!looks, works: false, right: false, fixes: 0, seconds: 0 };
     try {
       const mistake = editor && (await mistakeIn(editor, symbols));
-      const { text, fixes } = await ask({ messages: [{ role: "system", content: system }, { role: "user", content: question(answer.request, editor, mistake) }], model, think, signal, symbols });
+      const { text, fixes } = await ask({ messages: [{ role: "system", content: system }, { role: "user", content: question(answer.request, editor, mistake, "The chart shows LKPG. The results of a script are on the page.".replace("LKPG", symbols[0])) }], model, think, signal, symbols });
       answer.fixes = fixes;
       answer.seconds = (Date.now() - start) / 1000;
-      answer.code = parts(text).find((p) => p.code !== null && isScript(p.code))?.code ?? null;
-      if (answer.code) {
+      if (looks) {
+        // a script for a question is run too, see ask()
+        answer.code = lookupsIn(text).join("\n") || parts(text).find((p) => p.code !== null && isScript(p.code))?.code || null;
+        answer.works = answer.code !== null;
+        answer.right = new RegExp(fill(looks.source), "i").test(answer.code ?? "");
+      } else answer.code = parts(text).find((p) => p.code !== null && isScript(p.code))?.code ?? null;
+      if (answer.code && ours) {
         answer.works = !(await mistakeIn(answer.code, symbols));
         answer.right = answer.works && (await isRight(answer.code, fill(ours), portfolio).catch(() => answer.works = false));
       }

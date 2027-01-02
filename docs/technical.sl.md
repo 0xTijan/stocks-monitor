@@ -241,11 +241,15 @@ Pripravljene in lastne mere so istega tipa, `Lens` v `market.ts`. Lastna mera im
 ### UI
 Model teče v Ollami. Zaledje (`services/ai.ts`) sporočila samo posreduje, zato Ollama ni odprta v omrežje, uporablja pa jo lahko tudi telefon. Vse drugo se zgodi v brskalniku.
 
-- **Kaj model prebere,** nastane v `lib/ai.ts`. `rules` opiše ves jezik: funkcije in besede iz `words.ts`, podjetja, lastne indikatorje in enajst primerov, skupaj približno 2.800 žetonov. Med pogovorom se ne spreminja, zato ga Ollama prebere samo enkrat. Skripta iz urejevalnika in njena napaka gresta v najnovejše vprašanje, skupaj z jezikom odgovora, ker majhni modeli jezike mešajo.
+- **Kaj model prebere,** nastane v `lib/ai.ts`. `rules` opiše ves jezik: funkcije in besede iz `words.ts`, podjetja, lastne indikatorje iskanje podatkov in primere, skupaj približno 3.500 žetonov. Med pogovorom se ne spreminja, zato ga Ollama prebere samo enkrat. Skripta iz urejevalnika in njena napaka gresta v najnovejše vprašanje, skupaj z jezikom odgovora, ker majhni modeli jezike mešajo.
 - **Odgovor** prihaja v vrsticah JSON: `{ text }`, `{ thinking }` ter `{ done }` ali `{ error }`. Prazna vrstica vsakih pet sekund ohranja povezavo, medtem ko se model nalaga. Ko brskalnik odide, zaledje ustavi model.
+- **Iskanje podatkov.** Model ne pozna nobenega števila. Kadar jih potrebuje, je ves njegov odgovor blok `lookup` z vrsticami, kot je `prices KRKG, SBITOP from=2023-01-01`, ali s skripto. `look` v `lib/facts.ts` jih naloži in izračuna, model pa z njimi odgovori, po največ treh krogih. To deluje z vsakim modelom, tudi s tistimi, ki ne znajo klicati orodij. Besede so `company`, `prices`, `market`, `portfolio`, `entries` in `results`.
+- **En rezultat, dve obliki.** `Facts` so celice s številom in enoto. `factsText` jih za model zapiše po angleško, `AiFacts.tsx` pa pokaže v jeziku strani. Shranijo se skupaj z odgovorom.
+- **Vprašanje vedno dobi odgovor.** Majhni modeli na »Katero podjetje je najcenejše?« pogosto samo napišejo skripto. Če je sporočilo vprašanje in skripta ni graf, jo `ask` izvede kot iskanje podatkov.
+- **Števila se preverijo.** `strangeNumbers` vsako število v odgovoru primerja s podatki in pogovorom, tudi zaokroženo in v obeh načinih zapisa. Ne more pa vedeti, ali je pravo število uporabljeno na napačnem mestu.
 - **Preverjanje in popravljanje.** `ask` v odgovoru poišče skripte in jih da funkciji `check`, tako kot urejevalnik. Ob napaki dobi model sporočilo pogona in skripto napiše znova, največ dvakrat. Zamenja se samo skripta, besedilo okoli nje ostane.
 - **Nič v odgovoru ni HTML.** `AiText.tsx` iz nekaj znakov Markdowna naredi elemente Reacta. Skripta se izvede šele po kliku.
-- **Primerjava modelov:** `lib/aiTest.ts` ima 30 prošenj, vsako z našo skripto. Odgovor je pravilen, če najde isto, in v istem vrstnem redu, če je naša razvrščena. Filtri se izvedejo za štiri različne dni, ker bi dva različna lahko po naključju našla isto. Grafi se primerjajo po črtah, preizkusi strategij pa po končni vrednosti in številu poslov.
+- **Primerjava modelov:** `lib/aiTest.ts` ima 40 prošenj, 30 od njih z našo skripto. Odgovor je pravilen, če najde isto, in v istem vrstnem redu, če je naša razvrščena. Filtri se izvedejo za štiri različne dni, ker bi dva različna lahko po naključju našla isto. Grafi se primerjajo po črtah, preizkusi strategij pa po končni vrednosti in številu poslov. Pri desetih vprašanjih o podatkih vzorec pove, kaj je treba poiskati.
 
 `temperature` je 0,2, ker naj bo skripta pravilna in ne izvirna.
 
@@ -421,7 +425,7 @@ Aplikacija je narejena za eno osebo v domačem omrežju in **nima prijave**. Kdo
 - Vse vrednosti v SQL so parametri.
 - Logotipi pridejo z drugih strani, zato se pošljejo s `Content-Security-Policy`, ki v njih ne dovoli izvajanja.
 - Skripta lahko samo računa. Datotek ne more brati in ničesar ne more poslati.
-- UI samo piše besedilo. Ničesar ne more izvesti in vidi le vaša sporočila ter skripto v urejevalniku. Če model Ollame teče v njenem oblaku, klepet to pove.
+- UI samo piše besedilo. Ničesar ne more izvesti in vidi le vaša sporočila, skripto v urejevalniku in podatke, ki jih poišče, tudi iz portfelja. Če model Ollame teče v njenem oblaku, klepet to pove.
 - Osebni podatki ne gredo nikamor. Zahteve borzama in Yahooju vsebujejo samo simbol in datume, logotipi pa se prenesejo kot vsaka spletna stran.
 
 ## Spreminjanje aplikacije
@@ -464,11 +468,13 @@ git checkout ../../frontend/public/wasm/package.json
 | Tema | `THEMES` v `theme.ts` |
 | Tabela ali stolpec | `sql/schema.sql`, z `IF NOT EXISTS` |
 | Kaj UI ve o jeziku | `rules` v `lib/ai.ts`. Nove funkcije in besede pridejo same iz `words.ts` |
+| Kaj lahko UI poišče | `look` v `lib/facts.ts` in vrstica v `rules` |
 | Skripta v knjižnici | `library.ts`, slovenska besedila v `sl.ts` |
 | Te strani | `docs` in `parser/docs.md`. Iz naslovov nastane meni |
 
 ## Znane omejitve
 
+- **UI lahko narobe razume** vprašanje ali število. Manjši ko je model, pogosteje se to zgodi.
 - **Manjkajo podjetja, ki so zapustila borzo.** Filtri v preteklosti vidijo samo tista, ki kotirajo danes, zato so rezultati videti boljši, kot so bili v resnici.
 - **Preizkusi strategij trgujejo po začetni ceni,** kot da je naročilo nikoli ne premakne. Opozorijo le, kadar je za tisti dan veliko.
 - **Dividend v cenah ni,** zato graf na ex-date pade, preizkusi strategij pa jih ne štejejo v dobiček.

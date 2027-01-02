@@ -1,11 +1,20 @@
 import { Fragment, ReactNode } from "react";
+import { formatDate } from "@/lib/format";
+import { getLanguage } from "@/lib/language";
 import { highlight } from "./highlight";
 
 // The few signs of Markdown that models use. Everything stays text, so an answer can't put anything else on the page.
 
+/** Dates and numbers as on the rest of the page. The model copies them as it got them: 2026-07-16, 27.09% and 258 EUR. */
+export function local(text: string): string {
+  const dated = text.replace(/\b\d{4}-\d\d-\d\d\b/g, (d) => (Number.isNaN(Date.parse(d)) ? d : formatDate(d)));
+  return getLanguage() !== "sl" ? dated
+    : dated.replace(/(?<![\d.,])(\d+)\.(\d{1,2})(?!\d|[.,]\s?\d)/g, "$1,$2").replace(/(\d)%/g, "$1\u00a0%").replace(/(\d) ?EUR\b/g, "$1\u00a0€");
+}
+
 function inline(text: string): ReactNode[] {
   return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<![\w*])\*[^*\s][^*\n]*\*(?![\w*]))/).map((part, i) =>
-    i % 2 === 0 ? part
+    i % 2 === 0 ? local(part)
       : part.startsWith("`") ? <code key={i} className="rounded bg-ink/8 px-1 py-0.5 font-mono text-[0.9em] [overflow-wrap:anywhere]">{highlight(part.slice(1, -1))}</code>
         : part.startsWith("**") ? <strong key={i}>{inline(part.slice(2, -2))}</strong> : <em key={i}>{part.slice(1, -1)}</em>);
 }

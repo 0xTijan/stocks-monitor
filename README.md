@@ -38,7 +38,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Dividends and results:** past dividends and earnings per share of every company, for the P/E and the dividend yield.
 - **Lists and layouts:** your own lists of companies, lists that a script fills, columns of your choice, and saved chart setups.
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md), with more than 70 ready scripts and an editor that helps while you type. The chart and the script stay in step.
-- **Local AI:** describe a screen, chart or strategy in English or Slovenian, and a model in [Ollama](https://ollama.com) on your computer writes the script. The app checks it. Put `AI_MODEL=gemma4:12b` in `backend/.env` to turn it on.
+- **Local AI:** ask about companies, prices, results and your portfolio, or have a script written, in English or Slovenian. A model in [Ollama](https://ollama.com) on your computer answers, the app looks up the numbers and checks the scripts. Put `AI_MODEL=gemma4:12b` in `backend/.env` to turn it on.
 - **Strategy tests:** try a strategy on past prices, with broker fees and against an index.
 - **Your own indicators and news:** save your indicators and scripts, and let the app tell you when a company starts to match one.
 - **Settings:** English or Slovenian, two page layouts (Market and Classic), nineteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
