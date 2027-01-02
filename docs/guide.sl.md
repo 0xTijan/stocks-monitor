@@ -258,7 +258,7 @@ Davki se ne računajo. Portfelj vedno upošteva vse, kar imate, tudi kadar `SHOW
 
 ## Poudarek na poslovanju
 
-Aplikacija se lahko vrti okrog cen ali okrog podjetij. To spremenite s **Tehnično | Poslovanje** na vrhu strani ali z **Nastavitve > Poudarek**. Na telefonu je to en gumb na vrhu.
+Aplikacija se lahko vrti okrog cen ali okrog podjetij. To spremenite s **Tehnično | Poslovanje** na vrhu strani ali z **Nastavitve > Poudarek**. Na telefonu je to en gumb na vrhu. Če je v [datoteki z nastavitvami](#nastavitve-v-datoteki) vrstica `FOCUS`, aplikacija ostane v enem od njiju in stikala ni.
 
 Spremeni se le prikaz. Grafi, risbe, indikatorji in skripte vas počakajo v drugem poudarku.
 
@@ -501,7 +501,7 @@ Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
 | Vrstica | Kaj naredi |
 | --- | --- |
 | `SHOW_ONLY=si` | Pokaže samo Slovenijo (`hr` za Hrvaško). Cene obeh se še vedno shranjujejo |
-| `FOCUS=fundamentals` | Odpre aplikacijo v [poudarku na poslovanju](#poudarek-na-poslovanju) (`technical` za grafe). Stikalo na strani še vedno deluje, aplikacija pa si vašo izbiro zapomni, dokler ne spremenite te vrstice |
+| `FOCUS=fundamentals` | Aplikacija ostane v [poudarku na poslovanju](#poudarek-na-poslovanju) (`technical` za tistega z grafi). Stikalo na strani in v nastavitvah je takrat skrito. Brez te vrstice je tam |
 | `SHOW_BRANDING=true` in `BRANDING_NAME=Moje delnice` | Na straneh pokaže vaše ime |
 | `AI_MODEL=gemma4:12b` | Vklopi [UI](#klepet-z-ui) s tem modelom |
 | `AI_THINK=true` | UI pred odgovorom razmisli. Počasneje in pogosto bolje |

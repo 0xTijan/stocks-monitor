@@ -258,7 +258,7 @@ Taxes are not calculated. The portfolio counts everything you own, also when `SH
 
 ## The fundamentals focus
 
-The app can be about prices or about businesses. **Technical | Fundamentals** at the top of the page changes it, and so does **Settings > Focus**. On a phone it is one button at the top.
+The app can be about prices or about businesses. **Technical | Fundamentals** at the top of the page changes it, and so does **Settings > Focus**. On a phone it is one button at the top. With `FOCUS` in [the file with settings](#settings-in-a-file), the app stays in one of them and there is no switch.
 
 Only the view changes. Your charts, drawings, indicators and scripts wait for you in the other focus.
 
@@ -501,7 +501,7 @@ These go in `backend/.env`. Start the app again after a change.
 | Line | What it does |
 | --- | --- |
 | `SHOW_ONLY=si` | Shows only Slovenia (`hr` for Croatia). Prices of both are still saved |
-| `FOCUS=fundamentals` | Opens the app in the [fundamentals focus](#the-fundamentals-focus) (`technical` for charts). The switch on the page still works, and the app remembers your choice until you change this line |
+| `FOCUS=fundamentals` | Keeps the app in the [fundamentals focus](#the-fundamentals-focus) (`technical` for the one with charts). The switch on the page and in the settings is then hidden. Without this line it is there |
 | `SHOW_BRANDING=true` and `BRANDING_NAME=My Stocks` | Shows your own name on the pages |
 | `AI_MODEL=gemma4:12b` | Turns on [the AI](#ai-chat), with this model |
 | `AI_THINK=true` | Lets the AI think before it answers. Slower, and often better |

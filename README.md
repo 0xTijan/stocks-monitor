@@ -25,7 +25,7 @@ The app has no password, so don't open port 3000 to the internet.
 To see only one country, put `SHOW_ONLY=si` (Slovenia) or `SHOW_ONLY=hr` (Croatia) in `backend/.env` and start the app again.
 Prices of both countries are still downloaded and saved, so nothing is lost when you remove the line.
 
-To open the app with the business of the companies instead of charts, put `FOCUS=fundamentals` in the same file. The switch on the page still works.
+To show only the business of the companies, without charts, put `FOCUS=fundamentals` in the same file (or `FOCUS=technical` for the view with charts). The switch between both views is then hidden.
 
 To show your own name on the pages and the browser tab, put `SHOW_BRANDING=true` and `BRANDING_NAME=My Stocks` in the same file.
 

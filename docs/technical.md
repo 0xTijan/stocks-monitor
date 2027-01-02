@@ -274,7 +274,7 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 
 A mistake in what was typed in gives the status 400 with `{ "error": "…" }`. The messages are in English, and `tError` on the website translates them.
 
-`FOCUS` is sent by `/api/start`. The website takes it over once and keeps it in `panels.focusFrom`, so that the switch on the page still works. Only another value in the file counts again.
+`FOCUS` is sent by `/api/start`. While it is set, it wins over the saved `panels.focus` and the switch isn't shown. The saved choice stays and counts again without the line.
 
 `SHOW_ONLY` becomes the SQL condition `VISIBLE` in `config/country.ts`. Only reading uses it. Downloads and the portfolio ignore it.
 

@@ -132,7 +132,7 @@ export async function saveUserData(key: string, value: unknown) {
   if (!res.ok) throw new Error(`The backend answered ${res.status}`);
 }
 
-/** What backend/.env puts first, or null when it says nothing */
+/** The focus that backend/.env sets for good, or null */
 export const loadStart = () => getJson<{ focus: "technical" | "fundamentals" | null }>("/api/start");
 /** Name from backend/.env, or null when it is not shown */
 export const loadBranding = () => getJson<{ name: string | null }>("/api/branding");

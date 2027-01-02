@@ -50,6 +50,7 @@ export const SL = {
   "The AI gets the numbers of this window. It can look up prices, other companies and your portfolio too. It explains, but it doesn’t know the future.": "UI dobi števila tega okna. Poišče lahko tudi cene, druga podjetja in vaš portfelj. Razlaga, prihodnosti pa ne pozna.",
   "Focus": "Poudarek", "Prices first: the chart, indicators and drawings": "Najprej cene: graf, indikatorji in risbe", "The business first: a table with profits, debts and dividends": "Najprej poslovanje: tabela z dobički, dolgovi in dividendami",
   "Change the focus to: {name}": "Spremeni poudarek: {name}", "Only the view changes. Your charts, drawings and scripts stay.": "Spremeni se le prikaz. Grafi, risbe in skripte ostanejo.",
+  "This view has no charts. FOCUS in backend/.env keeps the app in it.": "Ta prikaz nima grafov. Aplikacijo v njem drži FOCUS v backend/.env.",
   "Charts are in the technical focus.": "Grafi so v tehničnem poudarku.",
   "Columns": "Stolpci", "Columns of the table": "Stolpci tabele", "Back to the usual columns": "Nazaj na običajne stolpce", "The numbers could not be loaded. Is the app still running?": "Števil ni bilo mogoče naložiti. Ali aplikacija še teče?",
   "There are no companies in this list.": "Na tem seznamu ni podjetij.", "Price and score": "Cena in ocena", "How many of its rules are met. The rules are in the window of the company. With fewer than 10 known there is no score here.": "Koliko pravil je izpolnjenih. Pravila so v oknu podjetja. Če jih je znanih manj kot 10, tu ni ocene.",

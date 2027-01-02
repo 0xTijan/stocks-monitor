@@ -101,7 +101,7 @@ function FeesForm({ fees, onFees }: { fees: BrokerFees | null; onFees: (fees: Br
 
 export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   focus: Focus;
-  onFocus: (f: Focus) => void;
+  /** Null when .env decides */ onFocus: ((f: Focus) => void) | null;
   goodValue: number;
   onGoodValue: (limit: number) => void;
   /** Null when no model is set */
@@ -150,9 +150,9 @@ export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, s
             ))}
           </div>
         </fieldset>
-        <fieldset>
-          <legend className="mb-2 font-semibold">{t("Focus")}</legend>
-          <div className="grid grid-cols-2 gap-3">
+        {(onFocus || focus === "fundamentals") && <fieldset>
+          <legend className="mb-2 font-semibold">{onFocus ? t("Focus") : t("Fundamentals")}</legend>
+          {onFocus && <><div className="grid grid-cols-2 gap-3">
             {FOCUSES.map((f) => (
               <label key={f.value} className={`${choice} px-3 py-2`}>
                 <input type="radio" name="focus" className="sr-only" checked={f.value === focus} onChange={() => onFocus(f.value)} />
@@ -161,9 +161,9 @@ export default function Settings({ focus, onFocus, goodValue, onGoodValue, ai, s
               </label>
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted">{t("Only the view changes. Your charts, drawings and scripts stay.")}</p>
+          <p className="mt-2 text-xs text-muted">{t("Only the view changes. Your charts, drawings and scripts stay.")}</p></>}
           {focus === "fundamentals" && <GoodValueSetting limit={goodValue} onLimit={onGoodValue} />}
-        </fieldset>
+        </fieldset>}
         <fieldset>
           <legend className="mb-2 font-semibold">{t("Page layout")}</legend>
           <div className="grid grid-cols-2 gap-3">

@@ -274,7 +274,7 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 
 Napaka v tem, kar je bilo vpisano, da status 400 z `{ "error": "…" }`. Sporočila so v angleščini, na strani jih prevede `tError`.
 
-`FOCUS` pošlje `/api/start`. Spletna stran ga prevzame enkrat in ga shrani v `panels.focusFrom`, zato stikalo na strani še vedno deluje. Znova šteje šele druga vrednost v datoteki.
+`FOCUS` pošlje `/api/start`. Dokler je nastavljen, prevlada nad shranjenim `panels.focus` in stikala ni. Shranjena izbira ostane in brez te vrstice spet velja.
 
 `SHOW_ONLY` postane v `config/country.ts` pogoj SQL z imenom `VISIBLE`. Uporablja ga samo branje. Prenosi in portfelj ga ne upoštevajo.
 

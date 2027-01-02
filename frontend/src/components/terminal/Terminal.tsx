@@ -81,7 +81,7 @@ const BOTTOM = 280;
 const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { focus: Focus; /** The one in .env that was taken over last, so that a new one counts and the switch still works */ focusFrom: Focus | null; /** Of the market line in the fundamentals focus */ businessLens: string; /** Measures in the list next to a company there */ businessColumns: string[]; /** A P/E up to this part of the usual one is good */ goodValue: number; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
+interface Panels { focus: Focus; /** Of the market line in the fundamentals focus */ businessLens: string; /** Measures in the list next to a company there */ businessColumns: string[]; /** A P/E up to this part of the usual one is good */ goodValue: number; /** Of the table with all companies */ table: { columns: string[]; sort: TableSort }; page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; /** In the window of a company */ companyChat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
 
 /** In the editor at the start of the fundamentals focus */
 const BUSINESS_SCRIPT = "FILTER(items=[stocks], conditions=[pe < 12 AND roe > 10])\n  & SORT(property=pe, dir=asc)";
@@ -142,7 +142,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ focus: "technical", focusFrom: null, businessLens: "pe", businessColumns: [], goodValue: 0.8, table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ focus: "technical", businessLens: "pe", businessColumns: [], goodValue: 0.8, table: { columns: START_COLUMNS, sort: START_SORT }, page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, companyChat: true, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
   const [summary, setSummary] = useState<Summary | null>(null);
   /** The companies that each one is compared with in its window */
   const [compared, setCompared] = useState<Record<string, string[]>>({});
@@ -167,7 +167,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [rangeNonce, setRangeNonce] = useState(0);
 
   /** The business of the companies instead of charts. Everything of the other focus stays as it was. */
-  const isBusiness = panels.focus === "fundamentals";
+  /** From .env, where it can be set for good. Undefined until it is known, null without one. */
+  const [fixedFocus, setFixedFocus] = useState<Focus | null>();
+  const focus = fixedFocus ?? panels.focus;
+  const isBusiness = focus === "fundamentals";
   const [phoneTab, setPhoneTab] = useState<Tab>("chart"); // which part a phone shows
   const tab = isBusiness && phoneTab === "chart" ? "market" : phoneTab;
   const [bottomTab, setBottomTab] = useState<"script" | "results">("script");
@@ -336,9 +339,10 @@ export default function Terminal({ language: saved }: { language: Language }) {
         next = { ...next, script: null, config: { ...next.config, symbol: only === "hr" ? "CBX" : "SBITOP", compare: [] } };
       }
       const savedPanels = saved?.panels as Partial<Panels> | undefined;
-      const firstFocus: Focus = start?.focus && start.focus !== savedPanels?.focusFrom ? start.focus : savedPanels?.focus ?? "technical";
+      const firstFocus: Focus = start?.focus ?? savedPanels?.focus ?? "technical";
+      setFixedFocus(start?.focus ?? null);
       if (saved) {
-        setPanels((p) => ({ ...p, ...savedPanels, ...(start && { focus: firstFocus, focusFrom: start.focus }) }));
+        setPanels((p) => ({ ...p, ...savedPanels }));
         setFees((saved.fees as BrokerFees | undefined) ?? null);
         setOwnIndicators((saved.indicators as OwnIndicator[] | undefined) ?? []);
         setOwn(ownIndicators());
@@ -632,7 +636,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     setSelected(null);
     setUndo(null);
   };
-  const askForChart = (run?: () => void) => setUndo({ text: t("Charts are in the technical focus."), label: t("Show the chart"), run: () => { setFocus("technical"); showCharts(); setTab("chart"); run?.(); } });
+  const askForChart = (run?: () => void) => fixedFocus ? setNotice(t("This view has no charts. FOCUS in backend/.env keeps the app in it.")) : setUndo({ text: t("Charts are in the technical focus."), label: t("Show the chart"), run: () => { setFocus("technical"); showCharts(); setTab("chart"); run?.(); } });
 
   const showSymbol = (symbol: string) => {
     setConfig({ symbol, compare: [] });
@@ -834,7 +838,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
   );
   const commonActions = (
     <>
-      <FocusSwitch focus={panels.focus} onFocus={setFocus} className={isClassic && !isBusiness ? "order-first" : ""} />
+      {fixedFocus === null && <FocusSwitch focus={focus} onFocus={setFocus} className={isClassic && !isBusiness ? "order-first" : ""} />}
       <Button className="max-md:hidden" title={t("Your portfolio")} onClick={showPortfolio}><Icon name="portfolio" /><span className={isClassic ? "hidden xl:block" : "hidden lg:block"}>{t("Portfolio")}</span></Button>
       {newsButton}
       {refreshButton}
@@ -1094,7 +1098,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {popup?.kind === "symbol" && <SymbolSearch title={t(isBusiness ? "Find a company" : "Change symbol")} instruments={instruments} initial={popup.initial} allowRatio={!isBusiness} onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings focus={panels.focus} onFocus={setFocus} goodValue={panels.goodValue} onGoodValue={(goodValue) => setPanels((p) => ({ ...p, goodValue }))} ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} recap={panels.recap} onRecap={(on) => setPanels((p) => ({ ...p, recap: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
+        <Settings focus={focus} onFocus={fixedFocus ? null : setFocus} goodValue={panels.goodValue} onGoodValue={(goodValue) => setPanels((p) => ({ ...p, goodValue }))} ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} recap={panels.recap} onRecap={(on) => setPanels((p) => ({ ...p, recap: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />
