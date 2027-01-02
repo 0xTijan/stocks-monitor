@@ -3,7 +3,7 @@ import axios from 'axios';
 import { pool } from '../config/db';
 import { earningsPerShare, readReport } from '../helpers/esef';
 import { EU, file, isoDate, page, readZagreb, searchSeonet, SEONET, textOf, US, ZAGREB } from '../helpers/exchangePages';
-import { checkLjubljana, checkNewestInZagreb, forgetOld, saveZagreb } from './announcements';
+import { checkLjubljana, checkNewestInZagreb, saveZagreb } from './announcements';
 import { saveYear, yearOf } from './fundamentals';
 import { addDividend, addResult, Dividend } from './reported';
 
@@ -109,7 +109,6 @@ const run = async () => {
     const failed: string[] = [];
     if (Date.now() - zagrebNewsAt >= NEWS_EVERY) {
         await checkNewestInZagreb().then(() => { zagrebNewsAt = Date.now(); }, err => { if (!axios.isAxiosError(err)) console.warn('  Announcements:', err); });
-        await forgetOld();
     }
     // one after another, because nothing here is urgent
     for (const company of rows) {

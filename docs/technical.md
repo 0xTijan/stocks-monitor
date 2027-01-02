@@ -61,7 +61,10 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `daily_prices` | One day of a company | `stock_isin`, `date` |
 | `index_values` | One day of an index | `index_isin`, `date` |
 | `sync_state` | How far the prices of an item are downloaded | `isin` |
-| `announcements` | Titles and links of what companies published in the last 180 days | `stock_isin`, `language`, `id` |
+| `announcements` | Titles and links of what companies published | `stock_isin`, `language`, `id` |
+| `articles` | Title, short text and link of a news article. `business` means that it is from a business section | `id`, also `url` |
+| `article_stocks` | A company that an article is about | `article_id`, `stock_isin` |
+| `news_sources` | When a news source was last read, and what went wrong the last time | `source` |
 | `dividends` | A dividend for one share | `id` |
 | `results` | Earnings per share of one year | `stock_isin`, `year` |
 | `fundamentals` | The statements of one yearly report: `main` has the main numbers, `lines` all of them | `stock_isin`, `year` |
@@ -105,6 +108,7 @@ The color theme is in `localStorage`. The language and the layout are in cookies
 | Companies and indexes | The history service of the Ljubljana and Zagreb exchanges, as JSON |
 | Gold and silver | Yahoo Finance: futures `GC=F` and `SI=F`, and the rate `EURUSD=X` |
 | Logos | The website of the company, otherwise the exchange |
+| News | Feeds (RSS) of Forbes Slovenija, Delo, N1, Siol.net, tportal, BBC and the European Central Bank. The section pages of Lider, and the news pages of Krka and NLB |
 
 There is also code for Vienna, but no Austrian company is saved.
 
@@ -242,6 +246,16 @@ g_{\text{expected}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n} (1
 - **Reports and announcements** come from `companyNews.ts`, which reads SEOnet and EHO when the tab is opened. They are remembered for three hours and not saved.
 - **What’s new** reads the table `announcements`, filled by `announcements.ts` as a part of `syncReported.ts`. Ljubljana is asked every three hours for each company, in both languages. In Zagreb the page of one company is 1 MB, so its rows are saved when it is loaded for dividends, every 72 hours. In between there is one small page with the newest of all companies. Dividends, reports and good prices have no table: `companyNews.ts` in the frontend works them out from `/api/fundamentals/companies`, and `reachedOn` finds the day of a good price in the saved prices. What was seen is in `seenNews` of `user_data`.
 
+### News
+
+There is no page for the news yet, only the data. `syncNews` in `services/news.ts` runs at the start and every hour, after the prices. All sources are read at the same time, and one that fails is noted in `news_sources` without stopping the others.
+
+- **Sources** are in `config/newsSources.ts`. Each has an address, a country (for `SHOW_ONLY`), and patterns for its business section (`business`) and for what is never read (`skip`), such as sports and paid articles. Only websites that offer a feed, or whose `robots.txt` allows programs to read the page, are in the list.
+- **Saved** is what comes from a business section or is about a company: the title, up to 400 letters of the short text, the link and the time. The whole article is never saved. Nothing is deleted. A feed only has the newest articles, so there is a gap when the app was off for long.
+- **Lider** has no feed. Its section pages have titles without dates, so each new article is opened once for its date, at most 60 in one run.
+- **Companies** are found by `helpers/companyNames.ts` in the title, the short text and the keywords. Each company has names that are `sure`, such as `Luka Koper` in all its endings. Names that are `maybe` are also a river, a mountain or an ordinary word, so they need another word that fits, such as “dividend”. `not` cuts out other meanings, such as a basketball club. A new company without a rule is looked for by its exact name. After each start all saved articles are looked through again, so a better rule also counts for the past.
+- **The list** is put together by `readNews` from `articles` and `announcements`. `next` in the answer is the place where the next page starts.
+
 ## Backend API
 
 Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `?from=` and `?until=`.
@@ -263,6 +277,8 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /fundamentals/:isin` | The yearly statements of one company, the newest year first, in euros |
 | `GET /market/last-day` | What was traded on the newest day, with the turnover that is usual |
 | `GET /fundamentals/:isin/news` | Links to its reports and announcements, `?language=sl` |
+| `GET /news` | Articles and announcements, the newest first. `?language=`, `topic=companies` or `economy`, `isins=`, `sources=`, `search=`, `limit=`, and `after=` for the next page |
+| `GET /news/sources` | The sources, when each was last read, and its last error |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Corrects one main number, or takes the correction back |
 | `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
 | `GET /logos`, `/logos/:isin` | Which logos there are, and one of them |
@@ -288,7 +304,7 @@ A mistake in what was typed in gives the status 400 with `{ "error": "…" }`. T
 - **The chart** is `lightweight-charts`. `chartModel.ts` turns the answer of the engine into lines, and `PriceChart.tsx` draws them. Drawings are a layer of their own, `DrawingLayer.ts`, which turns dates and prices into pixels on every frame.
 
 ### The editor
-`CodeField.tsx` is a plain `<textarea>` with see-through letters. Under it lie two layers with the same text: one with colors, made by `highlight.tsx`, which the documentation uses too, and one that underlines mistakes and knows where the cursor is. All three need exactly the same font and padding.
+`CodeField.tsx` is a plain `<textarea>` with see-through letters. Under it lie two layers with the same text: one with colors, made by `highlight.tsx`, which the documentation uses too, and one that underlines mistakes and knows where the cursor is. All three need exactly the same font and padding. `highlight.tsx` marks the symbols with `data-symbol`. The text field lies on top, so `useSymbolCard` compares the place of the mouse with theirs and shows `SymbolCard.tsx`. Without a mouse, the line below the field has the link.
 
 - **Suggestions** come from `suggest.ts`, without the engine. It looks at the open brackets before the cursor to find out which command and setting it is in. What the words mean is in `words.ts`, and has to match `words.rs`.
 - **Mistakes** come from the engine, 400 ms after the last key. `check_script_wasm` does only steps 1 and 2 below, and compares symbols with those that the page already has. Nothing is downloaded.

@@ -61,7 +61,10 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `daily_prices` | En dan podjetja | `stock_isin`, `date` |
 | `index_values` | En dan indeksa | `index_isin`, `date` |
 | `sync_state` | Do kod so prenesene cene | `isin` |
-| `announcements` | Naslovi in povezave objav podjetij v zadnjih 180 dneh | `stock_isin`, `language`, `id` |
+| `announcements` | Naslovi in povezave objav podjetij | `stock_isin`, `language`, `id` |
+| `articles` | Naslov, kratko besedilo in povezava članka. `business` pomeni, da je iz gospodarske rubrike | `id`, tudi `url` |
+| `article_stocks` | Podjetje, o katerem govori članek | `article_id`, `stock_isin` |
+| `news_sources` | Kdaj je bil vir nazadnje prebran in kaj je šlo zadnjič narobe | `source` |
 | `dividends` | Dividenda na eno delnico | `id` |
 | `results` | Dobiček na delnico enega leta | `stock_isin`, `year` |
 | `fundamentals` | Izkazi enega letnega poročila: v `main` so glavna števila, v `lines` vsa | `stock_isin`, `year` |
@@ -105,6 +108,7 @@ Barvna tema je v `localStorage`. Jezik in postavitev sta v piškotkih, ker ju st
 | Podjetja in indeksi | Storitev z zgodovino ljubljanske in zagrebške borze, kot JSON |
 | Zlato in srebro | Yahoo Finance: terminski pogodbi `GC=F` in `SI=F` ter tečaj `EURUSD=X` |
 | Logotipi | Spletna stran podjetja, sicer borza |
+| Novice | Viri RSS medijev Forbes Slovenija, Delo, N1, Siol.net, tportal in BBC ter Evropske centralne banke. Strani rubrik revije Lider in strani z novicami Krke in NLB |
 
 V kodi je tudi prenos z Dunaja, a avstrijskih podjetij v bazi ni.
 
@@ -242,6 +246,16 @@ g_{\text{pričakovana}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n
 - **Poročila in objave** prebere `companyNews.ts` s SEOneta in EHO, ko odprete zavihek. Zapomni si jih za tri ure in jih ne shrani.
 - **Kaj je novega** bere tabelo `announcements`, ki jo polni `announcements.ts` kot del `syncReported.ts`. Ljubljano vpraša vsake tri ure za vsako podjetje, v obeh jezikih. V Zagrebu ima stran enega podjetja 1 MB, zato se njene vrstice shranijo takrat, ko se naloži zaradi dividend, vsakih 72 ur. Vmes je ena majhna stran z najnovejšimi objavami vseh podjetij. Dividende, poročila in ugodne cene nimajo tabele: `companyNews.ts` na strani jih izračuna iz `/api/fundamentals/companies`, `reachedOn` pa poišče dan ugodne cene v shranjenih cenah. Kaj je bilo videno, je v `seenNews` v `user_data`.
 
+### Novice
+
+Strani z novicami še ni, so le podatki. `syncNews` v `services/news.ts` teče ob zagonu in vsako uro, po cenah. Vsi viri se berejo hkrati. Če kateri ne deluje, se to zapiše v `news_sources`, drugih pa ne ustavi.
+
+- **Viri** so v `config/newsSources.ts`. Vsak ima naslov, državo (za `SHOW_ONLY`) in vzorca za gospodarsko rubriko (`business`) ter za to, kar se nikoli ne bere (`skip`), na primer šport in plačani članki. Na seznamu so le strani, ki ponujajo vir RSS ali katerih `robots.txt` programom dovoli branje.
+- **Shrani se,** kar je iz gospodarske rubrike ali govori o podjetju: naslov, do 400 znakov kratkega besedila, povezava in čas. Celoten članek se nikoli ne shrani. Nič se ne briše. Vir RSS ima le najnovejše članke, zato po daljšem času brez aplikacije nastane vrzel.
+- **Lider** nima vira RSS. Strani njegovih rubrik imajo naslove brez datumov, zato se vsak nov članek enkrat odpre zaradi datuma, največ 60 naenkrat.
+- **Podjetja** najde `helpers/companyNames.ts` v naslovu, kratkem besedilu in ključnih besedah. Vsako ima zanesljiva imena (`sure`), na primer `Luka Koper` z vsemi končnicami. Imena pod `maybe` so tudi reka, gora ali navadna beseda, zato mora biti v besedilu še ustrezna beseda, na primer »dividenda«. `not` izreže druge pomene, na primer košarkarski klub. Novo podjetje brez pravila se išče po točnem imenu. Po vsakem zagonu se vsi shranjeni članki pregledajo znova, zato boljše pravilo velja tudi za nazaj.
+- **Seznam** sestavi `readNews` iz tabel `articles` in `announcements`. `next` v odgovoru je mesto, kjer se začne naslednja stran.
+
 ## API zaledja
 
 Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate `?from=` in `?until=`.
@@ -263,6 +277,8 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /fundamentals/:isin` | Letni izkazi enega podjetja v evrih, najnovejše leto najprej |
 | `GET /market/last-day` | S čim se je trgovalo zadnji dan, z običajnim prometom |
 | `GET /fundamentals/:isin/news` | Povezave do poročil in objav, `?language=sl` |
+| `GET /news` | Članki in objave, najnovejši najprej. `?language=`, `topic=companies` ali `economy`, `isins=`, `sources=`, `search=`, `limit=` in `after=` za naslednjo stran |
+| `GET /news/sources` | Viri, kdaj je bil kateri nazadnje prebran in njegova zadnja napaka |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Popravi eno glavno število ali popravek razveljavi |
 | `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
 | `GET /logos`, `/logos/:isin` | Kateri logotipi obstajajo in enega od njih |
@@ -288,7 +304,7 @@ Napaka v tem, kar je bilo vpisano, da status 400 z `{ "error": "…" }`. Sporoč
 - **Graf** je `lightweight-charts`. `chartModel.ts` iz odgovora pogona naredi črte, `PriceChart.tsx` pa jih nariše. Risbe so lastna plast, `DrawingLayer.ts`, ki ob vsakem izrisu pretvori datume in cene v piksle.
 
 ### Urejevalnik
-`CodeField.tsx` je navaden `<textarea>` s prosojnimi črkami. Pod njim ležita dve plasti z enakim besedilom: ena z barvami, ki jih doda `highlight.tsx` (uporablja ga tudi dokumentacija), druga podčrta napake in ve, kje je kazalec. Vse tri potrebujejo povsem enako pisavo in odmike.
+`CodeField.tsx` je navaden `<textarea>` s prosojnimi črkami. Pod njim ležita dve plasti z enakim besedilom: ena z barvami, ki jih doda `highlight.tsx` (uporablja ga tudi dokumentacija), druga podčrta napake in ve, kje je kazalec. Vse tri potrebujejo povsem enako pisavo in odmike. `highlight.tsx` simbole označi z `data-symbol`. Besedilno polje leži na vrhu, zato `useSymbolCard` mesto miške primerja z njihovim in pokaže `SymbolCard.tsx`. Brez miške je povezava v vrstici pod poljem.
 
 - **Predlogi** pridejo iz `suggest.ts`, brez pogona. Ta iz odprtih oklepajev pred kazalcem ugotovi, v katerem ukazu in nastavitvi je. Pomen besed je v `words.ts` in se mora ujemati z `words.rs`.
 - **Napake** najde pogon, 400 ms po zadnji tipki. `check_script_wasm` naredi samo spodnja koraka 1 in 2 ter primerja simbole s tistimi, ki jih stran že ima. Nič se ne prenese.

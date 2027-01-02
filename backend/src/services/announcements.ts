@@ -1,15 +1,13 @@
-// Titles and links of what all companies published in the last months. The documents stay on the websites of the exchanges.
+// Titles and links of what all companies published. The documents stay on the websites of the exchanges.
 import { VISIBLE } from '../config/country';
 import { pool } from '../config/db';
 import { Announcement, readNewestInZagreb, searchSeonet, seonetUrl, withoutName, ZAGREB } from '../helpers/exchangePages';
 
-const KEPT_DAYS = 180;
 const SHOWN_DAYS = 120;
 type Language = 'en' | 'sl';
 
 const save = async (isin: string, language: Language, all: Announcement[], url: (id: string) => string) => {
-    const first = new Date(Date.now() - KEPT_DAYS * 86_400_000).toISOString().slice(0, 10);
-    const rows = all.filter(a => a.published >= first && a.title).map(a => ({ id: Number(a.id), published: a.published, title: a.title, url: url(a.id) }));
+    const rows = all.filter(a => a.title).map(a => ({ id: Number(a.id), published: a.published, title: a.title, url: url(a.id) }));
     if (rows.length === 0) return;
     await pool.query(
         `INSERT INTO announcements (stock_isin, language, id, published, title, url)
@@ -33,19 +31,22 @@ export const checkNewestInZagreb = async () => {
     for (const { isin, symbol } of rows) await saveZagreb(isin, newest.filter(n => n.symbol === symbol));
 };
 
-export const forgetOld = () => pool.query(`DELETE FROM announcements WHERE published < CURRENT_DATE - ${KEPT_DAYS}::int`);
-
-/** The newest first. Of those with the same title, as companies that buy their own shares send every week, only the newest, and how many more there are. */
-export const allAnnouncements = async (language: Language) => {
-    const { rows } = await pool.query(
-        `WITH own AS (
-             SELECT a.* FROM announcements a JOIN stocks s ON s.isin = a.stock_isin
-             WHERE ${VISIBLE} AND published >= CURRENT_DATE - ${SHOWN_DAYS}::int
+/**
+ * Common table expressions that end in `all_announcements`. Of those with the same title, as companies that buy their own shares
+ * send every week, only the newest stays, with how many more there are. `language` is a parameter, `where` narrows the days.
+ */
+export const ALL_ANNOUNCEMENTS = (language: string, where = 'TRUE') => `own AS (
+             SELECT a.* FROM announcements a JOIN stocks s ON s.isin = a.stock_isin WHERE ${VISIBLE} AND ${where}
          ), best AS ( -- a company without anything in this language is shown in the other one
-             SELECT o.* FROM own o WHERE language = $1 OR NOT EXISTS (SELECT 1 FROM own b WHERE b.stock_isin = o.stock_isin AND b.language = $1)
+             SELECT o.* FROM own o WHERE language = ${language} OR NOT EXISTS (SELECT 1 FROM own b WHERE b.stock_isin = o.stock_isin AND b.language = ${language})
          ), counted AS (
              SELECT *, COUNT(*) OVER same - 1 AS more, ROW_NUMBER() OVER (same ORDER BY id DESC) AS place FROM best WINDOW same AS (PARTITION BY stock_isin, LOWER(title))
-         )
-         SELECT stock_isin AS isin, id, published, title, url, more::int FROM counted WHERE place = 1 ORDER BY published DESC, id DESC`, [language]);
+         ), all_announcements AS (SELECT * FROM counted WHERE place = 1)`;
+
+/** Of the last months, the newest first */
+export const allAnnouncements = async (language: Language) => {
+    const { rows } = await pool.query(
+        `WITH ${ALL_ANNOUNCEMENTS('$1', `published >= CURRENT_DATE - ${SHOWN_DAYS}::int`)}
+         SELECT stock_isin AS isin, id, published, title, url, more::int FROM all_announcements ORDER BY published DESC, id DESC`, [language]);
     return rows;
 };

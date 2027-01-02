@@ -13,3 +13,6 @@ if (exchange) console.log(`Showing only ${choice === 'si' ? 'Slovenia' : 'Croati
  * downloads and everything in the database stay the same for both countries. Gold and silver belong to no country.
  */
 export const VISIBLE = exchange ? `mic IN ('${exchange}', 'METAL')` : 'TRUE';
+
+/** What belongs to a country but has no stock, such as a newspaper. Null belongs to none and is always shown. */
+export const isShown = (mic: string | null) => !exchange || mic === null || mic === exchange;

@@ -19,10 +19,10 @@ export const page = async (url: string) => (await axios.get<string>(url, { timeo
 export const file = async (url: string) =>
     Buffer.from((await axios.get<ArrayBuffer>(url, { timeout: 10 * TIMEOUT_MS, responseType: 'arraybuffer', maxContentLength: LARGEST_REPORT, headers: HEADERS })).data);
 
-const ENTITIES: Record<string, string> = { '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&ndash;': '–', '&apos;': "'" };
+const ENTITIES: Record<string, string> = { '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&ndash;': '–', '&apos;': "'", '&mdash;': '—', '&hellip;': '…', '&rsquo;': '’', '&lsquo;': '‘', '&rdquo;': '”', '&ldquo;': '“', '&bdquo;': '„', '&raquo;': '»', '&laquo;': '«', '&euro;': '€' };
 export const textOf = (html: string) =>
     html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|\s+/g, ' ')
-        .replace(/&(?:#(\d+)|#x([\da-f]+)|amp|quot|lt|gt|ndash|apos);/gi, (all, n, hex) => (n || hex ? String.fromCodePoint(Number(n ?? `0x${hex}`)) : ENTITIES[all] ?? all));
+        .replace(/&(?:#(\d+)|#x([\da-f]+)|[a-z]+);/gi, (all, n, hex) => (n || hex ? String.fromCodePoint(Number(n ?? `0x${hex}`)) : ENTITIES[all] ?? all));
 
 /** "07/23/2026" in Ljubljana, "23/07/2026" in Zagreb */
 export const isoDate = (text: string, [y, m, d]: [number, number, number]) => {

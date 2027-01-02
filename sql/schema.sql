@@ -160,7 +160,7 @@ ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS dividends_checked_at BIGINT NOT 
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_checked_at BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS results_tried TEXT;  -- newest report that was read, so that a large file is not downloaded twice
 
--- Table: announcements (titles and links of what companies published in the last months)
+-- Table: announcements (titles and links of what companies published)
 CREATE TABLE IF NOT EXISTS announcements (
     stock_isin CHAR(12) NOT NULL REFERENCES stocks(isin) ON DELETE CASCADE,
     language CHAR(2) NOT NULL,   -- Ljubljana has both 'sl' and 'en', Zagreb only 'en'
@@ -171,6 +171,34 @@ CREATE TABLE IF NOT EXISTS announcements (
     PRIMARY KEY (stock_isin, language, id)
 );
 ALTER TABLE sync_state ADD COLUMN IF NOT EXISTS news_checked_at BIGINT NOT NULL DEFAULT 0;
+
+-- Table: articles (what the media and the companies' own websites wrote: title, short text and link, never the whole article)
+CREATE TABLE IF NOT EXISTS articles (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source TEXT NOT NULL,        -- id from backend/src/config/newsSources.ts
+    url TEXT NOT NULL UNIQUE,
+    published TIMESTAMPTZ NOT NULL,
+    day_only BOOLEAN NOT NULL DEFAULT FALSE,  -- the source gives no time
+    title TEXT NOT NULL,
+    summary TEXT,
+    tags TEXT,                   -- keywords of the source, only used to find the companies
+    business BOOLEAN NOT NULL,   -- from a business section
+    added_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS articles_by_date ON articles (published DESC);
+-- Table: article_stocks (which companies an article is about)
+CREATE TABLE IF NOT EXISTS article_stocks (
+    article_id BIGINT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+    stock_isin CHAR(12) NOT NULL REFERENCES stocks(isin) ON DELETE CASCADE,
+    PRIMARY KEY (article_id, stock_isin)
+);
+CREATE INDEX IF NOT EXISTS articles_of_stock ON article_stocks (stock_isin);
+-- Table: news_sources (when each source was last read)
+CREATE TABLE IF NOT EXISTS news_sources (
+    source TEXT PRIMARY KEY,
+    read_at TIMESTAMPTZ,         -- last time it worked
+    error TEXT                   -- of the last try, empty when it worked
+);
 
 -- Table: ai_chats (conversations with the local AI)
 CREATE TABLE IF NOT EXISTS ai_chats (
