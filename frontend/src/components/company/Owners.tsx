@@ -68,8 +68,12 @@ export function LargestOwners({ data, theme, onAll }: { data: CompanyOwners; the
   );
 }
 
+/** The register in Zagreb shows the ten largest accounts of today, but only to people: it asks whether you are a robot */
+const Register = () => <p className="mt-3 text-muted"><a className="text-accent underline" href="https://www.skdd.hr/portal/f?p=100:52" target="_blank" rel="noopener noreferrer">{t("The ten largest accounts today")}</a>: {t("choose the company on the page of the Croatian share register.")}</p>;
+
 /** Who owns the company, from its newest yearly report that says so */
-export default function Owners({ data, theme, worth, shares, mine, hideMoney }: {
+export default function Owners({ data, theme, worth, shares, mine, hideMoney, inRegister }: {
+  /** Traded in Zagreb */ inRegister: boolean;
   /** Null when it isn't known, undefined when it could not be loaded */ data: CompanyOwners | null | undefined; theme: Theme; /** Market value */ worth: number | null; shares: number | null;
   /** How many shares the user has */ mine: number; hideMoney: boolean;
 }) {
@@ -78,6 +82,7 @@ export default function Owners({ data, theme, worth, shares, mine, hideMoney }: 
     <div className="max-w-prose rounded-xl border border-line p-4">
       <p>{t("The app doesn’t know the owners of this company, because there is no recent yearly report that names them.")}</p>
       <p className="mt-2 text-muted">{t("Look for its reports under About the company.")}</p>
+      {inRegister && <Register />}
     </div>
   );
   const kinds = ownerKinds(data);
@@ -94,6 +99,7 @@ export default function Owners({ data, theme, worth, shares, mine, hideMoney }: 
           {worth !== null && ` ${t("The amounts use the price of today.")}`}
         </p>
         <OwnersPie data={data} theme={theme} worth={worth} />
+        {inRegister && <Register />}
       </section>
       <div className="grid gap-x-10 gap-y-6 @2xl:grid-cols-2">
         <section>

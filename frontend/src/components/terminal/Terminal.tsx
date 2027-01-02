@@ -370,8 +370,9 @@ export default function Terminal({ language: saved }: { language: Language }) {
         // a screen has no chart to show, so it runs as soon as everything it needs is there
         if (!hasChart(linkedScript)) setLinkedScreen(linkedScript);
       }
-      if (window.location.search) window.history.replaceState(null, "", `/${window.location.hash}`);
-      if (openLinked) window.location.hash = COMPANY + encodeURIComponent(openLinked);
+      // in one step, because the router could drop an address that is set right after this
+      if (window.location.search) window.history.replaceState(null, "", `/${openLinked ? COMPANY + encodeURIComponent(openLinked) : window.location.hash}`);
+      if (openLinked) { setStudied(openLinked); setOpened(openLinked); }
       setWork(next);
       setReady(true);
       // With the backend unreachable nothing was loaded, so nothing may be overwritten either

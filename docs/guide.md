@@ -408,7 +408,7 @@ The tab **Owners** shows a pie chart of the owners, and a list with the part of 
 - **Your part** appears if you own shares of it.
 - **Announced since then** has links to later announcements about changed voting rights. The list itself stays as it was in the report.
 
-The lists come with the app, so new ones arrive with an update of the app and not by themselves. All Slovenian companies have one. Some Croatian companies have none, because they have no recent report that a computer can read.
+The lists come with the app, so new ones arrive with an update of the app and not by themselves. All Slovenian companies have one. Some Croatian companies have none, because they have no recent report that a computer can read. For Croatian companies, a link opens the Croatian share register, which shows the ten largest accounts of today.
 
 #### Comparison
 Choose a company from the list, or one of the same sector. The app remembers your choice for each company. The column **usually** is the middle value of the company's past years, and a tick marks the best number of a row. Under **Valuation**, a dashed line in the chart shows the same.

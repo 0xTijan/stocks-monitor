@@ -408,7 +408,7 @@ Zavihek **Lastniki** pokaže tortni graf lastnikov ter seznam z deležem in dana
 - **Vaš delež** se pokaže, če imate delnice podjetja.
 - **Objavljeno pozneje** ima povezave do poznejših objav o spremembah glasovalnih pravic. Seznam ostane tak, kot je bil v poročilu.
 
-Seznami so del aplikacije, zato novi pridejo z njeno posodobitvijo in ne sami. Imajo ga vsa slovenska podjetja. Nekatera hrvaška ga nimajo, ker nimajo novejšega poročila, ki bi ga računalnik lahko prebral.
+Seznami so del aplikacije, zato novi pridejo z njeno posodobitvijo in ne sami. Imajo ga vsa slovenska podjetja. Nekatera hrvaška ga nimajo, ker nimajo novejšega poročila, ki bi ga računalnik lahko prebral. Pri hrvaških podjetjih povezava odpre hrvaški register delnic, ki pokaže deset največjih računov danes.
 
 #### Primerjava
 Izberite podjetje s seznama ali eno iz istega sektorja. Aplikacija si izbiro zapomni za vsako podjetje posebej. Stolpec **običajno** je srednja vrednost preteklih let podjetja, kljukica pa označi najboljše število v vrstici. Pod **Vrednotenje** isto pokaže črtkana črta na grafu.

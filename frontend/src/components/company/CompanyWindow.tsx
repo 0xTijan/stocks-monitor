@@ -183,7 +183,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
         </div>
       );
     } else if (tab === "about") content = <About instrument={instrument} shares={shown.total} />;
-    else if (tab === "owners") content = <Owners data={data.owners} theme={theme} worth={shown.total && price !== null ? shown.total * price : null} shares={shown.total} mine={position?.owned ?? 0} hideMoney={hideMoney} />;
+    else if (tab === "owners") content = <Owners inRegister={instrument.country === "Croatia"} data={data.owners} theme={theme} worth={shown.total && price !== null ? shown.total * price : null} shares={shown.total} mine={position?.owned ?? 0} hideMoney={hideMoney} />;
     else if (tab === "compare") content = <Compare instrument={instrument} numbers={numbers} instruments={instruments} chosen={compared} onChosen={onCompared} onOpen={onOpen} />;
     else if (tab === "fair") content = <FairValue instrument={instrument} numbers={numbers} />;
     else if (tab === "dividends") content = (
