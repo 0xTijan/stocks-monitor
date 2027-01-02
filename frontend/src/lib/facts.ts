@@ -1,5 +1,5 @@
 import type { Backtest, Item } from "@/types/types";
-import { Instrument, loadMarket, loadReported, loadTradingDays, toInstrument } from "./api";
+import { Instrument, loadAllReported, loadLastDay, loadMarket, loadReported, loadTradingDays, toInstrument } from "./api";
 import { aYear, gainsOf, growth, years } from "./backtest";
 import { check, evaluate } from "./evaluator";
 import { simple, type Text } from "./language";
@@ -190,6 +190,47 @@ async function market(instruments: Instrument[]): Promise<Facts[]> {
     { title: text("Best of the day"), head, rows: up.slice(0, 5).map(row) },
     { title: text("Worst of the day"), head, rows: down.slice(-5).reverse().map(row) },
   ].filter((f) => f.rows.length > 0);
+}
+
+const SEVERAL_TIMES = 3;
+/** What happened on the exchanges on the last trading day, for the recap on the main page */
+async function marketDay(instruments: Instrument[]): Promise<Facts[]> {
+  const [day, all, reported] = await Promise.all([loadLastDay(), loadMarket(), loadAllReported().catch(() => ({} as Awaited<ReturnType<typeof loadAllReported>>))]);
+  if (!day || day.stocks.length === 0) throw new Error("There are no prices yet.");
+  const stats = new Map(all.map((s) => [s.symbol, s]));
+  const byName = new Map(instruments.map((i) => [i.symbol, i]));
+  const name = (symbol: string) => byName.get(symbol)?.name ?? symbol;
+  const traded = day.stocks.filter((s) => s.change !== null).map((s) => ({ ...s, change: s.change! })).sort((a, b) => b.change - a.change);
+  const [up, down] = [traded.filter((s) => s.change > 0), traded.filter((s) => s.change < 0)];
+  const long = (symbol: string): Cell[] => { const p = stats.get(symbol)?.periods; return [num(p?.week, "percent"), num(p?.ytd, "percent")]; };
+  const head = [text("Name"), text("Day"), text("1 week"), text("This year")];
+  const row = (s: { symbol: string; change: number | null }): Cell[] => [byName.get(s.symbol)?.kind === "index" ? s.symbol : name(s.symbol), num(s.change, "percent"), ...long(s.symbol)];
+  const busiest = [...day.stocks].filter((s) => s.turnover).sort((a, b) => b.turnover! - a.turnover!).slice(0, 3);
+  const unusual = day.stocks.filter((s) => s.turnover && s.usual && s.turnover > 20_000 && s.turnover > SEVERAL_TIMES * s.usual && !busiest.includes(s))
+    .sort((a, b) => b.turnover! / b.usual! - a.turnover! / a.usual!).slice(0, 2);
+  const soon = new Date(Date.parse(day.date) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const stocks = instruments.filter((i) => i.kind === "stock");
+  const other: Cell[] = [
+    ...day.stocks.flatMap(({ symbol }) => { const s = stats.get(symbol); return !s || s.high <= s.low ? [] : s.last >= s.high ? [text("{name} closed at its highest price of a year.", { name: name(symbol) })] : s.last <= s.low ? [text("{name} closed at its lowest price of a year.", { name: name(symbol) })] : []; }).slice(0, 6),
+    ...stocks.flatMap((i) => (reported[i.isin]?.dividends ?? []).filter(([ex]) => ex >= day.date && ex <= soon).map(([date, amount]) => text("{name}: from {date} on, buyers no longer get the dividend of {amount} EUR for one share.", { name: i.name, date, amount }))).slice(0, 5),
+    ...stocks.flatMap((i) => (reported[i.isin]?.results ?? []).filter(([date]) => date === day.date).map(([, amount]) => text("{name} published its yearly results: {amount} EUR of earnings for one share.", { name: i.name, amount }))).slice(0, 5),
+  ];
+  return [
+    { title: text("The trading day {date}", { date: day.date }), head, rows: [
+      ...day.indexes.filter((i) => ["SBITOP", "CBX"].includes(i.symbol)).map(row), ...instruments.filter((i) => i.kind === "metal").map(row),
+    ] },
+    { title: text("Companies that were traded"), rows: [[text("Went up"), num(up.length, "number")], [text("Went down"), num(down.length, "number")], [text("Didn’t change"), num(traded.length - up.length - down.length, "number")],
+      [text("Traded together"), num(sum(day.stocks.map((s) => s.turnover ?? 0)), "big")]] },
+    { title: text("Best of the day"), head, rows: up.slice(0, 4).map(row) },
+    { title: text("Worst of the day"), head, rows: down.slice(-4).reverse().map(row) },
+    { title: text("Most traded"), head: [text("Name"), text("Turnover"), text("Day")], rows: busiest.map((s) => [name(s.symbol), num(s.turnover, "big"), num(s.change, "percent")]) },
+    { title: text("Traded much more than usual"), head: [text("Name"), text("Turnover"), text("Times the usual")], rows: unusual.map((s) => [name(s.symbol), num(s.turnover, "big"), num(Math.round((s.turnover! / s.usual!) * 10) / 10, "number")]) },
+    { title: text("What else"), rows: other.map((c) => [c]) },
+  ].filter((f) => f.rows.length > 0);
+}
+export async function lookAtMarket(instruments: Instrument[]): Promise<Looked> {
+  const ask = "market day";
+  try { return { ask, facts: await marketDay(instruments) }; } catch (e) { return { ask, facts: [], problem: e instanceof Error ? e.message : String(e) }; }
 }
 
 /** The chosen portfolio, or all together */
@@ -484,7 +525,7 @@ function written(cell: Cell): string {
     case "gain": return `${plus}${plain(n, 2)} EUR`;
     case "percent": return `${plus}${plain(n, 2)}%`;
     case "part": return `${plain(n, 2)}%`;
-    case "big": return Math.abs(n) >= 1e9 ? `${plain(n / 1e9)} billion EUR` : `${plain(n / 1e6)} million EUR`;
+    case "big": return Math.abs(n) >= 1e9 ? `${plain(n / 1e9)} billion EUR` : Math.abs(n) >= 1e6 ? `${plain(n / 1e6)} million EUR` : `${Math.round(n / 1000)} thousand EUR`;
     default: return plain(n);
   }
 }

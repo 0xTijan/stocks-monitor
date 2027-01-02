@@ -5,6 +5,7 @@ import { ButtonHTMLAttributes, CSSProperties, ReactNode, useEffect, useRef, useS
 
 const PATHS = {
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14m5 12 4.5 4.5",
+  minus: "M5 12h14",
   plus: "M12 5v14M5 12h14",
   close: "M6 6l12 12M18 6 6 18",
   check: "M5 12.5l4.5 4.5L19 7.5",

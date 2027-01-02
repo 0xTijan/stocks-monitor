@@ -153,6 +153,8 @@ Brez `AI_MODEL` v aplikaciji ni nobene UI.
 ### Na strani portfelja
 **Vprašajte o portfelju** je pod grafom. Govori o portfelju, ki ste ga izbrali zgoraj, ali o vseh skupaj.
 
+**Trg na kratko.** Po vsakem trgovalnem dnevu UI na glavni strani napiše še nekaj stavkov o celotnem trgu: indeksi, koliko podjetij je zraslo in padlo, največji premiki, kje je bilo največ prometa ter dividende in rezultati tistega dne. Štejejo le podjetja, s katerimi se je res trgovalo, zato se števila lahko razlikujejo od tistih ob črti trga. Kliknite naslov in povzetek se skrije do naslednjega trgovalnega dne. Izklopite ga v **Nastavitvah** s stikalom **Trg na kratko**.
+
 **Dan na kratko.** Po vsakem trgovalnem dnevu UI nad grafom napiše nekaj stavkov: kako je šlo vašemu portfelju v primerjavi z indeksom, kaj ga je najbolj premaknilo in kaj je še novega, na primer dividenda v naslednjih 30 dneh, najvišja ali najnižja cena leta ali novice vaših skript.
 
 - Napiše se, ko je aplikacija prvič odprta z novimi cenami, in se shrani, zato je naslednjič takoj na voljo. Vsi vaši portfelji štejejo skupaj.
@@ -268,6 +270,8 @@ Odprete ga z gumbom **Poslovanje** na kartici podjetja ali v podrobnostih delnic
 | **Rezultati** | Prihodke, dobiček, marže in denar |
 | **Bilanca** | Kaj podjetje ima, koliko dolguje in kako varno je |
 | **Dividende** | Po letih, delež dobička in vsako posebej |
+| **Primerjava** | Podjetje ob svoji preteklosti in ob največ štirih drugih |
+| **Poštena cena** | Računalo za ceno, ki bi bila danes prava |
 | **O podjetju** | Opis, poročila v obliki PDF in zadnje objave |
 
 - **Kliknite vrstico** in videli boste, kaj število pomeni, ter njegov graf po letih.
@@ -276,6 +280,31 @@ Odprete ga z gumbom **Poslovanje** na kartici podjetja ali v podrobnostih delnic
 - **Popravi števila** omogoči, da kliknete katero koli število in vpišete drugega. Dobi zvezdico, aplikacija pa ga nikoli ne spremeni. **Nazaj na število iz poročila** popravek prekliče. Tu lahko dodate tudi leto.
 
 Števila veljajo za celo skupino in za cela leta, iz uradnih letnih poročil, večinoma od leta 2019 ali 2020. Četrtletna poročila so samo povezave. Banke in zavarovalnice imajo druge vrstice, ker je dolg njihov posel. Za 14 podjetij v Zagrebu ni poročila, ki bi ga računalnik znal prebrati, zato lahko njihova števila le vpišete.
+
+#### Ocena
+**Pregled** se začne z oceno v štirih delih: cena, rast, varnost in dividende. Vsak ima pet pravil, izpolnjeno pravilo pa prinese točko. Kliknite del in prebrali boste njegova pravila s številom, ki je odločilo.
+
+| Del | Pravila |
+| --- | --- |
+| **Cena** | P/E pod 15, P/E nižji kot običajno, P/B pod 1,5, EV/EBITDA pod 8, prosti denarni tok vsaj 5 % cene |
+| **Rast** | Prihodki in čisti dobiček so v zadnjem letu zrasli, prihodki so rasli za vsaj 3 % in čisti dobiček za vsaj 5 % na leto, donosnost kapitala vsaj 10 % |
+| **Varnost** | Kapital vsaj 40 % vsega premoženja, neto dolg pod 3-letno EBITDA, kratkoročni količnik nad 1, nobeno leto z izgubo, prosti denarni tok nad ničlo |
+| **Dividende** | Donos vsaj 3 %, donos vsaj 5 %, izplačana v vsakem od zadnjih 5 let, višja kot 3 leta prej, največ 75 % dobička |
+
+Banke in zavarovalnice imajo svoja pravila za ceno in varnost. Banka na primer potrebuje 8 % kapitala in ne 40 %.
+
+Pravilo, za katero manjka število, ne šteje, zato je ocena lahko 12 od 17. Del z manj kot tremi znanimi pravili nima ocene. Pravila so enaka za zelo različna podjetja, zato naj bo ocena začetek iskanja in ne odločitev.
+
+**Kaj izstopa** v stavkih pove najpomembnejše, na primer da je dolg visok ali da je bila dividenda znižana. Tudi to sledi iz stalnih pravil in ne iz UI. Kliknite stavek in videli boste njegova števila.
+
+#### Moja naložba
+Če imate podjetje v portfelju, **Pregled** pokaže tudi vaš del letnega dobička ter P/E in dividendni donos pri ceni, ki ste jo plačali. Zneski ostanejo skriti, če ste jih skrili v portfelju.
+
+#### Primerjava
+Izberite podjetje s seznama ali eno iz istega sektorja. Aplikacija si izbiro zapomni za vsako podjetje posebej. Stolpec **običajno** je srednja vrednost preteklih let podjetja, kljukica pa označi najboljše število v vrstici. Pod **Vrednotenje** isto pokaže črtkana črta na grafu.
+
+#### Poštena cena
+Vpišite, kako hitro bo po vašem rasel dobiček, koliko let, kakšen P/E bo podjetje takrat imelo in kakšen donos želite. Aplikacija začne s previdnimi števili iz preteklosti. Dobite ceno za danes, rast, ki jo pričakuje prava cena, in tabelo, kaj se zgodi, če se motite. Dividende niso vštete.
 
 ### Dividende in dobiček na delnico
 **Aplikacija že ima pretekle dividende in dobičke na delnico** za 36 podjetij: za slovenska večinoma od let 2014 do 2018, za hrvaška od leta 2021. Nove dividende in letne rezultate poišče sama na straneh borz.

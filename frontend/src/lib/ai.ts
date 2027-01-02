@@ -315,13 +315,17 @@ export async function ask({ symbols, look, onLooked, question = "", ...given }: 
   return { text, fixes, looked };
 }
 
-/** A few sentences about the last trading day, from the lookup "today" */
-export async function writeSummary({ known, looked, ...request }: Pick<Ask, "signal" | "onText"> & { known: Parameters<typeof rules>[0]; looked: Looked[] }): Promise<string> {
+const WANTED = {
+  portfolio: "Write three or four short sentences: first how the portfolio did that day and how the index did, then the one or two investments that moved it the most, then what else is important, if there is anything.",
+  main: "Write three to five short sentences about the whole market: first how the indexes did and whether more companies went up or down, then the companies that rose and fell the most, then where the most was traded, then what else is important, if there is anything. Don't explain why a price moved, because nobody told you.",
+};
+/** A few sentences about the last trading day, from what was looked up about it */
+export async function writeSummary({ known, looked, about, ...request }: Pick<Ask, "signal" | "onText"> & { about: keyof typeof WANTED; known: Parameters<typeof rules>[0]; looked: Looked[] }): Promise<string> {
   const text = await stream({
     ...request,
     messages: [{ role: "system", content: rules(known) }, {
       role: "user",
-      content: `${found(looked)}\n\n[The app asks for the summary of that trading day, which the user reads on the portfolio page. Write three or four short sentences: first how the portfolio did that day and how the index did, then the one or two investments that moved it the most, then what else is important, if there is anything. Copy the numbers and dates exactly, and use only these facts. No greeting, title, list, lookup, script or advice. Write the answer in ${getLanguage() === "sl" ? "Slovenian" : "English"}.]`,
+      content: `${found(looked)}\n\n[The app asks for the summary of that trading day, which the user reads on the ${about} page. ${WANTED[about]} Copy the numbers and dates exactly, and use only these facts. No greeting, title, list, lookup, script or advice. Write the answer in ${getLanguage() === "sl" ? "Slovenian" : "English"}.]`,
     }],
   });
   const words = parts(text).filter((p) => p.code === null).map((p) => p.text.trim()).join("\n\n");

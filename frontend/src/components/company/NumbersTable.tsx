@@ -3,7 +3,7 @@
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { deleteNumber, saveNumber } from "@/lib/api";
 import { typed } from "@/lib/format";
-import { Group, Moment, Row, Scale, show } from "@/lib/fundamentals";
+import { Group, Moment, Row, Scale, show, usual } from "@/lib/fundamentals";
 import { t } from "@/lib/language";
 import { parseNumber } from "@/lib/portfolio";
 import { Button, Icon, inputClass, PrimaryButton } from "../terminal/ui";
@@ -16,7 +16,8 @@ export const toBars = (columns: Moment[], row: Row) =>
   columns.slice(0, MOST_BARS).reverse().map((m) => ({ label: m.year === "today" ? t("Today") : columns.length > 8 ? `’${String(m.year).slice(2)}` : String(m.year), value: row.of(m) }));
 
 /** A table of numbers over the years. The chosen row is explained and drawn above it. */
-export default function NumbersTable({ isin, groups, columns, scale, sources = {}, picked, onPick, editing, onChanged }: {
+export default function NumbersTable({ isin, groups, columns, scale, sources = {}, picked, onPick, editing, onChanged, withUsual }: {
+  /** Shows what is usual for this company */ withUsual?: boolean;
   isin: string; groups: Group[]; columns: Moment[]; scale: Scale;
   /** Links to the reports, by year */ sources?: Record<string, string | null>;
   picked: string | null; onPick: (key: string) => void;
@@ -29,6 +30,7 @@ export default function NumbersTable({ isin, groups, columns, scale, sources = {
   useEffect(() => { if (!editing) setCell(null); }, [editing]);
   useEffect(() => { if (cell) form.current?.scrollIntoView({ block: "nearest" }); }, [cell]);
   if (!row) return null;
+  const past = withUsual && row.unit !== "money" ? usual(columns.filter((c) => c.year !== "today"), row.of) : null;
   // where most numbers are of another kind, the few sums of money say their unit themselves
   const inMoney = rows[0].unit === "money";
   const hasTyped = columns.some((c) => rows.some((r) => r.main && c.typed.includes(r.main)));
@@ -43,8 +45,9 @@ export default function NumbersTable({ isin, groups, columns, scale, sources = {
             <div>
               <h3 className="font-display text-base font-semibold">{t(row.label)}</h3>
               <p className="mt-1 text-muted">{editing ? t("Choose a number in the table to correct it.") : t(row.about)}</p>
+              {past && !editing && <p className="mt-2 flex items-center gap-2"><span aria-hidden className="w-5 border-t border-dashed border-ink/70" />{t("Usually {n}, the middle of {years} years", { n: show(past.value, row.unit, scale, true), years: past.years })}</p>}
             </div>
-            <Bars bars={toBars(columns, row)} format={(v) => show(v, row.unit, scale, true)} label={t(row.label)} />
+            <Bars bars={toBars(columns, row)} format={(v) => show(v, row.unit, scale, true)} label={t(row.label)} usual={past?.value} />
           </div>
         )}
       </div>

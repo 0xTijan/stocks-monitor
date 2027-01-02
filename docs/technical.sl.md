@@ -216,6 +216,16 @@ V `frontend/src/lib/fundamentals.ts` je vsaka vrstica okna z razlago in formulo.
 
 - **Danes** je najnovejša cena z najnovejšim letom in dividendami zadnjih 365 dni. Preteklo leto ima svojo zadnjo ceno in svoja števila.
 - **Število delnic** je današnje, brez tistih v lasti podjetja samega. Izhaja iz dobička lastnikov, deljenega z dobičkom na delnico. Kadar za starejše leto ni znano, P/B in druge vrednosti, ki ga potrebujejo, manjkajo, ker je bilo delnic morda več ali manj.
+- **Ocena** in stavki pod *Kaj izstopa* so stalna pravila v `score.ts`. Pravilo je izpolnjeno, neizpolnjeno ali neznano, neznana pa ne štejejo. Stavki imajo težo in pokaže se sedem najtežjih.
+- **Običajno** je mediana preteklih let, vsaj treh. **Rast na leto** je letna stopnja v največ petih in vsaj treh letih, na obeh koncih pa mora biti dobiček.
+- **Poštena cena** v `fairValue.ts` diskontira ceno po *n* letih. *g* je rast, *r* pa donos, ki ga želi uporabnik:
+
+```math
+V = \frac{\text{EPS} \cdot (1+g)^n \cdot \text{PE}}{(1+r)^n}
+\qquad
+g_{\text{pričakovana}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n} (1+r) - 1
+```
+
 - **Slovenska imena** vrstic v `lineNames.json` so večinoma uradna, iz poročil. Vrstice hrvaških podjetij, ki ga nimajo, ostanejo v angleščini.
 - **Poročila in objave** prebere `companyNews.ts` s SEOneta in EHO, ko odprete zavihek. Zapomni si jih za tri ure in jih ne shrani.
 
@@ -237,6 +247,7 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /reported`, `/reported/:isin` | Dividende in dobičke na delnico: vseh podjetij za pogon ali enega z viri |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Jih spremeni, tudi z `/results` |
 | `GET /fundamentals/:isin` | Letni izkazi enega podjetja v evrih, najnovejše leto najprej |
+| `GET /market/last-day` | S čim se je trgovalo zadnji dan, z običajnim prometom |
 | `GET /fundamentals/:isin/news` | Povezave do poročil in objav, `?language=sl` |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Popravi eno glavno število ali popravek razveljavi |
 | `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
@@ -299,6 +310,7 @@ Model teče v Ollami. Zaledje (`services/ai.ts`) sporočila samo posreduje, zato
 - **Števila se preverijo.** `strangeNumbers` vsako število v odgovoru primerja s podatki in pogovorom, tudi zaokroženo in v obeh načinih zapisa. Ne more pa vedeti, ali je pravo število uporabljeno na napačnem mestu.
 - **Tveganja** najdejo pravila v `risks` in ne model. Ta dobi samo seznam in ga ubesedi.
 - **Vnosi z besedilom** pridejo kot blok `entry`, z vrsticami, kot je `buy KRKG shares=10 price=182.5 date=2026-12-30`. `lib/entryText.ts` jih prebere, izračuna, kar je treba (`total=`, `each=`, `shares=all`), in vsako število primerja s tem, kar je napisal uporabnik. Pokaže jih `AiEntries.tsx`, njihov gumb pa odpre izpolnjen `EntryDialog`. Shrani samo ta obrazec. Vnos z isto vrsto, podjetjem, datumom in številom velja za shranjenega.
+- **Trg na kratko** uporablja isti `useSummary.ts` s podatki iz `lookAtMarket` in se shrani pod `marketSummary`. `GET /market/last-day` vrne le tisto, s čimer se je zadnji dan trgovalo, ker je shranjena sprememba drugih podjetij od starejšega dne. Počaka, da je dan na kratko končan, zato model nikoli ne piše obojega hkrati.
 - **Dan na kratko** napiše `useSummary.ts`. Počaka na cene in novice skript, naloži podatke `today` in z `writeSummary` prosi za nekaj stavkov. Rezultat se shrani v `user_data` pod `summary`, z dnevom, uro, jezikom in vrednostjo portfelja. Znova se napiše za nov trgovalni dan, za drug jezik ali po 17. uri, če dan še ni bil končan in se je vrednost spremenila. Vprašanje v klepetu ga ustavi, po odgovoru pa se začne znova.
 - **Dva klepeta, ista pravila.** Klepeta ob skripti in na strani portfelja imata ista `rules`, zato Ollama ohrani, kar je že prebrala. Razlikujeta se le stavek o strani in portfelj, ki se pregleda.
 - **Preverjanje in popravljanje.** `ask` v odgovoru poišče skripte in jih da funkciji `check`, tako kot urejevalnik. Ob napaki dobi model sporočilo pogona in skripto napiše znova, največ dvakrat. Zamenja se samo skripta, besedilo okoli nje ostane.

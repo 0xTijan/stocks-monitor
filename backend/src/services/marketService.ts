@@ -29,6 +29,25 @@ export const tradingDays = async (count: number): Promise<string[]> => {
     return rows.map(r => r.date);
 };
 
+/**
+ * What was traded on the newest day. Companies that nobody traded are not in it: the change that is saved with them is from an older day.
+ * `usual` is the average turnover of the days on which it was traded in the two months before.
+ */
+export const lastDay = async () => {
+    const [date] = await tradingDays(1);
+    if (!date) return null;
+    const [{ rows: stocks }, { rows: indexes }] = await Promise.all([
+        pool.query<{ symbol: string; change: number | null; turnover: number | null; usual: number | null }>(
+            `SELECT s.symbol, p.change_prev_close_percentage::float8 AS change, p.turnover::float8 AS turnover,
+                    (SELECT AVG(b.turnover)::float8 FROM daily_prices b WHERE b.stock_isin = s.isin AND b.date < p.date AND b.date > p.date - 60) AS usual
+             FROM daily_prices p JOIN stocks s ON s.isin = p.stock_isin WHERE p.date = $1 AND s.mic <> 'METAL' AND ${VISIBLE} ORDER BY s.symbol`, [date]),
+        pool.query<{ symbol: string; change: number | null }>(
+            `SELECT i.symbol, v.change_prev_close_percentage::float8 AS change
+             FROM index_values v JOIN indexes i ON i.isin = v.index_isin WHERE v.date = $1 AND ${VISIBLE} ORDER BY i.symbol`, [date]),
+    ]);
+    return { date, stocks, indexes };
+};
+
 /** Performance of every stock and index, measured from the same dates so that they can be ranked */
 export const marketOverview = async () => {
     const { rows } = await pool.query<Row>(

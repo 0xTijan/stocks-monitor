@@ -112,6 +112,8 @@ button:disabled {
     box-shadow: var(--edge), var(--float);
   }
   section.surface:not([aria-label="Market"]), div.surface { overflow: hidden; }
+  section.recap { margin-bottom: 0.625rem; }
+  @media (width < 48rem) { section.recap { margin-bottom: 0.375rem; } }
   .sheet { overflow: visible; border-radius: 0; background: none; }
   /* a folded market has no separator to keep the distance */
   .surface[aria-label="Market"]:not(:has(+ .gap)), & > div:has(+ nav) { margin-bottom: 0.625rem; }

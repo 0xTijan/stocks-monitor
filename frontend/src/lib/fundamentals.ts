@@ -1,5 +1,5 @@
 // What the window of a company shows: the numbers of its yearly reports, and what follows from them
-import type { Reported } from "./api";
+import type { Instrument, Reported } from "./api";
 import { formatDigits, formatPrice, withEuro, withPercent } from "./format";
 import { getLanguage, t, Text } from "./language";
 
@@ -26,7 +26,7 @@ export interface Moment {
   before: Moment | null;
 }
 
-const has = (v: number | null | undefined): v is number => v !== null && v !== undefined;
+export const has = (v: number | null | undefined): v is number => v !== null && v !== undefined;
 /** A part, when both are known and it means something: a company with negative equity has no return on it */
 const ratio = (a: number | null | undefined, b: number | null | undefined) => (has(a) && has(b) && b > 0 ? a / b : null);
 const percent = (a: number | null | undefined, b: number | null | undefined) => { const r = ratio(a, b); return r === null ? null : r * 100; };
@@ -35,8 +35,8 @@ const growth = (pick: (m: Moment) => number | null | undefined) => (m: Moment) =
   return has(now) && has(before) && before > 0 && now >= 0 ? (now / before - 1) * 100 : null;
 };
 
-const ebitda = ({ main }: Moment) => (has(main.operating_profit) && has(main.depreciation) ? main.operating_profit + main.depreciation : null);
-const netDebt = ({ main }: Moment) => (has(main.debt) && has(main.cash) ? main.debt + (main.leases ?? 0) - main.cash : null);
+export const ebitda = ({ main }: Moment) => (has(main.operating_profit) && has(main.depreciation) ? main.operating_profit + main.depreciation : null);
+export const netDebt = ({ main }: Moment) => (has(main.debt) && has(main.cash) ? main.debt + (main.leases ?? 0) - main.cash : null);
 const freeCash = ({ main }: Moment) => (has(main.operating_cash) && has(main.investments) ? main.operating_cash - main.investments : null);
 const marketValue = ({ price, shares }: Moment) => (has(price) && has(shares) ? price * shares : null);
 /** What the whole company would cost: its shares, its net debt, and the part of others in its subsidiaries */
@@ -160,13 +160,13 @@ function perShare(year: number, { results, dividends }: Reported, thisYear: numb
     dividends: year < thisYear && year >= first ? sum(paid.map((d) => d.now)) : null,
   };
 }
-/** Every year with a dividend, also those without a report */
+/** Every year since the first dividend, also those without one or without a report */
 export function dividendMoments(years: Moment[], reported: Reported, closes: Record<string, number>): Moment[] {
   const thisYear = new Date().getFullYear();
   const known = [...reported.dividends.map((d) => Number(d.ex.slice(0, 4))), ...years.map((m) => m.year as number)].filter((y) => y < thisYear);
   if (!known.length) return [];
   const all: Moment[] = [];
-  for (let year = Math.min(...known); year <= Math.max(...known); year++) {
+  for (let year = Math.min(...known); year <= (reported.dividends.length > 0 ? thisYear - 1 : Math.max(...known)); year++) {
     const same = years.find((m) => m.year === year);
     const before = all.at(-1) ?? null;
     all.push(same ? { ...same, before } : { year, kind: years[0]?.kind ?? "company", main: {}, typed: [], price: closes[year] ?? null, shares: null, before, ...perShare(year, reported, thisYear) });
@@ -184,6 +184,42 @@ export function today(years: Moment[], reported: Reported, price: number | null,
     year: "today", kind: newest?.kind ?? "company", main: newest?.main ?? {}, typed: newest?.typed ?? [], before: null, price, shares: newest?.shares ?? shares,
     eps: last?.now ?? null, dividends: reported.dividends.length > 0 ? sum(paid.map((d) => d.now)) : null,
   };
+}
+
+/** What was loaded about one company, ready to be shown */
+export interface Loaded { years: YearNumbers[]; closes: Record<string, number>; reported: Reported }
+export interface Numbers { kind: Kind; years: YearNumbers[]; /** The newest first */ all: Moment[]; now: Moment; dividends: Moment[]; scale: Scale; /** Shares of today */ total: number | null }
+/** `added`: years without any number yet, to type in */
+export function numbersOf({ marketCap, price }: Instrument, data: Loaded, added: number[] = []): Numbers {
+  const { reported, closes } = data;
+  const kind = data.years[0]?.kind ?? "company";
+  const empty = (year: number): YearNumbers => ({ year, kind, currency: "EUR", published: null, source: null, main: {}, lines: [], typed: [], shares: null });
+  const years = [...data.years, ...added.filter((y) => data.years.every((d) => d.year !== y)).map(empty)].sort((a, b) => b.year - a.year);
+  const all = moments(years, reported, closes);
+  const total = marketCap && price ? marketCap / price : null;
+  return { kind, years, all, total, now: today(all, reported, price, total), dividends: dividendMoments(all, reported, closes), scale: scaleFor(data.years, marketCap) };
+}
+
+// ---- over several years
+
+const ROWS = [VALUATION, RESULTS, BALANCE, DIVIDENDS].flatMap((groups) => groups.flatMap((g) => g.rows));
+export const rowOf = (key: string, kind: Kind) => ROWS.find((r) => r.key === key && (!r.only || r.only.includes(kind)));
+export const valueOf = (key: string, m: Moment) => rowOf(key, m.kind)?.of(m) ?? null;
+
+/** The middle one of past years, which one strange year can't move. It needs three years. */
+export function usual(all: Moment[], of: Row["of"]): { value: number; years: number } | null {
+  const values = all.flatMap((m) => of(m) ?? []).sort((a, b) => a - b);
+  if (values.length < 3) return null;
+  const middle = values.length >> 1;
+  return { value: values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2, years: values.length };
+}
+/** In percent a year, over up to five years. It needs three, and a profit at both ends. */
+export function yearlyGrowth(all: Moment[], of: Row["of"]): { value: number; years: number } | null {
+  const end = all[0];
+  const start = end && all.findLast((m) => (end.year as number) - (m.year as number) <= 5 && has(of(m)));
+  if (!end || !start) return null;
+  const [a, b, years] = [of(start)!, of(end), (end.year as number) - (start.year as number)];
+  return years < 3 || a <= 0 || !has(b) || b < 0 ? null : { value: ((b / a) ** (1 / years) - 1) * 100, years };
 }
 
 // ---- writing them

@@ -216,6 +216,16 @@ Amounts are saved in the currency of the report. `/api/fundamentals` turns kuna 
 
 - **Today** is the newest price with the newest year, and dividends of the last 365 days. A past year has its last price and its own numbers.
 - **The number of shares** is that of today without those the company itself owns. It follows from the owners' profit divided by the earnings per share. If those of an older year are not known, its P/B and other values that need the shares are missing, because there may have been more or fewer.
+- **The score** and the sentences under *What stands out* are fixed rules in `score.ts`. A rule is met, not met or unknown, and unknown ones don't count. The sentences have a weight, and the seven heaviest are shown.
+- **Usual** is the median of the past years, with at least three. **Growth in a year** is the yearly rate over at most five and at least three years, and needs a profit at both ends.
+- **The fair value** in `fairValue.ts` discounts the price after *n* years. *g* is the growth, and *r* the return that the user wants:
+
+```math
+V = \frac{\text{EPS} \cdot (1+g)^n \cdot \text{PE}}{(1+r)^n}
+\qquad
+g_{\text{expected}} = \left(\frac{P}{\text{EPS} \cdot \text{PE}}\right)^{1/n} (1+r) - 1
+```
+
 - **Slovenian names** of the lines in `lineNames.json` are mostly the official ones from the reports. Lines of Croatian companies without one keep their English name.
 - **Reports and announcements** come from `companyNews.ts`, which reads SEOnet and EHO when the tab is opened. They are remembered for three hours and not saved.
 
@@ -237,6 +247,7 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /reported`, `/reported/:isin` | Dividends and earnings per share: of all companies for the engine, or of one with its sources |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Changes them, also with `/results` |
 | `GET /fundamentals/:isin` | The yearly statements of one company, the newest year first, in euros |
+| `GET /market/last-day` | What was traded on the newest day, with the turnover that is usual |
 | `GET /fundamentals/:isin/news` | Links to its reports and announcements, `?language=sl` |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Corrects one main number, or takes the correction back |
 | `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
@@ -299,6 +310,7 @@ The model runs in Ollama. The backend (`services/ai.ts`) only passes messages on
 - **Numbers are checked.** `strangeNumbers` compares every number of an answer with the facts and the conversation, rounded and in both ways of writing. It can't know if a right number is used in the wrong place.
 - **Risks** are found by the rules in `risks`, not by the model. It only gets the list and puts it in words.
 - **Entries by text** come as a block `entry`, with lines such as `buy KRKG shares=10 price=182.5 date=2026-12-30`. `lib/entryText.ts` reads them, does the calculations (`total=`, `each=`, `shares=all`) and compares every number with what the user wrote. `AiEntries.tsx` shows them, and its button opens `EntryDialog` filled in. Only that form saves. An entry with the same type, company, date and number counts as saved.
+- **The market in short** uses the same `useSummary.ts` with the facts of `lookAtMarket`, and is saved under `marketSummary`. `GET /market/last-day` only returns what was traded on the newest day, because the saved change of other companies is from an older day. It waits until the day in short is done, so the model never writes both at once.
 - **The day in short** is written by `useSummary.ts`. It waits for prices and the news of the scripts, loads the lookup `today`, and asks for a few sentences with `writeSummary`. The result is saved in `user_data` under `summary`, with the day, the time, the language and the value of the portfolio. It is written again for a new trading day, another language, or after 17:00 if the day wasn't over and the value has changed. A question in a chat stops it, and it starts again after the answer.
 - **Two chats, the same rules.** The chats of the script panel and of the portfolio page have the same `rules`, so Ollama keeps what it has read. Only the sentence about the page differs, and which portfolio is looked at.
 - **Check and correct.** `ask` finds the scripts in an answer and gives them to `check`, like the editor. If there is a mistake, the model gets the message of the engine and writes the script again, up to two times. Only the block is replaced, the text around it stays.

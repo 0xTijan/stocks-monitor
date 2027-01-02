@@ -35,10 +35,10 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Gold and silver:** daily prices in euros, per ounce or gram, on the charts, in scripts and in your portfolio.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
 - **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk, a comparison with an index, and reports from your own scripts.
-- **Fundamentals:** a window for each company with its valuation, results, balance sheet and dividends over the years, its reports and announcements. Every number can be corrected.
+- **Fundamentals:** a window for each company with its valuation, results, balance sheet and dividends over the years, its reports and announcements. With a score by rules you can read, a comparison with other companies, and a fair value calculator. Every number can be corrected.
 - **Lists and layouts:** your own lists of companies, lists that a script fills, columns of your choice, and saved chart setups.
 - **Script:** screen and chart stocks with the [scripting language](parser/docs.md), with more than 70 ready scripts and an editor that helps while you type. The chart and the script stay in step.
-- **Local AI:** ask about companies, prices, results and your portfolio, have a script written, or add a purchase to your portfolio with one sentence, in English or Slovenian. It also sums up each trading day for your portfolio. A model in [Ollama](https://ollama.com) on your computer answers, the app looks up the numbers and checks the scripts. Put `AI_MODEL=gemma4:12b` in `backend/.env` to turn it on.
+- **Local AI:** ask about companies, prices, results and your portfolio, have a script written, or add a purchase to your portfolio with one sentence, in English or Slovenian. It also sums up each trading day for the whole market and for your portfolio. A model in [Ollama](https://ollama.com) on your computer answers, the app looks up the numbers and checks the scripts. Put `AI_MODEL=gemma4:12b` in `backend/.env` to turn it on.
 - **Strategy tests:** try a strategy on past prices, with broker fees and against an index.
 - **Your own indicators and news:** save your indicators and scripts, and let the app tell you when a company starts to match one.
 - **Settings:** English or Slovenian, two page layouts (Market and Classic), nineteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.

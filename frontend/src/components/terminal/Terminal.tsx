@@ -4,7 +4,7 @@ import { Language, setLanguage, t, tData, Text } from "@/lib/language";
 import { Look, LOOK_CLASS, saveLook } from "@/lib/look";
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PriceChart, { ChartStyle, Range } from "@/components/chart/PriceChart";
-import { AiStatus, downloadNewPrices, Instrument, loadAi, loadInstruments, loadLogos, loadMarket, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
+import { AiStatus, downloadNewPrices, Instrument, loadAi, loadInstruments, loadLogos, loadMarket, loadTradingDays, loadUserData, onlyCountry, saveMetalUnit, saveUserData } from "@/lib/api";
 import { ChartModel, configModel, ModelLine, scriptModel, shownConfig } from "@/lib/chartModel";
 import { Drawing, Tool } from "@/lib/drawings";
 import { clearPriceCache, evaluate, ScriptMistake } from "@/lib/evaluator";
@@ -33,7 +33,9 @@ import Market from "./Market";
 import NewsDialog from "./NewsDialog";
 import CompanyWindow from "@/components/company/CompanyWindow";
 import { useDownloads, useNews } from "./useNews";
-import { Summary, useSummary } from "./useSummary";
+import { portfolioDay, Summary, useSummary } from "./useSummary";
+import MarketRecap from "./MarketRecap";
+import { look as lookUp, lookAtMarket } from "@/lib/facts";
 import DaySummary from "./DaySummary";
 import Mistake from "./Mistake";
 import BacktestResult from "./BacktestResult";
@@ -73,7 +75,7 @@ const BOTTOM = 280;
 const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; portfolio: PortfolioView }
+interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; /** The AI writes about the whole market too */ recap: boolean; /** The day whose summary was folded */ recapFolded: string | null; portfolio: PortfolioView }
 
 const START: Workspace = {
   config: {
@@ -129,8 +131,11 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, recap: true, recapFolded: null, portfolio: START_VIEW });
   const [summary, setSummary] = useState<Summary | null>(null);
+  /** The companies that each one is compared with in its window */
+  const [compared, setCompared] = useState<Record<string, string[]>>({});
+  const [marketSummary, setMarketSummary] = useState<Summary | null>(null);
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -309,6 +314,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
         setOwn(ownIndicators());
         if (saved.news) loadNews.current(saved.news as News);
         setSummary((saved.summary as Summary | undefined) ?? null);
+        setCompared((saved.compared as Record<string, string[]> | undefined) ?? {});
+        setMarketSummary((saved.marketSummary as Summary | undefined) ?? null);
         setMeasures((saved.measures as Measure[] | undefined) ?? []);
         setScripts((saved.scripts as OwnScript[] | undefined) ?? []);
         setLists((saved.watchlists as WatchlistData[] | undefined) ?? []);
@@ -482,10 +489,24 @@ export default function Terminal({ language: saved }: { language: Language }) {
   });
   const shownPortfolio = portfolio.data?.portfolios.find((p) => p.id === panels.portfolio.shown);
   const portfolioChat = useChat({ place: "portfolio", known, script: "", page: "The user is on the portfolio page.", sources: { ...sources, shown: shownPortfolio?.id ?? null } });
+  const canWrite = ready && checked && !updating && !news.running && ai?.state === "ready";
+  const isTalking = chat.step !== null || portfolioChat.step !== null;
+  const ownDay = useMemo(() => portfolioDay(portfolio.data), [portfolio.data]);
   const daySummary = useSummary({
-    ready: ready && checked && !updating && !news.running && panels.summary && ai?.state === "ready", busy: chat.step !== null || portfolioChat.step !== null,
-    saved: summary, onSaved: setSummary, sources: { ...sources, shown: null }, known,
+    id: "summary", about: "portfolio", day: ownDay, ready: canWrite && panels.summary, busy: isTalking,
+    saved: summary, onSaved: setSummary, lookUp: () => lookUp("today", { ...sources, shown: null }, false), known,
   });
+  // the market of the last trading day. Gold is left out of the key, because its price changes all the time.
+  const [marketDate, setMarketDate] = useState<string | null>(null);
+  useEffect(() => { if (ready) loadTradingDays().then(({ days }) => setMarketDate(days[0] ?? null), () => {}); }, [ready, instruments]);
+  const marketDay = useMemo(() => ({
+    date: marketDate, key: `${marketDate} ${instruments.reduce((n, i) => n + (i.kind === "metal" ? 0 : i.price ?? 0), 0).toFixed(2)}`,
+  }), [marketDate, instruments]);
+  const marketRecap = useSummary({
+    id: "marketSummary", about: "main", day: marketDay, ready: canWrite && panels.recap, busy: isTalking || daySummary.writing || daySummary.isDue,
+    saved: marketSummary, onSaved: setMarketSummary, lookUp: () => lookAtMarket(instruments), known,
+  });
+  const recapDate = marketRecap.current?.date ?? marketDate;
   const showChat = () => {
     setPhoneTab("chat");
     setPanels((p) => ({ ...p, bottom: true, chat: true }));
@@ -805,6 +826,9 @@ export default function Terminal({ language: saved }: { language: Language }) {
       {!isClassic && (panels.market || tab === "market") && <Splitter label={t("Height of the market")} direction="y" target="before" min={120} minOther={bottomSize + 260} quiet gap
         className={tab === "market" ? "" : "max-md:hidden"} onResize={(size) => setSize("market", size)} onReset={() => setSize("market", undefined)} />}
 
+      {hasAi && panels.recap && <MarketRecap summary={marketRecap} open={panels.recapFolded === null || panels.recapFolded !== recapDate}
+        onOpen={(open) => setPanels((p) => ({ ...p, recapFolded: open ? null : recapDate }))} className={tab === "market" ? "flex" : "hidden md:flex"} />}
+
       <div className="flex min-h-0 flex-1">
         {isClassic && <DrawingColumn tool={tool} disabled={!item} count={itemDrawings.length} width={sizes.tools} onTool={setTool} onClear={clearDrawings} />}
         {isClassic && <Splitter label={t("Width of the drawing tools")} direction="x" target="before" min={TOOLS_WIDTH} max={200} className="max-md:hidden"
@@ -959,13 +983,14 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {popup?.kind === "symbol" && <SymbolSearch title={t("Change symbol")} instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
+        <Settings ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} recap={panels.recap} onRecap={(on) => setPanels((p) => ({ ...p, recap: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />
       )}
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
-      {popup?.kind === "company" && companyOf(popup.symbol) && <CompanyWindow instrument={companyOf(popup.symbol)!} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }} onClose={() => setPopup(null)} />}
+      {popup?.kind === "company" && companyOf(popup.symbol) && <CompanyWindow key={popup.symbol} instrument={companyOf(popup.symbol)!} instruments={instruments} position={positions?.find((p) => p.symbol === popup.symbol)} hideMoney={panels.portfolio.hideMoney}
+        compared={compared[popup.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [popup.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }} onClose={() => setPopup(null)} />}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}

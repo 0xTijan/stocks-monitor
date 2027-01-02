@@ -106,6 +106,15 @@ export const loadMarket = () => getJson<Stat[]>("/api/market");
 export const downloadNewPrices = () =>
   getJson<{ updated: number; upToDate: number; failed: string[]; downloaded: number }>("/daily-update");
 
+export interface TradedDay {
+  date: string; stocks: { symbol: string; change: number | null; turnover: number | null; /** On a day when it is traded */ usual: number | null }[];
+  indexes: { symbol: string; change: number | null }[];
+}
+/** Only what was really traded on the newest day */
+export const loadLastDay = () => getJson<TradedDay | null>("/api/market/last-day");
+/** Dividends [ex-date, euros] and results [published, euros] of every company, by ISIN */
+export const loadAllReported = () => getJson<Record<string, { dividends: [string, number][]; results: [string, number][] }>>("/api/reported");
+
 /** The newest days with prices, the last one first, and when the backend last downloaded something (unix ms) */
 export const loadTradingDays = () => getJson<{ days: string[]; downloaded: number }>("/api/market/days");
 

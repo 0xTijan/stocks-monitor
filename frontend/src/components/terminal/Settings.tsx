@@ -97,12 +97,14 @@ function FeesForm({ fees, onFees }: { fees: BrokerFees | null; onFees: (fees: Br
   );
 }
 
-export default function Settings({ ai, summary, onSummary, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+export default function Settings({ ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
   /** Null when no model is set */
   ai: AiStatus | null;
   /** Written by the AI, once a day */
   summary: boolean;
   onSummary: (on: boolean) => void;
+  recap: boolean;
+  onRecap: (on: boolean) => void;
   known: Known;
   layout: PageLayout;
   glass: boolean;
@@ -205,6 +207,12 @@ export default function Settings({ ai, summary, onSummary, known, layout, glass,
           <div><h3 className="font-semibold">{t("Open on your phone")}</h3><p className="text-xs text-muted">{t("Scan a code to use the app there")}</p></div>
           <Button className="border border-line" onClick={() => setPhone(true)}>{t("Show QR code")}</Button>
         </section>
+        {ai && (
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 hover:border-muted">
+            <span><span className="block font-semibold">{t("The market in short")}</span><span className="block text-xs text-muted">{t("After each trading day, the AI writes a few sentences about the whole market")}</span></span>
+            <input type="checkbox" role="switch" className="switch" checked={recap} onChange={(e) => onRecap(e.target.checked)} />
+          </label>
+        )}
         {ai && (
           <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 border-line px-3 py-2 hover:border-muted">
             <span><span className="block font-semibold">{t("The day in short")}</span><span className="block text-xs text-muted">{t("After each trading day, the AI writes a few sentences about your portfolio")}</span></span>

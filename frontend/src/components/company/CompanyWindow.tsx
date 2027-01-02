@@ -1,23 +1,27 @@
 "use client";
 
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { Instrument, loadFundamentals, loadReported, Reported } from "@/lib/api";
+import { Instrument, loadFundamentals, loadReported } from "@/lib/api";
 import { changeColor, formatDate, formatPercent, formatPrice } from "@/lib/format";
 import {
-  BALANCE, dividendMoments, DIVIDENDS, Group, Moment, moments, Part, RESULTS, Row, rowsFor, scaleFor, show, today, VALUATION, YearNumbers,
+  BALANCE, DIVIDENDS, Group, Loaded, Moment, numbersOf, Part, RESULTS, Row, rowsFor, show, VALUATION,
 } from "@/lib/fundamentals";
 import { t, Text } from "@/lib/language";
+import { Position } from "@/lib/portfolio";
 import Logo from "../terminal/Logo";
 import { Button, Dialog, Icon } from "../terminal/ui";
 import About from "./About";
 import Bars from "./Bars";
+import Compare from "./Compare";
+import FairValue from "./FairValue";
+import { MyPosition, Score, StandsOut } from "./Judgement";
 import NumbersTable, { toBars } from "./NumbersTable";
 import ReportedLists from "./ReportedLists";
 import Statement from "./Statement";
 
-export type CompanyTab = "overview" | "valuation" | "results" | "balance" | "dividends" | "about";
+export type CompanyTab = "overview" | "valuation" | "results" | "balance" | "dividends" | "compare" | "fair" | "about";
 const TABS: [CompanyTab, Text][] = [
-  ["overview", "Overview"], ["valuation", "Valuation"], ["results", "Results"], ["balance", "Balance sheet"], ["dividends", "Dividends"], ["about", "About the company"],
+  ["overview", "Overview"], ["valuation", "Valuation"], ["results", "Results"], ["balance", "Balance sheet"], ["dividends", "Dividends"], ["compare", "Comparison"], ["fair", "Fair value"], ["about", "About the company"],
 ];
 const INCOME: Part[] = ["income", "cash"];
 const POSITION: Part[] = ["balance"];
@@ -29,13 +33,15 @@ const TILES: [CompanyTab, string][] = [
 const DRAWN: [CompanyTab, string][] = [["results", "revenue"], ["results", "owners_profit"], ["results", "free_cash"], ["balance", "owners_equity"], ["dividends", "dividend"]];
 
 /** Everything the app knows about the business of a company */
-export default function CompanyWindow({ instrument, start = "overview", onReported, onClose }: {
-  instrument: Instrument; start?: CompanyTab;
+export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", onReported, onClose }: {
+  instrument: Instrument; instruments: Instrument[]; start?: CompanyTab;
+  /** What the user owns of it */ position: Position | undefined; hideMoney: boolean;
+  /** Symbols it was compared with the last time */ compared: string[]; onCompared: (symbols: string[]) => void; /** The window of another company */ onOpen: (symbol: string) => void;
   /** Dividends or earnings per share were changed, which scripts use too */ onReported: () => void;
   onClose: () => void;
 }) {
   const { isin, price } = instrument;
-  const [data, setData] = useState<{ years: YearNumbers[]; closes: Record<string, number>; reported: Reported } | null>(null);
+  const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState(start);
   const [picked, setPicked] = useState<Partial<Record<CompanyTab, string>>>({});
@@ -56,17 +62,9 @@ export default function CompanyWindow({ instrument, start = "overview", onReport
 
   const shown = useMemo(() => {
     if (!data) return null;
-    const { reported, closes } = data;
-    const kind = data.years[0]?.kind ?? "company";
-    const empty = (year: number): YearNumbers => ({ year, kind, currency: "EUR", published: null, source: null, main: {}, lines: [], typed: [], shares: null });
-    const years = [...data.years, ...added.filter((y) => data.years.every((d) => d.year !== y)).map(empty)].sort((a, b) => b.year - a.year);
-    const all = moments(years, reported, closes);
-    const total = instrument.marketCap && price ? instrument.marketCap / price : null;
-    return {
-      kind, years, all, total, now: today(all, reported, price, total), dividends: dividendMoments(all, reported, closes), scale: scaleFor(data.years, instrument.marketCap),
-      sources: Object.fromEntries(years.map((y) => [y.year, y.source])),
-    };
-  }, [data, added, instrument.marketCap, price]);
+    const numbers = numbersOf(instrument, data, added);
+    return { ...numbers, numbers, sources: Object.fromEntries(numbers.years.map((y) => [y.year, y.source])) };
+  }, [data, added, instrument]);
 
   const go = (to: CompanyTab, row?: string) => { setTab(to); if (row) setPicked((p) => ({ ...p, [to]: row })); };
   const heading = (
@@ -83,14 +81,14 @@ export default function CompanyWindow({ instrument, start = "overview", onReport
 
   let content: ReactNode = <p className={failed ? "text-down" : "text-muted"}>{failed ? t("Could not reach the backend. Is the app still running?") : t("Loading…")}</p>;
   if (shown && data) {
-    const { kind, years, all, now, dividends, scale, sources } = shown;
+    const { kind, years, all, now, dividends, scale, sources, numbers } = shown;
     const withToday = [now, ...all];
-    const groups: Record<Exclude<CompanyTab, "overview" | "about">, Group[]> =
+    const groups: Record<Exclude<CompanyTab, "overview" | "compare" | "fair" | "about">, Group[]> =
       { valuation: rowsFor(VALUATION, kind), results: rowsFor(RESULTS, kind), balance: rowsFor(BALANCE, kind), dividends: rowsFor(DIVIDENDS, kind) };
     const columns: Record<keyof typeof groups, Moment[]> = { valuation: withToday, results: all, balance: all, dividends };
     const table = (of: keyof typeof groups, canEdit = false) => (
       <NumbersTable isin={isin} groups={groups[of]} columns={columns[of]} scale={scale} sources={of === "dividends" ? {} : sources} picked={picked[of] ?? null}
-        onPick={(key) => go(of, key)} editing={canEdit && editing} onChanged={reload} />
+        onPick={(key) => go(of, key)} editing={canEdit && editing} onChanged={reload} withUsual={of === "valuation"} />
     );
     const oldest = all.at(-1)?.year as number | undefined;
     const newest = all[0]?.year as number | undefined;
@@ -113,6 +111,11 @@ export default function CompanyWindow({ instrument, start = "overview", onReport
       </div>
     );
 
+    /** Opens the tab that has this row */
+    const openRow = (key: string) => {
+      const of = (["dividends", "valuation", "results", "balance"] as const).find((g) => groups[g].some((x) => x.rows.some((r) => r.key === key)));
+      if (of) go(of, key);
+    };
     if (tab === "overview") {
       const find = ([of, key]: [CompanyTab, string]) => {
         const row = groups[of as keyof typeof groups].flatMap((g) => g.rows).find((r) => r.key === key);
@@ -128,6 +131,8 @@ export default function CompanyWindow({ instrument, start = "overview", onReport
       content = (
         <div className="space-y-5">
           {all.length === 0 && nothing}
+          {all.length > 0 && <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2"><Score numbers={numbers} /><StandsOut numbers={numbers} onRow={openRow} /></div>}
+          {position && position.owned > 0 && <MyPosition numbers={numbers} position={position} price={price} hideMoney={hideMoney} />}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{TILES.flatMap(find).map(tile)}</div>
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
             {DRAWN.flatMap(find).filter(({ of, row }) => columns[of as keyof typeof groups].some((m) => row.of(m) !== null)).slice(0, 4).map(({ of, row }) => (
@@ -146,6 +151,8 @@ export default function CompanyWindow({ instrument, start = "overview", onReport
         </div>
       );
     } else if (tab === "about") content = <About instrument={instrument} shares={shown.total} />;
+    else if (tab === "compare") content = <Compare instrument={instrument} numbers={numbers} instruments={instruments} chosen={compared} onChosen={onCompared} onOpen={onOpen} />;
+    else if (tab === "fair") content = <FairValue instrument={instrument} numbers={numbers} />;
     else if (tab === "dividends") content = (
       <>
         {dividends.length > 0 && <div className="mb-6">{table("dividends")}</div>}

@@ -153,6 +153,8 @@ Without `AI_MODEL` there is no AI in the app.
 ### On the portfolio page
 **Ask about your portfolio** is under the chart. It talks about the portfolio that you have chosen above, or about all of them together.
 
+**The market in short.** After each trading day, the AI also writes a few sentences about the whole market, on the main page: the indexes, how many companies went up and down, the biggest moves, where the most was traded, and dividends or results of that day. Only companies that were really traded count, so the numbers can differ from those next to the market line. Click the title to fold it until the next trading day. To turn it off, open **Settings** and switch off **The market in short**.
+
 **The day in short.** After each trading day, the AI writes a few sentences above the chart: how your portfolio did against the index, what moved it the most, and what else there is, such as a dividend in the next 30 days, a highest or lowest price of a year, or news from your scripts.
 
 - It is written the first time the app is open with the new prices, and then saved, so it is there at once the next time. All your portfolios count together.
@@ -268,6 +270,8 @@ Open it with **Fundamentals** on the card of a company, in the details of a hold
 | **Results** | Revenue, profit, margins and cash |
 | **Balance sheet** | What the company has, what it owes, and how safe that is |
 | **Dividends** | By year, the share of the profit, and every single one |
+| **Comparison** | The company next to its own past, and next to up to four others |
+| **Fair value** | A calculator for the price that would be right today |
 | **About the company** | A description, its reports as PDF and its latest announcements |
 
 - **Click a row** to see what the number means, and a chart of it over the years.
@@ -276,6 +280,31 @@ Open it with **Fundamentals** on the card of a company, in the details of a hold
 - **Correct the numbers** lets you click any number and type in another one. It gets a star, and the app never changes it. **Back to the number of the report** takes it back. Here you can also add a year.
 
 The numbers are for the whole group and for whole years, from the official yearly reports, mostly since 2019 or 2020. Reports of quarters are only linked. Banks and insurers have other rows, because debt is their business. Of 14 companies in Zagreb there is no report that a computer can read, so you can only type their numbers in.
+
+#### The score
+**Overview** starts with a score in four parts: price, growth, safety and dividends. Each has five rules, and a rule that is met gives a point. Click a part to read its rules, with the number that decided each one.
+
+| Part | Rules |
+| --- | --- |
+| **Price** | P/E below 15, P/E lower than usual, P/B below 1.5, EV/EBITDA below 8, free cash flow at least 5% of the price |
+| **Growth** | Revenue and net profit grew in the last year, revenue grew by at least 3% and net profit by at least 5% a year, return on equity at least 10% |
+| **Safety** | Equity at least 40% of everything, net debt below 3 years of EBITDA, current ratio above 1, no year with a loss, free cash flow above zero |
+| **Dividends** | Yield at least 3%, yield at least 5%, paid in each of the last 5 years, higher than 3 years before, at most 75% of the profit |
+
+Banks and insurers have their own rules for price and safety. For example, a bank needs equity of 8% and not 40%.
+
+A rule whose number is missing doesn't count, so a score can be 12 of 17. A part with fewer than three known rules has no score. The rules are the same for very different companies, so use the score to start looking, not to decide.
+
+**What stands out** says the most important things in sentences, such as a debt that is high or a dividend that was lowered. These follow from fixed rules too, not from the AI. Click one to see its numbers.
+
+#### My position
+If you own the company, **Overview** also shows your part of its yearly profit, and P/E and the dividend yield at the price that you paid. Amounts stay hidden if you hid them in the portfolio.
+
+#### Comparison
+Choose a company from the list, or one of the same sector. The app remembers your choice for each company. The column **usually** is the middle value of the company's past years, and a tick marks the best number of a row. Under **Valuation**, a dashed line in the chart shows the same.
+
+#### Fair value
+Type in how fast you think earnings will grow, for how many years, which P/E the company will have then, and what return you want. The app starts with careful numbers from the past. You get a price for today, the growth that the real price expects, and a table of what happens if you are wrong. Dividends are not counted.
 
 ### Dividends and earnings per share
 **The app comes with past dividends and earnings per share** of 36 companies: for Slovenian ones mostly since 2014 to 2018, for Croatian ones since 2021. It looks for new dividends and yearly results by itself, on the websites of the exchanges.
