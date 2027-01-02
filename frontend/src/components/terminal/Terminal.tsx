@@ -33,6 +33,8 @@ import Market from "./Market";
 import NewsDialog from "./NewsDialog";
 import ReportedDialog from "./ReportedDialog";
 import { useDownloads, useNews } from "./useNews";
+import { Summary, useSummary } from "./useSummary";
+import DaySummary from "./DaySummary";
 import Mistake from "./Mistake";
 import BacktestResult from "./BacktestResult";
 import ResultsTable from "./ResultsTable";
@@ -71,7 +73,7 @@ const BOTTOM = 280;
 const CHAT = 380;
 
 /** `phonePage` is the layout on narrow screens, which fits other things than a wide one */
-interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; portfolio: PortfolioView }
+interface Panels { page: PageLayout; phonePage: PageLayout; glass: boolean; market: boolean; sidebar: boolean; lens: string; /** Measures in the lists. Without any, they follow the market line. */ columns: string[]; bottom: boolean; /** Next to the script and results */ chat: boolean; sizes: Sizes; panes: Record<string, number>; watchlist: string; layout: string | null; marks: boolean; /** Written by the AI, once a day */ summary: boolean; portfolio: PortfolioView }
 
 const START: Workspace = {
   config: {
@@ -127,7 +129,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const [language, setLanguageState] = useState(saved);
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<Workspace>(START);
-  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, portfolio: START_VIEW });
+  const [panels, setPanels] = useState<Panels>({ page: "market", phonePage: "classic", glass: false, market: true, sidebar: true, lens: "day", columns: [], bottom: false, chat: false, sizes: {}, panes: {}, watchlist: "all", layout: null, marks: true, summary: true, portfolio: START_VIEW });
+  const [summary, setSummary] = useState<Summary | null>(null);
   const [lists, setLists] = useState<WatchlistData[]>([]);
   const [layouts, setLayouts] = useState<Layout[]>([]);
   const [drawings, setDrawings] = useState<Record<string, Drawing[]>>({});
@@ -305,6 +308,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
         setOwnIndicators((saved.indicators as OwnIndicator[] | undefined) ?? []);
         setOwn(ownIndicators());
         if (saved.news) loadNews.current(saved.news as News);
+        setSummary((saved.summary as Summary | undefined) ?? null);
         setMeasures((saved.measures as Measure[] | undefined) ?? []);
         setScripts((saved.scripts as OwnScript[] | undefined) ?? []);
         setLists((saved.watchlists as WatchlistData[] | undefined) ?? []);
@@ -471,13 +475,17 @@ export default function Terminal({ language: saved }: { language: Language }) {
   useEffect(() => { connectAi(); }, [connectAi]);
   const hasAi = ai !== null && ai.state !== "off";
   const mistake = error instanceof ScriptMistake && error.script === editor ? error : null;
-  const sources = { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, results: { items: results, test: test?.result ?? null } };
+  const sources = { instruments, portfolio: portfolio.data, hideMoney: panels.portfolio.hideMoney, news: news.items, results: { items: results, test: test?.result ?? null } };
   const chat = useChat({ place: "script", known, script: editor, problem: mistake?.english,
     page: `${script ? "" : `The chart shows ${config.symbol}.`}${test ? " The results of a strategy test are on the page." : results ? ` The results of a script are on the page: ${results.length} found.` : ""}`,
     sources: { ...sources, shown: null },
   });
   const shownPortfolio = portfolio.data?.portfolios.find((p) => p.id === panels.portfolio.shown);
   const portfolioChat = useChat({ place: "portfolio", known, script: "", page: "The user is on the portfolio page.", sources: { ...sources, shown: shownPortfolio?.id ?? null } });
+  const daySummary = useSummary({
+    ready: ready && checked && !updating && !news.running && panels.summary && ai?.state === "ready", busy: chat.step !== null || portfolioChat.step !== null,
+    saved: summary, onSaved: setSummary, sources: { ...sources, shown: null }, known,
+  });
   const showChat = () => {
     setPhoneTab("chat");
     setPanels((p) => ({ ...p, bottom: true, chat: true }));
@@ -750,6 +758,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           actions={<>{newsButton}{refreshButton}{settingsButton}</>}
           chat={hasAi && <AiChat ai={ai} chat={portfolioChat} known={known} place="portfolio" topic="" hasResults={false} script={editor} hasMistake={false} running={running} {...entryTools} onRetryConnection={connectAi}
             onInsert={(code) => { showCharts(); insertScript(code); }} onRun={(code) => { showCharts(); setEditor(code); runScript(code); }} />}
+          summary={hasAi && panels.summary && <DaySummary summary={daySummary} several={(portfolio.data?.portfolios.length ?? 0) > 1} />}
           reports={{ scripts, onScripts: changeScripts, own, refresh, only, onRun: (code) => { showCharts(); setEditor(code); runScript(code); }, onEditor: () => { showCharts(); showPanel("script"); } }}
           entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onCharts={showCharts}
           onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
@@ -946,7 +955,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
 
       {popup?.kind === "symbol" && <SymbolSearch title={t("Change symbol")} instruments={instruments} initial={popup.initial} allowRatio onPick={pickSymbol} onClose={() => setPopup(null)} />}
       {popup?.kind === "preferences" && (
-        <Settings ai={hasAi ? ai : null} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
+        <Settings ai={hasAi ? ai : null} summary={panels.summary} onSummary={(on) => setPanels((p) => ({ ...p, summary: on }))} known={known} layout={layout} isPhone={isPhone} fees={fees} onFees={(next) => { setFees(next); save("fees", next); if (test) runScript(test.script, next); }} glass={panels.glass} onGlass={(on) => setPanels((p) => ({ ...p, glass: on }))} marks={panels.marks} onMarks={(on) => setPanels((p) => ({ ...p, marks: on }))} theme={themeChoice} onTheme={chooseTheme} language={language} onLanguage={changeLanguage} metalUnit={getMetalUnit()} onMetalUnit={changeMetalUnit}
           onResetSizes={Object.values(sizes).some((v) => v !== undefined) || Object.keys(panels.panes).length > 0 ? () => setPanels((p) => ({ ...p, sizes: {}, panes: {} })) : undefined}
           onClose={() => setPopup(null)}
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />

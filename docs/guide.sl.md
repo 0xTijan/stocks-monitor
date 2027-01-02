@@ -139,6 +139,7 @@ Brez `AI_MODEL` v aplikaciji ni nobene UI.
 | *Kaj se je zgodilo na trgu?* | Indekse ter najboljša in najslabša podjetja zadnjega dne |
 | *Katero podjetje ima najvišji dividendni donos?* | Najde ga skripta |
 | *Kako gre mojemu portfelju? Kdaj sem kupil Krko?* | Vaše naložbe, donose in vnose |
+| *Kaj se je zadnji dan zgodilo z mojim portfeljem?* | Dan v primerjavi z indeksom in kaj ga je premaknilo |
 | *Kakšna so tveganja v mojem portfelju?* | Kaj izstopa po stalnih pravilih, glejte spodaj |
 | *Kaj mi povedo ti rezultati?* | Rezultate ali preizkus strategije na strani |
 
@@ -150,6 +151,14 @@ Brez `AI_MODEL` v aplikaciji ni nobene UI.
 
 ### Na strani portfelja
 **Vprašajte o portfelju** je pod grafom. Govori o portfelju, ki ste ga izbrali zgoraj, ali o vseh skupaj.
+
+**Dan na kratko.** Po vsakem trgovalnem dnevu UI nad grafom napiše nekaj stavkov: kako je šlo vašemu portfelju v primerjavi z indeksom, kaj ga je najbolj premaknilo in kaj je še novega, na primer dividenda v naslednjih 30 dneh, najvišja ali najnižja cena leta ali novice vaših skript.
+
+- Napiše se, ko je aplikacija prvič odprta z novimi cenami, in se shrani, zato je naslednjič takoj na voljo. Vsi vaši portfelji štejejo skupaj.
+- Če aplikacijo odprete, medtem ko borza še dela, se napiše znova po 17. uri, ko so cene dokončne.
+- Če se cene ali vnosi pozneje spremenijo, to piše pod povzetkom. Puščica ga napiše znova.
+- V njem ni zneskov iz vašega portfelja, samo odstotki.
+- Napiše se tudi, če ste na strani z grafi. Izklopite ga v **Nastavitvah**.
 
 **Tveganja.** Aplikacija jih preveri po stalnih pravilih, UI pa razloži, kaj je našla: ena naložba nad 25 %, tri največje nad 60 %, manj kot osem naložb, sektor nad 40 %, država nad 80 %, cena 20 % pod najvišjo v letu, portfelj, ki niha bolj kot indeks, veliko denarja in delnice, s katerimi se trguje tako malo, da bi prodaja trajala več kot pet dni. Pri tem aplikacija predpostavlja, da lahko prodate petino običajnega dnevnega prometa.
 

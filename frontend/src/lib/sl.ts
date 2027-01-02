@@ -12,6 +12,16 @@ export const SL = {
   "Double-click for the normal size.": "Dvojni klik vrne običajno velikost.",
 
   // ---- the local AI
+  "The day in short": "Dan na kratko", "All portfolios together": "Vsi portfelji skupaj", "Write it again": "Napiši znova", "The summary could not be written.": "Povzetka ni bilo mogoče napisati.",
+  "The AI is writing the summary of the day…": "UI piše povzetek dneva …", "Prices or entries have changed since this was written.": "Odkar je bil napisan, so se cene ali vnosi spremenili.",
+  "After each trading day, the AI writes a few sentences about your portfolio": "Po vsakem trgovalnem dnevu UI napiše nekaj stavkov o vašem portfelju",
+  "{name}: from {date} on, buyers no longer get the dividend of {amount} EUR for one share.": "{name}: od {date} kupci ne dobijo več dividende {amount} € na delnico.",
+  "{name} pays a dividend of {amount} EUR for one share on {date}.": "{name} izplača dividendo {amount} € na delnico {date}.",
+  "{name} closed at its highest price of a year.": "{name}: najvišji zaključni tečaj v letu dni.", "{name} closed at its lowest price of a year.": "{name}: najnižji zaključni tečaj v letu dni.",
+  "{name} published its earnings for {year}: {amount} EUR for one share.": "{name}: objavljen dobiček za {year}, {amount} € na delnico.",
+  "New in your script “{name}”: {symbols}": "Novo v vaši skripti »{name}«: {symbols}", "No longer in your script “{name}”: {symbols}": "Ni več v vaši skripti »{name}«: {symbols}",
+  "Change of the price": "Sprememba cene", "Effect on the portfolio": "Vpliv na portfelj", "The trading day {date}": "Trgovalni dan {date}", "That day": "Tisti dan",
+  "What lifted the portfolio that day": "Kaj je portfelj tisti dan dvignilo", "What pulled it down that day": "Kaj ga je tisti dan potegnilo navzdol", "What else": "Kaj še",
   "Ask about your portfolio": "Vprašajte o portfelju", "What are the risks in my portfolio?": "Kakšna so tveganja v mojem portfelju?", "How am I doing against the index?": "Kako mi gre v primerjavi z indeksom?",
   "Which investment helped me the most, and which the least?": "Katera naložba mi je najbolj pomagala in katera najmanj?",
   "You can also write what you bought, sold or received, such as “yesterday I bought 10 Krka at 250 €”. The form is filled in for you, and you save it.": "Napišete lahko tudi, kaj ste kupili, prodali ali prejeli, na primer »včeraj sem kupil 10 Krk po 250 €«. Obrazec se izpolni sam, vi pa ga shranite.",

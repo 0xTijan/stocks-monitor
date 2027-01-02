@@ -48,6 +48,7 @@ company KRKG: price, changes until now, averages, P/E, dividend yield, dividends
 prices KRKG, SBITOP from=2023-01-01 to=2023-12-31: what one or more prices did in that time, compared, with and without dividends. Without to it goes until today, without from over everything. The same day in both gives the price of that day.
 market: indexes, and the best and worst companies of the last trading day
 portfolio: what the user owns, with values, gains, and the return against the index
+today: what happened to the portfolio on the last trading day, and what moved it
 risks: what could go wrong with the portfolio, such as too much in one company
 entries KRKG: purchases, sales and dividends of the user, of one company or without a symbol of all
 results: what the page shows now, the results of a script or a strategy test
@@ -229,6 +230,16 @@ async function stream({ messages, model, think, signal, onText, onStep, until }:
   return text;
 }
 
+/** Small models forget the date of "yesterday I bought". Only if the message has one such word and no other date. */
+function withDates(text: string, question: string): string {
+  const back = [/(?<!\p{L})(?:danes|today)(?!\p{L})/iu, /(?<!\p{L})(?:včeraj|vceraj|yesterday)(?!\p{L})/iu, /(?<!\p{L})predvčerajšnjim(?!\p{L})/iu].flatMap((w, days) => (w.test(question) ? [days] : []));
+  if (back.length !== 1 || /\d{1,2}\.\s?\d{1,2}\.(?!\d)|\d{4}-\d\d/.test(question)) return text;
+  const date = dayOf(back[0]).split(" ")[1];
+  for (const p of parts(text).filter((p) => p.kind === "entry").reverse())
+    text = `${text.slice(0, p.from)}${p.code!.split("\n").map((l) => (l.trim() && !/\bdate\s*=/.test(l) ? `${l.trimEnd()} date=${date}` : l)).join("\n")}\n${text.slice(p.to)}`;
+  return text;
+}
+
 interface Lookups { /** Without it, an answer that asks for facts is returned as it is */ look?: (ask: string, isScript: boolean) => Promise<Looked>; onLooked?: (looked: Looked[]) => void; /** What the user wrote */ question?: string }
 /** Everything before a lookup is only the model talking to itself */
 const shown = (text: string) => (/^[ \t]*```l/m.test(text) || LOOKUP.test(text) && text.length < 120 ? "" : text);
@@ -275,6 +286,7 @@ export async function ask({ symbols, look, onLooked, question = "", ...given }: 
   for (const p of parts(text).reverse()) if (p.code !== null && !bare(p.code).trim()) text = `${text.slice(0, p.from).replace(/[ \t]*```[^\n]*\n$/, "")}${text.slice(p.to).replace(/^[ \t]*```[ \t]*/, "")}`;
   // the items of a later command are always those that are left, but small models like to write them
   text = text.replace(/(&\s*(?:FILTER|SORT|GROUP)\(\s*)items(?:\s*=\s*\[\s*(?:prev|items)?\s*\])?\s*,\s*/g, "$1");
+  text = withDates(text, question);
   let fixes = 0;
   const count = parts(text).filter((p) => p.code !== null).length;
   for (let n = 0; n < count; n++) {
@@ -301,4 +313,18 @@ export async function ask({ symbols, look, onLooked, question = "", ...given }: 
     }
   }
   return { text, fixes, looked };
+}
+
+/** A few sentences about the last trading day, from the lookup "today" */
+export async function writeSummary({ known, looked, ...request }: Pick<Ask, "signal" | "onText"> & { known: Parameters<typeof rules>[0]; looked: Looked[] }): Promise<string> {
+  const text = await stream({
+    ...request,
+    messages: [{ role: "system", content: rules(known) }, {
+      role: "user",
+      content: `${found(looked)}\n\n[The app asks for the summary of that trading day, which the user reads on the portfolio page. Write three or four short sentences: first how the portfolio did that day and how the index did, then the one or two investments that moved it the most, then what else is important, if there is anything. Copy the numbers and dates exactly, and use only these facts. No greeting, title, list, lookup, script or advice. Write the answer in ${getLanguage() === "sl" ? "Slovenian" : "English"}.]`,
+    }],
+  });
+  const words = parts(text).filter((p) => p.code === null).map((p) => p.text.trim()).join("\n\n");
+  if (!words) throw new Error(t("The model gave an empty answer. Try again."));
+  return words;
 }

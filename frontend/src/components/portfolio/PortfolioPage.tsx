@@ -64,7 +64,7 @@ function PortfolioForm({ start, onSave, onDelete, children }: { start?: Portfoli
   );
 }
 
-export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, chat, reports, entry, onEntry, onReload, onOpenChart, onCharts, onNotice, onUndo }: {
+export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, chat, summary, reports, entry, onEntry, onReload, onOpenChart, onCharts, onNotice, onUndo }: {
   data: PortfolioData | null;
   /** Why there is no data */
   error: string | null;
@@ -75,6 +75,8 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   actions: ReactNode;
   /** The local AI, if there is one */
   chat: ReactNode;
+  /** What the AI wrote about the last day */
+  summary: ReactNode;
   reports: ReportTools;
   /** The open form, also opened from other parts of the app */
   entry: Omit<EntryStart, "portfolio"> | null;
@@ -248,6 +250,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
             </dl>
           </div>
         </section>
+        {summary}
 
         <div className="cells grid gap-3 max-md:gap-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {full ? <div className="surface min-h-112 rounded-2xl bg-panel" /> : chart}

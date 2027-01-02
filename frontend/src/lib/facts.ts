@@ -5,6 +5,7 @@ import { check, evaluate } from "./evaluator";
 import { simple, type Text } from "./language";
 import { getMetalUnit, isMetal } from "./metals";
 import { dayGain, holdingValue, indexReturns, periodStart, type PortfolioData, positions, returns, risk, sum, track, yearlyReturn } from "./portfolio";
+import type { NewsItem } from "./news";
 import { hasChart, readable, usesPortfolio } from "./script";
 
 // What the AI can look up. It asks with a line such as "company KRKG", and everything is loaded and calculated here.
@@ -25,6 +26,8 @@ export interface Sources {
   hideMoney: boolean;
   /** The portfolio that the user looks at, or null for all together */
   shown: number | null;
+  /** From the scripts that the user follows */
+  news: NewsItem[];
   /** What the page shows now */
   results: { items: Item[] | null; test: Backtest | null };
 }
@@ -311,6 +314,48 @@ async function risks(sources: Sources): Promise<Facts[]> {
   }];
 }
 
+/** What happened to the portfolio on the last trading day. Without amounts, so that the summary can stay when they are hidden. */
+async function today(sources: Sources): Promise<Facts[]> {
+  const { portfolio: data, instruments, news } = sources;
+  const all = data && track(data, idsOf(sources));
+  if (!data || !all || all.last < 1) throw new Error("The user has no portfolio with at least two trading days yet.");
+  const day = all.dates[all.last];
+  const later = (days: number) => new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
+  const index = Object.keys(data.indexes)[0] as string | undefined;
+  const row = (name: Text, start: number): Cell[] => [text(name), num(returns(all, start)[all.last - start - 1], "percent"), num(index ? indexReturns(data.indexes[index], all.dates, start)?.[all.last - start - 1] : null, "percent")];
+  const before = all.values[all.last - 1];
+  const names = new Map([...data.companies, ...instruments].map((c) => [c.symbol, c.name]));
+  const listed = new Map(instruments.map((i) => [i.symbol, i]));
+  const moved = all.holdings.map((h) => {
+    const [old, gain] = [h.values[all.last - 1], h.values[all.last] - h.values[all.last - 1] - h.flows[all.last]];
+    return { symbol: h.symbol, change: old > 0 && h.flows[all.last] === 0 ? (gain / old) * 100 : listed.get(h.symbol)?.change, effect: before > 0 ? (gain / before) * 100 : 0 };
+  }).filter((h) => Math.abs(h.effect) >= 0.005).sort((a, b) => b.effect - a.effect);
+  const [up, down] = [moved.filter((h) => h.effect > 0).slice(0, 4), moved.filter((h) => h.effect < 0).slice(-4).reverse()];
+
+  const own = all.holdings.flatMap((h) => { const i = listed.get(h.symbol); return h.shares > 0 && i?.kind === "stock" ? [i] : []; });
+  const [stats, reported] = await Promise.all([loadMarket().catch(() => []), Promise.all(own.map((i) => loadReported(i.isin).then((r) => ({ i, r }), () => null)))]);
+  const soon = reported.flatMap((x) => (x ? x.r.dividends.flatMap((d) => [
+    ...(d.ex >= day && d.ex <= later(30) ? [{ date: d.ex, cell: text("{name}: from {date} on, buyers no longer get the dividend of {amount} EUR for one share.", { name: x.i.name, date: d.ex, amount: d.now }) }] : []),
+    ...(d.pay && d.pay >= day && d.pay <= later(30) ? [{ date: d.pay, cell: text("{name} pays a dividend of {amount} EUR for one share on {date}.", { name: x.i.name, date: d.pay, amount: d.now }) }] : []),
+  ]) : [])).sort((a, b) => a.date.localeCompare(b.date));
+  const other: Cell[] = [
+    ...stats.filter((s) => own.some((i) => i.symbol === s.symbol) && s.high > s.low).flatMap((s) => (s.last >= s.high ? [text("{name} closed at its highest price of a year.", { name: names.get(s.symbol)! })]
+      : s.last <= s.low ? [text("{name} closed at its lowest price of a year.", { name: names.get(s.symbol)! })] : [])),
+    ...soon.slice(0, 5).map((s) => s.cell),
+    ...reported.flatMap((x) => (x ? x.r.results.filter((r) => r.published && r.published > later(-7) && r.published <= later(1)).map((r) => text("{name} published its earnings for {year}: {amount} EUR for one share.", { name: x.i.name, year: String(r.year), amount: r.now })) : [])),
+    ...news.filter((n) => n.date === day).slice(0, 5).map((n) => (n.in.length > 0
+      ? text("New in your script “{name}”: {symbols}", { name: n.name, symbols: n.in.slice(0, 8).join(", ") }) : text("No longer in your script “{name}”: {symbols}", { name: n.name, symbols: n.out.slice(0, 8).join(", ") }))),
+  ];
+  const head = [text("Name"), text("Change of the price"), text("Effect on the portfolio")];
+  const rows = (list: typeof moved) => list.map((h): Cell[] => [names.get(h.symbol) ?? h.symbol, num(h.change, "percent"), num(h.effect, "percent")]);
+  return [
+    { title: text("The trading day {date}", { date: day }), head: [null, text("You"), index ?? null], rows: [row("That day", all.last - 1), row("1 week", Math.max(-1, all.dates.findLastIndex((d) => d <= later(-7)))), row("This year", periodStart(all, "YTD"))] },
+    { title: text("What lifted the portfolio that day"), head, rows: rows(up) },
+    { title: text("What pulled it down that day"), head, rows: rows(down) },
+    { title: text("What else"), rows: other.map((c) => [c]) },
+  ].filter((f) => f.rows.length > 0);
+}
+
 const KINDS: Record<string, Text> = { buy: "Purchase", sell: "Sale", dividend: "Dividend", split: "Share split", deposit: "Deposit", withdrawal: "Withdrawal", interest: "Interest", fee: "Fee" };
 function entries(sources: Sources, words: string): Facts[] {
   const { portfolio: data, hideMoney, instruments } = sources;
@@ -400,7 +445,7 @@ async function run(code: string, sources: Sources): Promise<Facts[]> {
 const dateOf = (v: string | undefined) => (v === undefined || v === "today" ? undefined : /^\d{4}$/.test(v) ? `${v}-01-01` : /^\d{4}-\d\d$/.test(v) ? `${v}-01` : v);
 
 /** The words that a lookup can start with */
-export const LOOKUPS = ["company", "prices", "market", "portfolio", "risks", "entries", "results"];
+export const LOOKUPS = ["company", "prices", "market", "portfolio", "today", "risks", "entries", "results"];
 
 /** Answers one line, or one whole script */
 export async function look(ask: string, sources: Sources, isScript: boolean): Promise<Looked> {
@@ -414,6 +459,7 @@ export async function look(ask: string, sources: Sources, isScript: boolean): Pr
       case "prices": return { ask, facts: await prices(findAll(words, sources.instruments), setting("from"), setting("to")) };
       case "market": return { ask, facts: await market(sources.instruments) };
       case "portfolio": return { ask, facts: portfolio(sources) };
+      case "today": return { ask, facts: await today(sources) };
       case "risks": return { ask, facts: await risks(sources) };
       case "entries": return { ask, facts: entries(sources, words) };
       case "results": return { ask, facts: shown(sources) };

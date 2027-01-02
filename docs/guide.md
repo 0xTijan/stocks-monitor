@@ -139,6 +139,7 @@ Without `AI_MODEL` there is no AI in the app.
 | *What happened on the market?* | Indexes, and the best and worst companies of the last day |
 | *Which company has the highest dividend yield?* | A script finds it |
 | *How is my portfolio doing? When did I buy Krka?* | Your holdings, returns and entries |
+| *What happened to my portfolio on the last day?* | The day against the index, and what moved it |
 | *What are the risks in my portfolio?* | What stands out by fixed rules, see below |
 | *What do these results tell me?* | The results or the strategy test on the page |
 
@@ -150,6 +151,14 @@ Without `AI_MODEL` there is no AI in the app.
 
 ### On the portfolio page
 **Ask about your portfolio** is under the chart. It talks about the portfolio that you have chosen above, or about all of them together.
+
+**The day in short.** After each trading day, the AI writes a few sentences above the chart: how your portfolio did against the index, what moved it the most, and what else there is, such as a dividend in the next 30 days, a highest or lowest price of a year, or news from your scripts.
+
+- It is written the first time the app is open with the new prices, and then saved, so it is there at once the next time. All your portfolios count together.
+- If you open the app while the exchange is open, it is written again after 17:00, when the prices are final.
+- If prices or entries change later, a note says so. The arrow writes it again.
+- It has no amounts in euros from your portfolio, only percentages.
+- It also works when you are on the page with the charts. You can turn it off in **Settings**.
 
 **Risks.** The app checks them by fixed rules, and the AI explains what it found: one investment over 25%, the three largest over 60%, fewer than eight, a sector over 40%, a country over 80%, a price 20% below its high of the year, a portfolio that swings more than the index, a lot of cash, and shares that are traded so little that selling them would take more than five days. For that, the app assumes that you can sell a fifth of the usual trading of a day.
 

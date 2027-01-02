@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AiStep, ask, asMessages, recent, rules, question } from "@/lib/ai";
+import { AiStep, ask, asMessages, isScript, parts, recent, rules, question } from "@/lib/ai";
 import { ChatInfo, ChatMessage, ChatPlace, deleteChat, loadChat, loadChats, loadTradingDays, saveChat } from "@/lib/api";
 import { check } from "@/lib/evaluator";
 import { factsText, look, Looked, Sources, strangeNumbers } from "@/lib/facts";
@@ -21,6 +21,8 @@ export function useChat({ place, known, script, problem, page, sources }: {
   const [chats, setChats] = useState<ChatInfo[]>([]);
   const running = useRef<AbortController | null>(null);
 
+  /** The script in the editor at the last question */
+  const told = useRef<string | null>(null);
   const now = useRef(sources);
   useEffect(() => { now.current = sources; });
 
@@ -42,12 +44,15 @@ export function useChat({ place, known, script, problem, page, sources }: {
       const symbols = known.instruments.map((i) => i.symbol);
       const mistake = script.trim() ? problem ?? (await check(script, symbols)).error?.english : undefined;
       const sent = recent(history);
+      // "Only those with a P/E under 10" is about the script of the last answer. Small models change the one in the editor instead, if they see it again.
+      const goesOn = script === told.current && !/editor|urejeval/i.test(history.at(-1)!.text) && parts(history.at(-2)?.text ?? "").some((p) => p.code !== null && isScript(p.code));
+      told.current = script;
       const day = (await loadTradingDays().catch(() => null))?.days[0];
       const time = day ? ` The newest prices are of ${day}.${day.slice(0, 4) !== String(new Date().getFullYear()) ? ` So "this year" means ${day.slice(0, 4)} for prices.` : ""}` : "";
       const { text, looked } = await ask({
         messages: [
           { role: "system", content: rules(known) },
-          ...sent.flatMap((m, i) => asMessages(i === sent.length - 1 ? { role: m.role, text: question(m.text, script, mistake, page + time) } : m)),
+          ...sent.flatMap((m, i) => asMessages(i === sent.length - 1 ? { role: m.role, text: question(m.text, goesOn ? "" : script, mistake, page + time) } : m)),
         ],
         symbols, signal: control.signal, onStep: setStep,
         question: history.at(-1)!.text, look: (ask, isScript) => look(ask, now.current, isScript), onLooked: setLooked,
