@@ -93,7 +93,8 @@ export function ColumnsDialog({ columns, measures, isClassic, onColumns, onEdit,
             const at = columns.indexOf(l.id);
             const own = measures.find((m) => l.id === `own:${m.id}`);
             return (
-              <li key={l.id} className="flex items-center">
+              <li key={l.id} className="flex flex-wrap items-center">
+                {l.part && <h3 className="w-full px-2 pb-1 pt-3 text-xs font-semibold text-muted">{t(l.part)}</h3>}
                 <label className={`flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-ink/5 ${at < 0 && columns.length >= MOST_COLUMNS ? "opacity-40" : ""}`}>
                   <input type="checkbox" className="size-4 accent-accent" checked={at >= 0} disabled={at < 0 && columns.length >= MOST_COLUMNS} onChange={() => onColumns(at < 0 ? [...columns, l.id] : columns.filter((c) => c !== l.id))} />
                   <span className="min-w-0 flex-1 truncate">{own ? own.name : capital(lensName(l))}</span>

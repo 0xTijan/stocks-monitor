@@ -290,7 +290,7 @@ impl Run<'_> {
 mod tests {
     use super::*;
     use crate::check::check;
-    use crate::market::{Formula, Index, Position, Reported, Row, Stock};
+    use crate::market::{Formula, Index, Position, Reported, Row, Stock, Year};
     use crate::timeframe::parse_day;
 
     /// Prices for the days from 1 January 2025, one a day
@@ -309,6 +309,7 @@ mod tests {
         Market {
             daily: HashMap::new(),
             reported: HashMap::from([("UP".to_string(), reported)]),
+            yearly: HashMap::from([("UP".to_string(), vec![Year { year: 2024, published: Some(day("2025-01-05")), kind: "company".into(), shares: Some(10.0), revenue: Some(50.0), owners_equity: Some(30.0), ..Year::default() }])]),
             items: HashMap::from([
                 item(stock("UP", "XLJU", Some(10)), "UP", &[10.0, 11.0, 12.0, 13.0, 14.0, 15.0], plan),
                 item(stock("DOWN", "XZAG", Some(20)), "DOWN", &[20.0, 19.0, 18.0, 17.0, 16.0, 15.0], plan),
@@ -367,12 +368,20 @@ mod tests {
             ("MA(3)", 14.0), ("MA(close, 3)", 14.0), ("MA(high - low, 3)", 2.0), ("MA(3, DOWN)", 16.0), ("DOWN / 5", 3.0), ("close / DOWN[1]", 15.0 / 16.0),
             ("CHANGE(5)", 50.0), ("CHANGE(volume, 1)", 20.0), ("change", 100.0 / 14.0), ("ABS(DOWN - 20)", 5.0), ("MAX(open, close, 3)", 15.0), ("MIN(open, close)", 14.5),
             ("COUNT(close > 12, 4)", 3.0), ("SINCE(close = 12)", 3.0), ("market_cap", 150.0), ("-close", -15.0), ("pe", 5.0), ("pe[1]", 7.0), ("pe[4]", f64::NAN), ("eps", 3.0),
-            ("dividend_yield", 2.0), ("dividend_yield[3]", 0.0), ("dividend_yield[5]", f64::NAN), ("10 / (5 - 5)", f64::NAN),
+            ("payout", 10.0), ("revenue", 50.0), ("revenue[1]", 50.0), ("revenue[2]", f64::NAN), ("pb", 5.0), ("pb > 4 AND roe > 1", f64::NAN), ("dividend_yield", 2.0), ("dividend_yield[3]", 0.0), ("dividend_yield[5]", f64::NAN), ("10 / (5 - 5)", f64::NAN),
             ("owned * close", 45.0), ("average_price", 12.0), ("MA(20)", f64::NAN), ("MA(20 / 10)", 14.5),
         ] {
             let found = up(expression);
             assert!((found - value).abs() < 1e-9 || (found.is_nan() && value.is_nan()), "{expression} is {found}, not {value}");
         }
+    }
+
+    #[test]
+    fn names_of_a_script_go_before_the_words_of_reports() {
+        assert_eq!(ids("equity = close * 2\nSORT(items=[stocks], property=equity, dir=desc, limit=1)"), "UP");
+        assert_eq!(ids("f(debt) = close > debt\nFILTER(items=[stocks], conditions=[f(12)])"), "UP DOWN");
+        assert_eq!(screen("revenue > 40"), "UP");
+        assert_eq!(screen("revenue > 40 OR roe > 0"), "UP");
     }
 
     #[test]

@@ -3,25 +3,39 @@
 import { t } from "@/lib/language";
 import { useState } from "react";
 import { ownIndicators, OwnIndicator } from "@/lib/own";
-import { Indicator, INDICATORS, indicatorType, ownTypes, sayOf } from "@/lib/script";
+import { REPORT_GROUPS } from "@/lib/reportWords";
+import { Indicator, INDICATORS, IndicatorType, indicatorType, REPORTED, ownTypes, sayOf } from "@/lib/script";
 import { isDashed, SLOT_NAMES, slotColor } from "@/lib/theme";
 import { useTheme } from "./theme-context";
 import { Button, Dialog, Icon, IconButton, inputClass, PrimaryButton } from "./ui";
 
-export function IndicatorPicker({ onPick, onEdit, onClose }: { onPick: (type: string) => void; /** One of the user, or a new one */ onEdit: (own: OwnIndicator | null) => void; onClose: () => void }) {
+export function IndicatorPicker({ isCompany, onPick, onEdit, onClose }: { /** Others publish no reports */ isCompany: boolean; onPick: (type: string) => void; /** One of the user, or a new one */ onEdit: (own: OwnIndicator | null) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [added, setAdded] = useState<string | null>(null);
   const q = query.trim().toLowerCase();
-  const list = INDICATORS.filter((i) => `${i.name} ${i.short} ${i.about} ${t(i.name)} ${t(i.about)}`.toLowerCase().includes(q));
+  const matches = (i: IndicatorType) => `${i.name} ${i.short} ${i.about} ${t(i.name)} ${t(i.about)}`.toLowerCase().includes(q);
+  const list = INDICATORS.filter(matches);
+  // a saved indicator with the same name goes before the word of the language
+  const reported = isCompany ? REPORTED.filter((i) => matches(i) && !ownIndicators().some((o) => o.name === i.key)) : [];
+  const row = (i: IndicatorType) => (
+    <button key={i.key} type="button" onClick={() => pick(i.key)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-raised">
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{t(i.name)}</span>
+        <span className="block text-xs text-muted">{t(i.about)}</span>
+      </span>
+      {added === i.key ? <span className="flex items-center gap-1 text-xs text-accent"><Icon name="check" size={16} />{t("Added")}</span> : <Icon name="plus" size={16} />}
+    </button>
+  );
   const own = ownIndicators().filter((i) => `${i.name} ${i.about} ${i.code}`.toLowerCase().includes(q));
   const types = ownTypes();
   const firstOwn = types.find((x) => own.includes(x.own!));
+  const first = firstOwn ?? list[0] ?? reported[0];
   const pick = (key: string) => { onPick(key); setAdded(key); };
   return (
     <Dialog title={t("Indicators")} onClose={onClose}>
       <div className="p-3">
         <input autoFocus className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && (firstOwn ?? list[0]) && pick((firstOwn ?? list[0]).key)}
+          onKeyDown={(e) => e.key === "Enter" && first && pick(first.key)}
           placeholder={t("Search indicators")} aria-label={t("Search indicators")} />
       </div>
       <div className="min-h-40 overflow-y-auto pb-2">
@@ -44,17 +58,15 @@ export function IndicatorPicker({ onPick, onEdit, onClose }: { onPick: (type: st
           );
         })}
         {ownIndicators().length === 0 && !q && <p className="px-4 pb-2 text-xs text-muted">{t("Calculations that you name and save appear here, and work in every script.")}</p>}
-        <h3 className="px-4 pb-1 pt-2 text-xs font-semibold text-muted">{t("Ready indicators")}</h3>
-        {list.map((i) => (
-          <button key={i.key} type="button" onClick={() => pick(i.key)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-raised">
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">{t(i.name)}</span>
-              <span className="block text-xs text-muted">{t(i.about)}</span>
-            </span>
-            {added === i.key ? <span className="flex items-center gap-1 text-xs text-accent"><Icon name="check" size={16} />{t("Added")}</span> : <Icon name="plus" size={16} />}
-          </button>
+        {list.length > 0 && <h3 className="px-4 pb-1 pt-2 text-xs font-semibold text-muted">{t("Ready indicators")}</h3>}
+        {list.map(row)}
+        {REPORT_GROUPS.map((group) => [group, reported.filter((i) => i.group === group)] as const).filter(([, all]) => all.length > 0).map(([group, all]) => (
+          <div key={group}>
+            <h3 className="px-4 pb-1 pt-3 text-xs font-semibold text-muted">{t("Company")}: {t(group)}</h3>
+            {all.map(row)}
+          </div>
         ))}
-        {list.length + own.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted">{t("No indicator matches “{query}”.", { query })}</p>}
+        {list.length + own.length + reported.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted">{t("No indicator matches “{query}”.", { query })}</p>}
       </div>
     </Dialog>
   );

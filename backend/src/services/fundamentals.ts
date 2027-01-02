@@ -6,7 +6,7 @@ import { Kind, kindOf, MAIN, Main, MainNumbers, mainNumbers } from '../helpers/f
 import { InvalidInput } from '../helpers/input';
 import { Part, Statements } from '../helpers/statements';
 import { Db, HRK_PER_EUR } from './priceStore';
-import { reportedOf } from './reported';
+import { allResults, reportedOf } from './reported';
 
 export interface SavedLine { part: Part; name: string; label: string; depth: number; value: number }
 export interface YearNumbers { year: number; kind: Kind; currency: string; published: string; source: string | null; main: MainNumbers; lines: SavedLine[] }
@@ -66,43 +66,72 @@ const sharesOf = (profit: number | undefined, eps: number | undefined, today: nu
     return part !== null && part > 0.1 && part < 1.5 ? Math.round(part * today) : null;
 };
 
-/** One company, the newest year first. Everything is in euros, and prices and shares are those of today's shares. */
+interface Fix { year: number; name: Main; value: number }
+interface Report { year: number; kind: Kind; currency: string; published: string; source: string | null; main: MainNumbers; lines: SavedLine[] }
+
+/** The reports of one company with what the user typed in, the newest year first. Everything is in euros, and shares are those of today. */
+const withFixes = (rows: Report[], fixes: Fix[], results: { year: number; now: number; published: string }[], shares: number | null | undefined) => {
+    const years = new Map(rows.map(r => {
+        const rate = r.currency === 'HRK' ? HRK_PER_EUR : 1;
+        const main = Object.fromEntries(Object.entries(r.main).map(([name, v]) => [name, v / rate])) as MainNumbers;
+        return [r.year, {
+            ...r, main, published: r.published as string | null,
+            lines: r.lines.map(l => ({ ...l, value: /PerShare$/.test(l.name) || rate === 1 ? l.value / rate : Math.round(l.value / rate) })), typed: [] as Main[],
+        }];
+    }));
+    for (const { year, name, value } of fixes) {
+        const y = years.get(year);
+        if (y) { y.main[name] = value; y.typed.push(name); }
+        else years.set(year, { year, kind: rows[0]?.kind ?? 'company', currency: 'EUR', published: null, source: null, main: { [name]: value }, lines: [], typed: [name] });
+    }
+    const all = [...years.values()].sort((a, b) => b.year - a.year);
+    return all.map((y, i) => {
+        // the numbers of a year that only the next report repeats can differ from the profit for one share of that time
+        const repeated = y.source !== null && all[i - 1]?.source === y.source;
+        const eps = results.find(r => r.year === y.year)?.now;
+        return { ...y, shares: shares ? (repeated && eps !== undefined ? shares : sharesOf(y.main.owners_profit, eps, shares, i === 0)) : null };
+    });
+};
+
+/** Everything about one company */
 export const fundamentalsOf = async (isin: string) => {
     const where = `stock_isin = $1 AND stock_isin IN (SELECT isin FROM stocks WHERE ${VISIBLE})`;
     const [{ rows }, { rows: fixes }, { rows: prices }, { rows: [stock] }, { results }] = await Promise.all([
-        pool.query<YearNumbers>(`SELECT year, kind, currency, published, source, main, lines FROM fundamentals WHERE ${where} ORDER BY year DESC`, [isin]),
-        pool.query<{ year: number; name: Main; value: number }>(`SELECT year, name, value::float8 FROM fundamental_fixes WHERE ${where}`, [isin]),
+        pool.query<Report>(`SELECT year, kind, currency, published, source, main, lines FROM fundamentals WHERE ${where} ORDER BY year DESC`, [isin]),
+        pool.query<Fix>(`SELECT year, name, value::float8 FROM fundamental_fixes WHERE ${where}`, [isin]),
         pool.query<{ year: number; close: number }>(
             `SELECT DISTINCT ON (EXTRACT(YEAR FROM date)) EXTRACT(YEAR FROM date)::int AS year, last_price::float8 AS close FROM daily_prices
              WHERE ${where} AND last_price > 0 ORDER BY EXTRACT(YEAR FROM date), date DESC`, [isin]),
         pool.query<{ shares: number | null }>(`SELECT quantity::float8 AS shares FROM stocks WHERE isin = $1 AND ${VISIBLE}`, [isin]),
         reportedOf(isin),
     ]);
-    const years = new Map(rows.map(r => {
-        const rate = r.currency === 'HRK' ? HRK_PER_EUR : 1;
-        const main = Object.fromEntries(Object.entries(r.main).map(([name, v]) => [name, v / rate])) as MainNumbers;
-        return [r.year, { ...r, main, lines: r.lines.map(l => ({ ...l, value: /PerShare$/.test(l.name) || rate === 1 ? l.value / rate : Math.round(l.value / rate) })), typed: [] as Main[] }];
-    }));
-    for (const { year, name, value } of fixes) {
-        const y = years.get(year);
-        if (y) { y.main[name] = value; y.typed.push(name); }
-        else years.set(year, { year, kind: rows[0]?.kind ?? 'company', currency: 'EUR', published: null as never, source: null, main: { [name]: value }, lines: [], typed: [name] });
-    }
-    const all = [...years.values()].sort((a, b) => b.year - a.year);
     const thisYear = new Date().getFullYear();
     return {
         /** The last price of every year that is over, also of those without a report */
         closes: Object.fromEntries(prices.filter(p => p.year < thisYear).map(p => [p.year, p.close])),
-        years: all.map((y, i) => {
-            // the numbers of a year that only the next report repeats can differ from the profit for one share of that time
-            const repeated = y.source !== null && all[i - 1]?.source === y.source;
-            const eps = results.find(r => r.year === y.year)?.now;
-            return {
-                ...y,
-                shares: stock?.shares ? (repeated && eps !== undefined ? stock.shares : sharesOf(y.main.owners_profit, eps, stock.shares, i === 0)) : null,
-            };
-        }),
+        years: withFixes(rows, fixes, results, stock?.shares),
     };
+};
+
+/**
+ * The main numbers of every company for scripts (see Year in parser/evaluator_core/src/market.rs), by ISIN.
+ * A year that was typed in without a report counts from the day of its results, or from the last day on which a report may come out.
+ */
+export const allFundamentals = async () => {
+    const where = `stock_isin IN (SELECT isin FROM stocks WHERE ${VISIBLE})`;
+    const [{ rows }, { rows: fixes }, { rows: stocks }, results] = await Promise.all([
+        pool.query<Report & { isin: string }>(`SELECT stock_isin AS isin, year, kind, currency, published, source, main, '[]'::jsonb AS lines FROM fundamentals WHERE ${where} ORDER BY year DESC`),
+        pool.query<Fix & { isin: string }>(`SELECT stock_isin AS isin, year, name, value::float8 FROM fundamental_fixes WHERE ${where}`),
+        pool.query<{ isin: string; shares: number | null }>(`SELECT isin, quantity::float8 AS shares FROM stocks WHERE ${VISIBLE} AND mic <> 'METAL'`),
+        allResults(),
+    ]);
+    return Object.fromEntries(stocks.map(({ isin, shares }) => {
+        const of = <T extends { isin: string }>(list: T[]) => list.filter(x => x.isin === isin);
+        const own = of(results);
+        return [isin, withFixes(of(rows), of(fixes), own, shares).map(y => ({
+            ...y.main, year: y.year, kind: y.kind, shares: y.shares, published: y.published ?? own.find(r => r.year === y.year)?.published ?? `${y.year + 1}-04-30`,
+        }))];
+    }));
 };
 
 const place = async (isin: string, year: string, name: string): Promise<[string, number, string]> => {

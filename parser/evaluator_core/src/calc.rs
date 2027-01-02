@@ -1,7 +1,7 @@
 //! Calculates an expression for one item: one value for every candle
 use crate::check::{Plan, calculate};
 use crate::indicators::*;
-use crate::market::{Formula, Info as Facts, Item, Market, Position, Reported};
+use crate::market::{Formula, Info as Facts, Item, Market, Position, Reported, year_on};
 use crate::timeframe::Day;
 use crate::words::{self, Function, Plain, Source};
 use parser_core::ast::*;
@@ -180,6 +180,8 @@ impl<'a> Calculator<'a> {
             "pe" => Value::series(combine(&item.close, &self.reported(item, Reported::earnings_on), |price, eps| if eps > 0.0 { price / eps } else { f64::NAN })),
             "eps" => Value::series(self.reported(item, Reported::earnings_on)),
             "dividend_yield" => Value::series(combine(&item.close, &self.reported(item, Reported::dividends_on), |price, paid| paid / price * 100.0)),
+            "payout" => Value::series(combine(&self.reported(item, Reported::dividends_on), &self.reported(item, Reported::earnings_on), |paid, eps| if eps > 0.0 { paid / eps * 100.0 } else { f64::NAN })),
+            _ if words::YEARLY.contains(&word) => Value::series(self.yearly(word, item)),
             "country" => text(|t| t.country.clone()),
             "symbol" => text(|t| t.symbol.clone()),
             "name" => text(|t| t.name.clone()),
@@ -207,6 +209,16 @@ impl<'a> Calculator<'a> {
     fn reported(&self, item: &Item, number: fn(&Reported, Day) -> f64) -> Vec<f64> {
         let company = if let Facts::Stock(stock) = &item.info { self.market.reported.get(&stock.isin) } else { None };
         item.ends.iter().map(|day| company.map_or(f64::NAN, |c| number(c, *day))).collect()
+    }
+
+    /// The same for the numbers of the yearly reports
+    fn yearly(&self, word: &str, item: &Item) -> Vec<f64> {
+        let years = if let Facts::Stock(stock) = &item.info { self.market.yearly.get(&stock.isin) } else { None };
+        let Some(years) = years else { return vec![f64::NAN; item.ends.len()] };
+        item.ends.iter().zip(&item.close).map(|(day, price)| {
+            let year = year_on(years, *day)?;
+            year.number(word, *price, years.iter().find(|y| y.year == year.year - 1))
+        }).map(|v| v.unwrap_or(f64::NAN)).collect()
     }
 
     fn position(&self, word: &str, item: &Item) -> f64 {

@@ -1,4 +1,5 @@
 import { t, Text } from "@/lib/language";
+import { REPORT_WORDS } from "@/lib/reportWords";
 import { bare, ownIn, OwnIndicator, ownIndicators } from "@/lib/own";
 
 // Translates between the chart toolbar (symbol, timeframe, indicators, comparisons)
@@ -9,7 +10,7 @@ interface Call {
   args: number[];
   style?: "line" | "thin" | "histogram";
   second?: boolean;
-  /** Made by the user */
+  /** A word without settings, or made by the user */
   own?: boolean;
 }
 
@@ -25,6 +26,8 @@ export interface IndicatorType {
   guides?: number[];
   /** Made by the user, so its texts have no translation */
   own?: OwnIndicator;
+  /** A number of companies, which indexes and metals don't have. In this part of the menu. */
+  group?: Text;
 }
 
 export const INDICATORS: IndicatorType[] = [
@@ -101,6 +104,11 @@ export const INDICATORS: IndicatorType[] = [
   },
 ];
 
+/** P/E, revenue and others from the reports. Their key is the word of the script language. */
+export const REPORTED: IndicatorType[] = REPORT_WORDS.map(({ word, name, about, group }) => ({
+  key: word, name, short: word, about, group, params: [], calls: () => [{ fn: word, args: [], own: true }],
+}));
+
 /** Starts the key of an indicator that the user made */
 const OWN = "own:";
 
@@ -113,7 +121,7 @@ const ownType = (own: OwnIndicator): IndicatorType => ({
 });
 
 /** Undefined for one that the user deleted */
-export const findIndicator = (key: string) => INDICATORS.find((i) => i.key === key) ?? ownIndicators().filter((o) => o.drawable && OWN + o.id === key).map(ownType)[0];
+export const findIndicator = (key: string) => [...INDICATORS, ...REPORTED].find((i) => i.key === key) ?? ownIndicators().filter((o) => o.drawable && OWN + o.id === key).map(ownType)[0];
 export const indicatorType = (key: string) => findIndicator(key)!;
 /** The user's own ones that a chart can draw */
 export const ownTypes = () => ownIndicators().filter((o) => o.drawable).map(ownType);
@@ -241,7 +249,7 @@ export function parseScript(script: string, paletteSize: number): ChartConfig | 
   const keywords = ["stocks", "indexes", "all", "prev", "portfolio"];
   // small letters are fields such as `close`, or a symbol that only the engine reads
   const own = ownTypes();
-  const isOwn = (s: string) => ownIndicators().some((o) => o.name === s.split("(")[0].trim());
+  const isOwn = (s: string) => [...ownIndicators().map((o) => o.name), ...REPORTED.map((r) => r.key)].includes(s.split("(")[0].trim());
   const isSymbol = (s: string) => /^[A-Z\d_]+$/.test(s) && !keywords.includes(s) && !isOwn(s);
   if (!items || !symbol) return null;
   if (!isSymbol(symbol) && !/^\(?\s*[A-Z\d_]+(\s*[-+*/]\s*[A-Z\d_]+)+\s*\)?$/.test(symbol)) return null;
@@ -254,7 +262,7 @@ export function parseScript(script: string, paletteSize: number): ChartConfig | 
     if (args === undefined) return null;
     const given = args.split(",").filter(Boolean).map(Number);
     // The indicator whose functions match the most items here
-    const match = [...INDICATORS, ...own]
+    const match = [...own, ...INDICATORS, ...REPORTED]
       .map((type) => {
         const params = type.params.map((p, n) => given[n] ?? p.value);
         const calls = type.calls(params).map((c) => callText(c).replace(/\s/g, ""));

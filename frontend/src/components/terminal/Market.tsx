@@ -3,7 +3,7 @@
 import { withPercent } from "@/lib/format";
 import { capital, t } from "@/lib/language";
 import { isMetal } from "@/lib/metals";
-import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, Fragment, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Instrument } from "@/lib/api";
 import { formatLens, lensName, Lens, LENSES, Measure, measureLens } from "@/lib/market";
 import Brand from "./Brand";
@@ -143,7 +143,12 @@ export default function Market({ instruments, lens, measures, values, loading, g
           <Menu label={t("Order the market by")} plain button={<span className="flex min-w-0 items-center gap-1 word border-b-2 border-ink"><span className="truncate">{lensName(lens)}</span><Icon name="down" size={16} /></span>}>
             {(close) => (
               <>
-                {LENSES.map((l) => <MenuItem key={l.id} active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{capital(lensName(l))}</MenuItem>)}
+                {LENSES.map((l) => (
+                  <Fragment key={l.id}>
+                    {l.part && <p className="mt-1 border-t border-line px-3 pb-1 pt-2 text-xs font-normal text-muted">{t(l.part)}</p>}
+                    <MenuItem active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{capital(lensName(l))}</MenuItem>
+                  </Fragment>
+                ))}
                 <div className="mt-1 border-t border-line pt-1">
                   {measures.map((m) => <MenuItem key={m.id} active={m === mine} onClick={() => { onLens(measureLens(m).id); close(); }}>{m.name}</MenuItem>)}
                   {mine && <MenuItem onClick={() => { onMeasure(mine); close(); }}><Icon name="pencil" size={16} />{t("Change {name}", { name: mine.name })}</MenuItem>}

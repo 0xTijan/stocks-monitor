@@ -68,8 +68,12 @@ pub async fn load(plan: &Plan, script: &str, portfolio: Option<Vec<Position>>, u
     };
     let period = format!("from={}&until={}", date_of(from), date_of(until));
 
-    if words::REPORTED.iter().any(|word| script.contains(word)) {
+    if words::has_word(script, words::REPORTED) {
         market.reported = serde_json::from_str(&found("/api/reported").await?).map_err(failed)?;
+    }
+
+    if words::has_word(script, words::YEARLY) {
+        market.yearly = serde_json::from_str(&found("/api/fundamentals").await?).map_err(failed)?;
     }
 
     if plan.stocks {

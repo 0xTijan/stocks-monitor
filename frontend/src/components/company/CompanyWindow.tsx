@@ -13,6 +13,7 @@ import { Button, Dialog, Icon } from "../terminal/ui";
 import About from "./About";
 import Bars from "./Bars";
 import Compare from "./Compare";
+import Explain, { ExplainAi } from "./Explain";
 import FairValue from "./FairValue";
 import { MyPosition, Score, StandsOut } from "./Judgement";
 import NumbersTable, { toBars } from "./NumbersTable";
@@ -33,11 +34,12 @@ const TILES: [CompanyTab, string][] = [
 const DRAWN: [CompanyTab, string][] = [["results", "revenue"], ["results", "owners_profit"], ["results", "free_cash"], ["balance", "owners_equity"], ["dividends", "dividend"]];
 
 /** Everything the app knows about the business of a company */
-export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", onReported, onClose }: {
+export default function CompanyWindow({ instrument, instruments, position, hideMoney, compared, onCompared, onOpen, start = "overview", onReported, ai, onClose }: {
   instrument: Instrument; instruments: Instrument[]; start?: CompanyTab;
   /** What the user owns of it */ position: Position | undefined; hideMoney: boolean;
   /** Symbols it was compared with the last time */ compared: string[]; onCompared: (symbols: string[]) => void; /** The window of another company */ onOpen: (symbol: string) => void;
   /** Dividends or earnings per share were changed, which scripts use too */ onReported: () => void;
+  /** Null without a model */ ai: ExplainAi | null;
   onClose: () => void;
 }) {
   const { isin, price } = instrument;
@@ -88,7 +90,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
     const columns: Record<keyof typeof groups, Moment[]> = { valuation: withToday, results: all, balance: all, dividends };
     const table = (of: keyof typeof groups, canEdit = false) => (
       <NumbersTable isin={isin} groups={groups[of]} columns={columns[of]} scale={scale} sources={of === "dividends" ? {} : sources} picked={picked[of] ?? null}
-        onPick={(key) => go(of, key)} editing={canEdit && editing} onChanged={reload} withUsual={of === "valuation"} />
+        onPick={(key) => go(of, key)} editing={canEdit && editing} onChanged={async () => { onReported(); await reload(); }} withUsual={of === "valuation"} />
     );
     const oldest = all.at(-1)?.year as number | undefined;
     const newest = all[0]?.year as number | undefined;
@@ -132,6 +134,7 @@ export default function CompanyWindow({ instrument, instruments, position, hideM
         <div className="space-y-5">
           {all.length === 0 && nothing}
           {all.length > 0 && <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2"><Score numbers={numbers} /><StandsOut numbers={numbers} onRow={openRow} /></div>}
+          {ai && all.length > 0 && <Explain instrument={instrument} numbers={numbers} ai={ai} />}
           {position && position.owned > 0 && <MyPosition numbers={numbers} position={position} price={price} hideMoney={hideMoney} />}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{TILES.flatMap(find).map(tile)}</div>
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">

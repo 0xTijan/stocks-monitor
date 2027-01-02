@@ -37,6 +37,42 @@ const SCRIPTS: Entry[] = [
   & SORT(property=dividend_yield, dir=desc)`,
   },
   {
+    kind: "find", title: "Good and not expensive", topics: ["value"],
+    about: "Companies that earn more than 12% a year with the money of their owners, and cost less than 15 times their earnings.",
+    code: `FILTER(items=[stocks], conditions=[roe > 12 AND pe < 15])
+  & SORT(property=roe, dir=desc)`,
+  },
+  {
+    kind: "find", title: "Cheaper than their books", topics: ["value"],
+    about: "All shares together cost less than the equity of the company. There is often a reason, such as a low profit, so the ROE stands next to it.",
+    code: `FILTER(items=[stocks], conditions=[pb < 1 AND roe > 0])
+  & SORT(property=pb, dir=asc)`,
+  },
+  {
+    kind: "find", title: "Growing sales and profit", topics: ["value"],
+    about: "Revenue rose by more than 5% and the profit by more than 10% in the last published year.",
+    code: `FILTER(items=[stocks], conditions=[revenue_growth > 5 AND profit_growth > 10])
+  & SORT(property=profit_growth, dir=desc)`,
+  },
+  {
+    kind: "find", title: "Hardly any debt", topics: ["value"],
+    about: "The business could pay its net debt in less than a year, and at least half of everything was paid with the money of the owners.",
+    code: `FILTER(items=[stocks], conditions=[net_debt_ebitda < 1 AND equity_ratio > 50])
+  & SORT(property=net_debt_ebitda, dir=asc)`,
+  },
+  {
+    kind: "find", title: "A dividend they can afford", topics: ["value"],
+    about: "More than 3% of the price in a year, and less than 70% of the profit is paid out.",
+    code: `FILTER(items=[stocks], conditions=[dividend_yield > 3 AND payout < 70])
+  & SORT(property=dividend_yield, dir=desc)`,
+  },
+  {
+    kind: "test", title: "Good companies at a fair price", topics: ["value", "longterm"],
+    about: "Once a year the five with the highest ROE among those with a P/E below 15. Every report counts from the day it was published. The app has reports from 2022 on.",
+    code: `BACKTEST(items=[stocks], conditions=[pe < 15], rank=roe, hold=5, every=1y,
+  from=2022-06-01, against={index})`,
+  },
+  {
     kind: "test", title: "The cheapest five", topics: ["value", "longterm"],
     about: "Once a year the five companies with the lowest P/E. Dividends are not part of the result, so the real one was better.",
     code: `BACKTEST(items=[stocks], rank=pe, dir=asc, hold=5, every=1y,
@@ -52,6 +88,11 @@ const SCRIPTS: Entry[] = [
     kind: "chart", title: "The price with its P/E", topics: ["value", "longterm"],
     about: "Shows if a company is cheap or expensive compared with its own past.",
     code: "CHART(items=[{company}, pe, dividend_yield], from={y5}, timeframe=1w)",
+  },
+  {
+    kind: "chart", title: "The price with sales and profit", topics: ["value", "longterm"],
+    about: "Shows if the price rises because the company grows. The lines move on the day of a new report.",
+    code: "CHART(items=[{company}, revenue, net_profit], from=2022-01-01, timeframe=1w)",
   },
   {
     kind: "find", title: "All stocks", topics: ["size"],

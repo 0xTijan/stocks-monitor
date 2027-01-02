@@ -53,7 +53,7 @@ Urejevalnik med pisanjem pomaga:
 
 Če raje s svojimi besedami opišete, kaj želite, skripto napiše [UI](guide.sl.md#klepet-z-ui).
 
-Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih več kot 70, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**. Lahko vam tudi [sporoči, ko se njen seznam spremeni](guide.sl.md#novice-iz-vaših-skript), polni [seznam podjetij](guide.sl.md#seznami-in-shranjeni-grafi) ali je [poročilo](guide.sl.md#kako-brati-stran) na strani portfelja.
+Skripto zaženete s `Shift` + `Enter`. V **Knjižnici skript** ob skripti jih je že pripravljenih približno 80, z iskanjem in razlago. **Shrani** tja doda tudi vašo skripto, pod **Moje skripte**. Lahko vam tudi [sporoči, ko se njen seznam spremeni](guide.sl.md#novice-iz-vaših-skript), polni [seznam podjetij](guide.sl.md#seznami-in-shranjeni-grafi) ali je [poročilo](guide.sl.md#kako-brati-stran) na strani portfelja.
 
 > [!TIP]
 > Tudi graf piše skripte. V menijih izberite podjetje, sveče in indikatorje, nato odprite **Skripta** in videli boste isti graf kot skripto. Spremenite jo in zaženite, meniji ji bodo sledili.
@@ -291,6 +291,7 @@ Pogoj primerja dve stvari. Vsaka je lahko število, indikator, [izračun](#raču
 | `pe` | Cena, deljena z dobičkom na delnico |
 | `eps` | Dobiček na delnico zadnjega objavljenega leta, v evrih |
 | `dividend_yield` | Dividende enega leta, v % cene |
+| `revenue`, `roe`, `debt`, `pb` … | Iz letnih poročil, glejte [Letna poročila](#letna-poročila) |
 | `country` | `country = si` za Slovenijo, `country = hr` za Hrvaško |
 | `symbol`, `name`, `sector` | Besedila, ki jih primerjate z besedilom v narekovajih: `symbol = "KRKG"` |
 | `isin`, `mic`, `sector_id` | Oznake delnice, borze in dejavnosti, prav tako v narekovajih: `mic = "XLJU"` |
@@ -407,6 +408,54 @@ Včasih števila ni in takrat ne ustreza nobenemu pogoju:
 > [!WARNING]
 > Zelo nizek `pe` ali zelo visok donos je pogosto enkraten dogodek, na primer prodaja nepremičnine ali izredna dividenda. Poglejte še leta pred tem.
 
+### Letna poročila
+
+To so ista števila kot v oknu **Poslovanje**, za zadnje objavljeno leto:
+
+| Beseda | Pomen |
+| --- | --- |
+| `pb`, `ps` | Tržna vrednost, deljena s kapitalom ali s prihodki |
+| `ev_ebitda` | Tržna vrednost z neto dolgom, deljena z EBITDA |
+| `fcf_yield` | Prosti denarni tok, v % tržne vrednosti |
+| `payout` | Dividende enega leta, v % dobička |
+| `revenue`, `ebitda`, `net_profit`, `free_cash_flow` | Prihodki, EBITDA, čisti dobiček in prosti denarni tok leta, v evrih |
+| `revenue_growth`, `profit_growth` | Sprememba glede na leto prej, v % |
+| `operating_margin`, `net_margin` | Dobiček iz poslovanja ali čisti dobiček, v % prihodkov |
+| `roe`, `roa` | Čisti dobiček, v % kapitala ali vseh sredstev |
+| `assets`, `equity`, `cash`, `debt`, `net_debt` | Sredstva, kapital, denar, dolg in neto dolg, v evrih |
+| `net_debt_ebitda` | V koliko letih bi poslovanje odplačalo neto dolg |
+| `equity_ratio` | Kapital, v % vseh sredstev |
+| `current_ratio` | Kar se v enem letu spremeni v denar, deljeno s tem, kar je treba v njem plačati |
+
+```math
+\text{pb} = \frac{\text{close} \cdot \text{delnice}}{\text{equity}}
+\qquad
+\text{ev\_ebitda} = \frac{\text{close} \cdot \text{delnice} + \text{net\_debt} + \text{kapital drugih}}{\text{ebitda}}
+\qquad
+\text{roe} = \frac{\text{net\_profit}}{\text{equity}} \cdot 100
+\qquad
+\text{payout} = \frac{\text{dividende enega leta}}{\text{eps}} \cdot 100
+```
+
+```dsl
+# donosna, ne draga in z malo dolga
+FILTER(items=[stocks], conditions=[roe > 12 AND pe < 15 AND net_debt_ebitda < 2])
+  & SORT(property=roe, dir=desc)
+```
+
+```dsl
+# cena ob prodaji in dobičku
+CHART(items=[KRKG, revenue, net_profit], from=2022-01-01, timeframe=1w)
+```
+
+- **Leto velja od dneva, ko je izšlo poročilo,** do naslednjega poročila, vendar največ 18 mesecev. Zato se črte na grafu premikajo v stopnicah, spomladi. Pri `pb` in drugih s ceno se cena še vedno spreminja vsak dan.
+- **Prva poročila so iz leta 2022,** pri nekaj podjetjih iz leta 2019. Preizkus strategije, ki se začne prej, do takrat ne kupi ničesar.
+- **Denar je v celih evrih:** `revenue > 100000000` je več kot 100 milijonov.
+- **Banke in zavarovalnice** nimajo `debt`, `net_debt`, `ebitda`, `ps` in `free_cash_flow`, banke pa tudi `net_margin` ne. Primerjajte jih po `pe`, `pb`, `roe` in `equity_ratio`.
+- **Če števila ni, pogoj ni izpolnjen.** Zato `net_debt_ebitda < 2` izpusti banke in podjetja brez poročila. Rast je prazna, če je bila v enem od obeh let izguba.
+- **Štejejo tudi vaši popravki.** Leto, ki ste ga vpisali brez poročila, velja od dneva objave rezultatov ali od 30. aprila naslednjega leta.
+- **Vaša imena imajo prednost.** Če je v skripti `debt = ...` ali ste shranili indikator s takim imenom, `debt` pomeni to.
+
 ## Imena
 
 Nad ukazi dajte izračunu ime in ga spodaj uporabite. Skripta je krajša, vsaka številka je na enem mestu, rezultati pa dobijo stolpec z vašim imenom.
@@ -422,7 +471,7 @@ FILTER(items=[stocks], conditions=[trend > 1 AND padec < -3])   # vsaj 3 % pod v
 
 - Ime lahko pomeni število (`n = 50`, nato `MA(n)`), izračun, cel pogoj (`mirno = BBWP(13, 252) < 20`), seznam (`moje = [KRKG, PETG]`) ali datum.
 - Ime lahko uporabi imena nad seboj.
-- Uporabite črke, številke in `_`. Besede, ki jih jezik že pozna, ne morejo biti imena.
+- Uporabite črke, številke in `_`. Besede, ki jih jezik že pozna, ne morejo biti imena, razen tistih iz [letnih poročil](#letna-poročila).
 - Vse za znakom `#` je opomba za ljudi. Skripta je ne upošteva.
 
 ## Lastni indikatorji
@@ -763,6 +812,7 @@ BACKTEST(items=[...], rank=..., hold=5, every=1m, against=SBITOP)
 | Kaj izbrati | `stocks` `indexes` `all` `portfolio` `prev` `KRKG` `GOLD` `SILVER` `"Skupina"` `A / B` |
 | Sveča | `open` `high` `low` `close` `volume` `turnover` `change` |
 | Podjetje | `market_cap` `pe` `eps` `dividend_yield` `quantity` `country` `sector` `symbol` `name` |
+| Poročila | `revenue` `net_profit` `ebitda` `free_cash_flow` `revenue_growth` `profit_growth` `operating_margin` `net_margin` `roe` `roa` `assets` `equity` `cash` `debt` `net_debt` `net_debt_ebitda` `equity_ratio` `current_ratio` `pb` `ps` `ev_ebitda` `fcf_yield` `payout` |
 | Portfelj | `owned` `average_price` `gain` `share` `days_held` |
 | Primerjava | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `NOT` `( )` |
 | Računanje | `+` `-` `*` `/` `( )` `ABS` `MIN` `MAX` |

@@ -53,6 +53,9 @@ Choose what the order means in the menu after "The market by":
 | RSI | How strongly the price has been rising lately, from 0 to 100 |
 | Price against earnings (P/E) | The cheapest for what they earn are on the right. Companies with a loss have no P/E |
 | Dividend yield | Dividends of the past year, in percent of the price |
+| P/B, EV/EBITDA | The cheapest compared with their equity, or with what the business earns, are on the right |
+| ROE, net margin, growth, share of the profit paid out | Numbers of the [last yearly report](#the-business-of-a-company) |
+| Net debt against EBITDA | Companies with little debt are on the right. Banks and insurers are left out |
 | Your own measure | See below |
 
 - Click a logo to open its chart. Point at it for the exact value.
@@ -86,6 +89,7 @@ One candle shows a day, or a longer time if you choose so. The colors depend on 
 - **Move through time:** drag the window in the strip below the chart. Drag its edges to zoom.
 - **Change something:** in the Market layout, every underlined word of the sentence opens a menu. In the Classic layout the same choices are in the toolbar.
 - **Indicators:** [what each of them tells](../parser/docs.md#indicators) is explained with pictures. [Make your own](../parser/docs.md#your-own-indicators) with **New indicator** in the same menu.
+- **Numbers of the company:** the same menu has P/E, P/B, revenue, profit, debt and others, each in its own panel under the price. They change on the day of a new report, so you see what was known at the time. Indexes and metals don't have them.
 
 ### Comparing and ratios
 **Compare** draws companies as lines, with the change in percent since the first visible day. Move the chart, and the comparison starts from the new first day. Your indicators are hidden meanwhile, and return when you remove the comparison.
@@ -134,7 +138,8 @@ Without `AI_MODEL` there is no AI in the app.
 
 | You ask | The app looks up |
 | --- | --- |
-| *How has Krka done this year? Is it expensive?* | Price, changes, averages, P/E, dividends and earnings |
+| *How has Krka done this year? Is it expensive?* | Price, changes, averages, P/E, dividends, and the yearly numbers with their score |
+| *Does Petrol have a lot of debt? Is its profit growing?* | The same: revenue, profit, debt and others of the last five years |
 | *How much did Krka and the index grow since 2023?* | Both prices over the same days, also with dividends |
 | *What was the price of gold on 3 March 2025?* | The price on that day |
 | *What happened on the market?* | Indexes, and the best and worst companies of the last day |
@@ -296,6 +301,9 @@ Banks and insurers have their own rules for price and safety. For example, a ban
 A rule whose number is missing doesn't count, so a score can be 12 of 17. A part with fewer than three known rules has no score. The rules are the same for very different companies, so use the score to start looking, not to decide.
 
 **What stands out** says the most important things in sentences, such as a debt that is high or a dividend that was lowered. These follow from fixed rules too, not from the AI. Click one to see its numbers.
+
+#### Explain it
+With an [AI model](#ai-chat) the page **Overview** has the button **Explain it**. The AI on your computer then says in a few sentences how the business is doing, how safe it is, and whether the price is high or low compared with its past. Under **Where this comes from** are the numbers it got. The app marks every number that isn't among them. It is an explanation and no advice.
 
 #### My position
 If you own the company, **Overview** also shows your part of its yearly profit, and P/E and the dividend yield at the price that you paid. Amounts stay hidden if you hid them in the portfolio.

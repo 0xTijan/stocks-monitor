@@ -30,14 +30,14 @@ To show your own name on the pages and the browser tab, put `SHOW_BRANDING=true`
 If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to `backend/.env` and fill it in.
 
 ## What you can do
-- **Market:** every company on one line, placed by the day's change, a year, RSI, P/E, dividend yield, or your own measure such as `EMA(20) / EMA(100)`.
+- **Market:** every company on one line, placed by the day's change, a year, RSI, P/E, ROE, debt, growth, dividend yield, or your own measure such as `EMA(20) / EMA(100)`.
 - **Chart:** daily to yearly candles, indicators, comparisons and ratios such as `SBITOP / CBX`. Start typing to change the company.
 - **Gold and silver:** daily prices in euros, per ounce or gram, on the charts, in scripts and in your portfolio.
 - **Draw:** trend lines, levels, rectangles, Fibonacci, text and a measuring tool. Drawings are saved per symbol.
 - **Portfolio:** your trades, dividends and cash in one or more portfolios, with their value over time, gains, risk, a comparison with an index, and reports from your own scripts.
-- **Fundamentals:** a window for each company with its valuation, results, balance sheet and dividends over the years, its reports and announcements. With a score by rules you can read, a comparison with other companies, and a fair value calculator. Every number can be corrected.
+- **Fundamentals:** a window for each company with its valuation, results, balance sheet and dividends over the years, its reports and announcements. With a score by rules you can read, a comparison with other companies, and a fair value calculator. Every number can be corrected, and used in scripts, on the market line, in the lists and as a line on the chart.
 - **Lists and layouts:** your own lists of companies, lists that a script fills, columns of your choice, and saved chart setups.
-- **Script:** screen and chart stocks with the [scripting language](parser/docs.md), with more than 70 ready scripts and an editor that helps while you type. The chart and the script stay in step.
+- **Script:** screen and chart stocks with the [scripting language](parser/docs.md), with about 80 ready scripts and an editor that helps while you type. The chart and the script stay in step.
 - **Local AI:** ask about companies, prices, results and your portfolio, have a script written, or add a purchase to your portfolio with one sentence, in English or Slovenian. It also sums up each trading day for the whole market and for your portfolio. A model in [Ollama](https://ollama.com) on your computer answers, the app looks up the numbers and checks the scripts. Put `AI_MODEL=gemma4:12b` in `backend/.env` to turn it on.
 - **Strategy tests:** try a strategy on past prices, with broker fees and against an index.
 - **Your own indicators and news:** save your indicators and scripts, and let the app tell you when a company starts to match one.

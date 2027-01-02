@@ -25,6 +25,8 @@ export interface Lens {
   name: Text | null;
   /** Above a column */
   short?: Text;
+  /** Starts a new part of a long menu */
+  part?: Text;
   /** Name of a measure of the user */
   title?: string;
   /** "percent" is a change, with + or −, and "part" a percentage without a sign */
@@ -57,8 +59,16 @@ export const LENSES: Lens[] = [
   { id: "bbwp", name: "low volatility (BBWP)", short: "BBWP", unit: "number", lowFirst: true, ends: ["Volatile", "Quiet"], script: "BBWP(13, 252)" },
   { id: "rsi", name: "RSI", short: "RSI", unit: "number", middle: 50, script: "RSI(14)" },
   { id: "trend", name: "trend, MA 36 / MA 58", short: "Trend", unit: "number", middle: 1, script: "MA(36) / MA(58)" },
-  { id: "pe", name: "price against earnings (P/E)", short: "P/E", unit: "number", lowFirst: true, ends: ["Expensive", "Cheap"], script: "pe" },
+  { id: "pe", part: "From the reports of the companies", name: "price against earnings (P/E)", short: "P/E", unit: "number", lowFirst: true, ends: ["Expensive", "Cheap"], script: "pe" },
   { id: "yield", name: "dividend yield", short: "Yield", unit: "part", script: "dividend_yield" },
+  { id: "pb", name: "price against equity (P/B)", short: "P/B", unit: "number", lowFirst: true, ends: ["Expensive", "Cheap"], script: "pb" },
+  { id: "ev", name: "price with debt against EBITDA (EV/EBITDA)", short: "EV/EBITDA", unit: "number", lowFirst: true, ends: ["Expensive", "Cheap"], script: "ev_ebitda" },
+  { id: "roe", name: "return on equity (ROE)", short: "ROE", unit: "part", script: "roe" },
+  { id: "margin", name: "net margin", short: "Net margin", unit: "part", script: "net_margin" },
+  { id: "sales", name: "growth of revenue", short: "Growth of revenue", unit: "percent", middle: 0, script: "revenue_growth" },
+  { id: "profit", name: "growth of net profit", short: "Growth of net profit", unit: "percent", middle: 0, script: "profit_growth" },
+  { id: "debt", name: "net debt against EBITDA", short: "Net debt / EBITDA", unit: "number", lowFirst: true, ends: ["Much debt", "Little debt"], script: "net_debt_ebitda" },
+  { id: "payout", name: "share of the profit paid out", short: "Share of the profit paid out", unit: "part", script: "payout" },
 ];
 
 const customLens = (script: string): Lens => ({ id: `= ${script}`, name: null, unit: "number", script });

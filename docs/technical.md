@@ -167,13 +167,21 @@ The engine loads `/api/reported` only when a script has `pe`, `eps` or `dividend
 
 - *E* is the result with the newest day of publishing that is not after *t*. It counts for 550 days.
 - *s* is the newest ex-date that is not after *t*. If it is more than 400 days old, the yield is 0.
-- Dividends are added up over the 330 days before *s*, and not over a year before *t*. Otherwise two yearly dividends would count at once when one comes a few days earlier than last year.
+- Dividends are added up over the 300 days before *s*, and not over a year before *t*. Otherwise two yearly dividends would count at once when one comes a few weeks earlier than last year.
 
 ```math
 \text{pe}_t = \frac{P_t}{E_t} \;\text{ for } E_t > 0
 \qquad
-\text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 330 < d \le s} D_d
+\text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 300 < d \le s} D_d
 ```
+
+The yearly numbers, such as `revenue` or `roe`, work the same way, with `/api/fundamentals`. It is loaded only when a script has one of the words in `YEARLY` (`words.rs`).
+
+- `allFundamentals` sends the main numbers of every year with the day of its report and the number of shares. It uses the same function `withFixes` as the window, so corrections, kuna and shares are the same.
+- `year_on` picks the newest year that was published by day *t*, for at most 550 days. `Year::number` in `market.rs` has the formulas, which are those of `fundamentals.ts`.
+- A year that was typed in without a report gets the day of its results, or 30 April of the next year.
+- These words came after people had scripts of their own. So `check.rs` lets them be names, and a name always goes before a word.
+- `lib/reportWords.ts` lists them once for the website: the suggestions, the columns of results, the menu of the chart and the AI.
 
 ## Yearly statements
 
@@ -246,6 +254,7 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /portfolios/close/:symbol/:date` | The price on a day, for the entry form |
 | `GET /reported`, `/reported/:isin` | Dividends and earnings per share: of all companies for the engine, or of one with its sources |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Changes them, also with `/results` |
+| `GET /fundamentals` | The main numbers of all companies and years, for the engine |
 | `GET /fundamentals/:isin` | The yearly statements of one company, the newest year first, in euros |
 | `GET /market/last-day` | What was traded on the newest day, with the turnover that is usual |
 | `GET /fundamentals/:isin/news` | Links to its reports and announcements, `?language=sl` |
@@ -302,7 +311,7 @@ Ready measures and the user's own are the same type, `Lens` in `market.ts`. Its 
 ### The AI
 The model runs in Ollama. The backend (`services/ai.ts`) only passes messages on, so Ollama doesn't have to be open to the network, and a phone can use it too. Everything else happens in the browser.
 
-- **What the model reads** is made in `lib/ai.ts`. `rules` describes the whole language, with the functions and words of `words.ts`, the companies, the user's own indicators, the lookups and examples, in about 3,500 tokens. It stays the same during a conversation, so Ollama reads it only once. The script in the editor and its mistake go into the newest question, with the language of the answer, because small models mix languages up.
+- **What the model reads** is made in `lib/ai.ts`. `rules` describes the whole language, with the functions and words of `words.ts`, the companies, the user's own indicators, the lookups and examples, in about 4,500 tokens. It stays the same during a conversation, so Ollama reads it only once. The script in the editor and its mistake go into the newest question, with the language of the answer, because small models mix languages up.
 - **The answer** comes as lines of JSON: `{ text }`, `{ thinking }`, and `{ done }` or `{ error }`. An empty line every five seconds keeps the connection open while a model is loaded. When the browser leaves, the backend stops the model.
 - **Looking up facts.** The model knows no numbers. When it needs some, its whole answer is a block `lookup` with lines such as `prices KRKG, SBITOP from=2023-01-01`, or a script. `look` in `lib/facts.ts` loads and calculates them, and the model answers with the result, after at most three rounds. This works with every model, also with those that have no tool calls. The words are `company`, `prices`, `market`, `portfolio`, `today`, `risks`, `entries` and `results`.
 - **One result, two forms.** `Facts` are cells with a number and its unit. `factsText` writes them in English for the model, and `AiFacts.tsx` shows them in the language of the page. They are saved with the answer.
@@ -312,16 +321,17 @@ The model runs in Ollama. The backend (`services/ai.ts`) only passes messages on
 - **Entries by text** come as a block `entry`, with lines such as `buy KRKG shares=10 price=182.5 date=2026-12-30`. `lib/entryText.ts` reads them, does the calculations (`total=`, `each=`, `shares=all`) and compares every number with what the user wrote. `AiEntries.tsx` shows them, and its button opens `EntryDialog` filled in. Only that form saves. An entry with the same type, company, date and number counts as saved.
 - **The market in short** uses the same `useSummary.ts` with the facts of `lookAtMarket`, and is saved under `marketSummary`. `GET /market/last-day` only returns what was traded on the newest day, because the saved change of other companies is from an older day. It waits until the day in short is done, so the model never writes both at once.
 - **The day in short** is written by `useSummary.ts`. It waits for prices and the news of the scripts, loads the lookup `today`, and asks for a few sentences with `writeSummary`. The result is saved in `user_data` under `summary`, with the day, the time, the language and the value of the portfolio. It is written again for a new trading day, another language, or after 17:00 if the day wasn't over and the value has changed. A question in a chat stops it, and it starts again after the answer.
+- **Explain it** in the window of a company (`Explain.tsx`) sends the facts of `business` in `lib/facts.ts` with `writeSummary`: the yearly table, what the company costs, its score and what stands out. The lookup `company` has the same facts. Nothing is saved. Both summaries wait until it is done.
 - **Two chats, the same rules.** The chats of the script panel and of the portfolio page have the same `rules`, so Ollama keeps what it has read. Only the sentence about the page differs, and which portfolio is looked at.
 - **Check and correct.** `ask` finds the scripts in an answer and gives them to `check`, like the editor. If there is a mistake, the model gets the message of the engine and writes the script again, up to two times. Only the block is replaced, the text around it stays.
 - **Nothing in an answer is HTML.** `AiText.tsx` makes React elements from a few signs of Markdown. A script runs only after a click.
-- **Comparing models:** `lib/aiTest.ts` has 43 requests, 30 of them with a script of ours. An answer is right if it finds the same, in the same order if ours is sorted. Screens are run on four different days, because two different ones could find the same by chance. Charts are compared by their lines, strategy tests by their final value and number of trades. For questions about facts and for entries, a pattern says what has to be looked up or written.
+- **Comparing models:** `lib/aiTest.ts` has 48 requests, 34 of them with a script of ours. An answer is right if it finds the same, in the same order if ours is sorted. Screens are run on four different days, because two different ones could find the same by chance. Charts are compared by their lines, strategy tests by their final value and number of trades. For questions about facts and for entries, a pattern says what has to be looked up or written.
 
 `temperature` is 0.2, because a script should be right rather than original.
 
 ## Script engine
 
-About 4,300 lines of Rust, compiled to WebAssembly. It has no parser library. What the language can do is in [Script language](../parser/docs.md). This is how it does it.
+About 4,500 lines of Rust, compiled to WebAssembly. It has no parser library. What the language can do is in [Script language](../parser/docs.md). This is how it does it.
 
 <!-- figure: engine -->
 

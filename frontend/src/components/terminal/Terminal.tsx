@@ -491,9 +491,11 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const portfolioChat = useChat({ place: "portfolio", known, script: "", page: "The user is on the portfolio page.", sources: { ...sources, shown: shownPortfolio?.id ?? null } });
   const canWrite = ready && checked && !updating && !news.running && ai?.state === "ready";
   const isTalking = chat.step !== null || portfolioChat.step !== null;
+  /** In the window of a company. The summaries wait for it, because the model does one thing at a time. */
+  const [isExplaining, setExplaining] = useState(false);
   const ownDay = useMemo(() => portfolioDay(portfolio.data), [portfolio.data]);
   const daySummary = useSummary({
-    id: "summary", about: "portfolio", day: ownDay, ready: canWrite && panels.summary, busy: isTalking,
+    id: "summary", about: "portfolio", day: ownDay, ready: canWrite && panels.summary, busy: isTalking || isExplaining,
     saved: summary, onSaved: setSummary, lookUp: () => lookUp("today", { ...sources, shown: null }, false), known,
   });
   // the market of the last trading day. Gold is left out of the key, because its price changes all the time.
@@ -503,7 +505,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
     date: marketDate, key: `${marketDate} ${instruments.reduce((n, i) => n + (i.kind === "metal" ? 0 : i.price ?? 0), 0).toFixed(2)}`,
   }), [marketDate, instruments]);
   const marketRecap = useSummary({
-    id: "marketSummary", about: "main", day: marketDay, ready: canWrite && panels.recap, busy: isTalking || daySummary.writing || daySummary.isDue,
+    id: "marketSummary", about: "main", day: marketDay, ready: canWrite && panels.recap, busy: isTalking || isExplaining || daySummary.writing || daySummary.isDue,
     saved: marketSummary, onSaved: setMarketSummary, lookUp: () => lookAtMarket(instruments), known,
   });
   const recapDate = marketRecap.current?.date ?? marketDate;
@@ -990,7 +992,8 @@ export default function Terminal({ language: saved }: { language: Language }) {
       )}
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
       {popup?.kind === "company" && companyOf(popup.symbol) && <CompanyWindow key={popup.symbol} instrument={companyOf(popup.symbol)!} instruments={instruments} position={positions?.find((p) => p.symbol === popup.symbol)} hideMoney={panels.portfolio.hideMoney}
-        compared={compared[popup.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [popup.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }} onClose={() => setPopup(null)} />}
+        compared={compared[popup.symbol] ?? []} onCompared={(symbols) => { const next = { ...compared, [popup.symbol]: symbols }; setCompared(next); save("compared", next); }} onOpen={openCompany} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }}
+        ai={hasAi ? { known, isReady: ai?.state === "ready", isBusy: isTalking, onWriting: setExplaining } : null} onClose={() => setPopup(null)} />}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}
@@ -1001,7 +1004,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           instruments={instruments.filter((i) => !lists.find((l) => l.id === panels.watchlist)?.symbols.includes(i.symbol))}
           onPick={(s) => changeLists(lists.map((l) => (l.id === panels.watchlist ? { ...l, symbols: [...l.symbols, s] } : l)))} />
       )}
-      {popup?.kind === "indicators" && <IndicatorPicker onPick={addIndicator} onEdit={(indicator) => setPopup({ kind: "own", indicator: indicator ?? undefined })} onClose={() => setPopup(null)} />}
+      {popup?.kind === "indicators" && <IndicatorPicker isCompany={instruments.find((i) => i.symbol === config.symbol)?.kind === "stock"} onPick={addIndicator} onEdit={(indicator) => setPopup({ kind: "own", indicator: indicator ?? undefined })} onClose={() => setPopup(null)} />}
       {popup?.kind === "settings" && config.indicators.some((i) => i.id === popup.indicator) && (
         <IndicatorSettings onEdit={(indicator) => setPopup({ kind: "own", indicator })} indicator={config.indicators.find((i) => i.id === popup.indicator)!} onClose={() => setPopup(null)}
           onSave={(next) => { setConfig({ indicators: config.indicators.map((i) => (i.id === next.id ? next : i)) }); setPopup(null); }} />

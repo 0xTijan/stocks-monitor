@@ -14,7 +14,7 @@ function valueAt(line: ModelLine, time: string | null) {
     return v ? formatCompact(v.value) : "–";
   }
   const at = candleAt(line.candles, time);
-  return at ? formatPrice(at.candle.close) : "–";
+  return !at ? "–" : Math.abs(at.candle.close) >= 1e6 ? formatCompact(at.candle.close) : formatPrice(at.candle.close);
 }
 
 const Small = ({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) => (

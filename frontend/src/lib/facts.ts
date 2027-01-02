@@ -1,11 +1,14 @@
 import type { Backtest, Item } from "@/types/types";
-import { Instrument, loadAllReported, loadLastDay, loadMarket, loadReported, loadTradingDays, toInstrument } from "./api";
+import { Instrument, loadAllReported, loadFundamentals, loadLastDay, loadMarket, loadReported, loadTradingDays, toInstrument } from "./api";
 import { aYear, gainsOf, growth, years } from "./backtest";
 import { check, evaluate } from "./evaluator";
+import { type Moment, type Numbers, numbersOf, rowOf, type Unit as RowUnit, usual, valueOf } from "./fundamentals";
 import { simple, type Text } from "./language";
 import { getMetalUnit, isMetal } from "./metals";
 import { dayGain, holdingValue, indexReturns, periodStart, type PortfolioData, positions, returns, risk, sum, track, yearlyReturn } from "./portfolio";
 import type { NewsItem } from "./news";
+import { REPORT_WORDS } from "./reportWords";
+import { LEAST, remarks, score, total } from "./score";
 import { hasChart, readable, usesPortfolio } from "./script";
 
 // What the AI can look up. It asks with a line such as "company KRKG", and everything is loaded and calculated here.
@@ -67,13 +70,48 @@ function findAll(words: string, instruments: Instrument[]): Instrument[] {
 const valuesOf = (item: Item) => Object.fromEntries([...item.extra_data].map(([k, v]) => [k, "Number" in v ? v.Number : v.Text]));
 const symbolOf = ({ item }: Item) => ("Stock" in item ? item.Stock.symbol : "Index" in item ? item.Index.symbol : item.Derived.id);
 
+const UNITS: Record<RowUnit, Unit> = { money: "big", share: "money", percent: "part", change: "percent", times: "number" };
+/** The business of a company: its years, what it costs, its score and what stands out */
+export function business(i: Instrument, numbers: Numbers): Facts[] {
+  const { all, now, kind, dividends } = numbers;
+  if (all.length === 0) return [];
+  const row = (key: string, moments: Moment[]): Cell[][] => {
+    const found = rowOf(key, kind);
+    const values = found ? moments.map((m) => num(found.of(m), UNITS[found.unit])) : [];
+    return values.some((v) => v !== null) ? [[text(found!.label), ...values]] : [];
+  };
+  const years = all.slice(0, 5);
+  const parts = score(numbers);
+  const { points, known } = total(parts);
+  return [
+    {
+      title: text("Yearly numbers of {name}", { name: i.symbol }), head: [text("Year"), ...years.map((m) => String(m.year))],
+      rows: ["revenue", "revenue_growth", "ebitda", "owners_profit", "profit_growth", "free_cash", "net_margin", "roe", "assets", "owners_equity", "equity_ratio", "debt", "net_debt", "net_debt_ebitda"].flatMap((key) => row(key, years)),
+    },
+    {
+      title: text("What {name} costs", { name: i.symbol }), head: [null, text("Today"), text("Usual in past years")],
+      rows: ["pe", "pb", "ev_ebitda", "fcf_yield", "dividend_yield", "payout"].flatMap((key) => {
+        const unit = rowOf(key, kind) && UNITS[rowOf(key, kind)!.unit];
+        const past = usual(key === "dividend_yield" || key === "payout" ? dividends : all, (m) => valueOf(key, m))?.value;
+        return unit && valueOf(key, now) !== null ? [[...row(key, [now])[0], num(past, unit)]] : [];
+      }),
+    },
+    ...(known > 0 ? [{
+      title: text("Score of {name}: {n} of {all} points", { name: i.symbol, n: points, all: known }),
+      rows: parts.filter((p) => p.known >= LEAST).map((p): Cell[] => [text(p.label), text("{n} of {all}", { n: p.points, all: p.known })]),
+      note: text("A point for every rule that is met. It is no advice."),
+    }] : []),
+    ...(remarks(numbers).length > 0 ? [{ title: text("What stands out"), rows: remarks(numbers).map((r): Cell[] => [r.text]) }] : []),
+  ];
+}
+
 async function company(i: Instrument): Promise<Facts[]> {
   const isStock = i.kind === "stock";
   const script = (conditions: string) => evaluate(`FILTER(items=[${i.symbol}], conditions=[${conditions}])`).then((r) => r.matching_items?.[0]);
   const ranked = (property: string) => evaluate(`SORT(items=[stocks], property=${property}, dir=asc)`)
     .then((r) => (r.matching_items ?? []).flatMap((x) => { const v = Object.values(valuesOf(x))[0]; return typeof v === "number" ? [v] : []; }));
-  const [market, reported, item, pes, yields, date] = await Promise.all([
-    loadMarket(), isStock ? loadReported(i.isin) : null,
+  const [market, reported, fundamentals, item, pes, yields, date] = await Promise.all([
+    loadMarket(), isStock ? loadReported(i.isin) : null, isStock ? loadFundamentals(i.isin).catch(() => null) : null,
     script(`RSI(14) >= 0 OR MA(50) > 0 OR MA(200) > 0${isStock ? " OR pe > 0 OR dividend_yield >= 0" : ""}`).catch(() => undefined),
     isStock ? ranked("pe") : [], isStock ? ranked("dividend_yield") : [],
     evaluate(`CHART(items=[${i.symbol}], from=3m)`).then((r) => r.charts?.find((c) => c.chart_type === "Price")?.data.at(-1)?.date ?? null).catch(() => null),
@@ -104,6 +142,7 @@ async function company(i: Instrument): Promise<Facts[]> {
     ] : []),
   ];
   const facts: Facts[] = [{ title: `${i.name} (${i.symbol})`, rows: rows.filter((r) => r[1] !== null), ...(i.description && { note: i.description.slice(0, 400) }) }];
+  if (reported && fundamentals) facts.push(...business(i, numbersOf(i, { ...fundamentals, reported })));
   if (reported?.dividends.length) facts.push({
     title: text("Dividends of {name}, for one share", { name: i.symbol }), head: [text("First day without it"), text("Paid on"), text("In euros")],
     rows: reported.dividends.slice(0, 6).map((d) => [d.ex, d.pay, num(d.now, "money")]),
@@ -415,7 +454,8 @@ function entries(sources: Sources, words: string): Facts[] {
 }
 
 const COLUMNS: Record<string, [Text, Unit]> = {
-  pe: ["P/E", "number"], eps: ["Earnings per share", "money"], dividend_yield: ["Dividend yield", "part"], gain: ["Gain in %", "percent"], share: ["Part of the portfolio in %", "part"],
+  ...Object.fromEntries(REPORT_WORDS.map((w) => [w.word, [w.name, w.unit]])),
+  gain: ["Gain in %", "percent"], share: ["Part of the portfolio in %", "part"],
   market_cap: ["Market cap", "big"], volume: ["Volume", "number"], owned: ["Shares owned", "number"], average_price: ["Average price", "money"], days_held: ["Days held", "number"],
 };
 function table(items: Item[], hideMoney: boolean): Facts {

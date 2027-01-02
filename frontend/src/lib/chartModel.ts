@@ -1,4 +1,5 @@
 import { Chart, Response } from "@/types/types";
+import { t } from "./language";
 import { INK, REST, SLOTS } from "./theme";
 import { ChartConfig, Indicator, indicatorType, itemId, readable, seriesId } from "./script";
 
@@ -42,7 +43,10 @@ const volumes = (chart: Chart) =>
 /** Gold, silver and some indexes have no volume */
 const hasVolume = (chart: Chart) => chart.data.some(({ value }) => value[0] > 0);
 
-export const indicatorLabel = (i: Indicator) => `${indicatorType(i.type).short} ${i.params.join(" ")}`;
+export const indicatorLabel = (i: Indicator) => {
+  const type = indicatorType(i.type);
+  return type.group ? t(type.name) : `${type.short} ${i.params.join(" ")}`.trim();
+};
 
 /** A comparison shows only the companies. The indicators stay in the settings and return after it. */
 export const shownConfig = (config: ChartConfig): ChartConfig => (config.compare.length > 0 ? { ...config, indicators: [] } : config);

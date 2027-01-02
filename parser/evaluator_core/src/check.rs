@@ -221,7 +221,8 @@ pub fn words_in(expr: &Expr, found: &mut Vec<(String, Span)>) {
 impl Plan {
     fn add_name(&mut self, mut name: Name) -> Checked<()> {
         for (i, (word, span)) in std::iter::once((&name.name, name.span)).chain(name.params.iter().map(|p| (&p.name, p.span))).enumerate() {
-            let taken = words::field(word).is_some() || words::country(word).is_some() || SETTINGS.contains(&word.as_str())
+            let free = words::YEARLY.contains(&word.as_str()) || word == "payout";
+            let taken = (words::field(word).is_some() && !free) || words::country(word).is_some() || SETTINGS.contains(&word.as_str())
                 || words::function(word).is_some() || words::plain(word).is_some() || CommandKind::find(word).is_some();
             if taken {
                 return wrong(span, format!("{word} already means something else. Choose another name"));

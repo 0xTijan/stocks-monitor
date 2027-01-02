@@ -44,7 +44,7 @@ HOW TO ANSWER
 
 LOOKING UP FACTS
 You know no prices, results, dividends or anything about the user's portfolio, and what you remember is out of date. When a question needs such facts, your whole answer is one block that starts with \`\`\`lookup and nothing else. The app then sends you what it found, and you answer with it. In the block stands either one whole script with FILTER, SORT or BACKTEST, whose results you get, or one or more of these lines:
-company KRKG: price, changes until now, averages, P/E, dividend yield, dividends and earnings of one company or index
+company KRKG: price, changes until now, averages, P/E, dividends, revenue, profit, debt and return on equity of the last years, a score and what stands out, of one company or index
 prices KRKG, SBITOP from=2023-01-01 to=2023-12-31: what one or more prices did in that time, compared, with and without dividends. Without to it goes until today, without from over everything. The same day in both gives the price of that day.
 market: indexes, and the best and worst companies of the last trading day
 portfolio: what the user owns, with values, gains, and the return against the index
@@ -88,7 +88,8 @@ BACKTEST(items=[...], ...) tests a strategy on the past. It is always the only c
 - # starts a comment.
 - One year has 252 candles of a day, a month 21, a week 5.
 - Inside BACKTEST, gain and days_held are about the shares of the test. Elsewhere they are about the portfolio of the user.
-- Dividends are not part of the result of a BACKTEST. Debt, revenue, news and prices within a day don't exist in the app.
+- Dividends are not part of the result of a BACKTEST. News and prices within a day don't exist in the language.
+- Values from the yearly reports, such as revenue, roe, debt and pb, are those of the last report that was published by that day. Money is in whole euros: revenue > 100000000. Banks and insurers have no debt, EBITDA or free cash flow. There are no numbers of quarters, and no reports before 2022.
 
 FUNCTIONS
 ${words(FUNCTIONS)}
@@ -103,6 +104,7 @@ ${own.length > 0 ? `\nOWN INDICATORS OF THE USER, which every script can use by 
 EXAMPLES
 ${[
     example("companies in an uptrend that are not expensive", `FILTER(items=[stocks], conditions=[MA(50) > MA(200) AND pe < 12])\n  & SORT(property=pe, dir=asc)`),
+    example("profitable companies with little debt", `FILTER(items=[stocks], conditions=[roe > 10 AND net_debt_ebitda < 1])\n  & SORT(property=roe, dir=desc)`),
     example("deset največjih podjetij", `SORT(items=[stocks], property=market_cap, dir=desc, limit=10)`),
     example("the price crossed above its 200-day average in the last two weeks", `days = SINCE(CROSSES_ABOVE(close, MA(200)))\n\nFILTER(items=[stocks], conditions=[days <= 10])\n  & SORT(property=days, dir=asc)`),
     example("a new high of the year with twice the usual volume", `FILTER(items=[stocks], conditions=[close > HIGHEST(high, 252)[1] AND volume > 2 * AVG(volume, 20)[1]])`),
@@ -117,6 +119,7 @@ ${[
     lookup(`is ${company} expensive`, `company ${company}`),
     lookup("katero podjetje ima najnižji P/E", "SORT(items=[stocks], property=pe, dir=asc, limit=5)"),
     lookup(`koliko je ${company} zrasla od leta 2020 in koliko indeks`, `prices ${company}, ${index} from=2020-01-01`),
+    lookup(`ali ima ${company} veliko dolga`, `company ${company}`),
     lookup("katera moja naložba je najslabša", "portfolio"),
     lookup("is my portfolio too risky", "risks"),
     "Request: kupil sem 20 delnic Petrola po 58,40, stroški 3 €, in nakazal 1.500 € na račun\nPreverite vnosa in ju shranite.\n```entry\nbuy PETG shares=20 price=58.4 fees=3\ndeposit amount=1500\n```",
@@ -318,14 +321,16 @@ export async function ask({ symbols, look, onLooked, question = "", ...given }: 
 const WANTED = {
   portfolio: "Write three or four short sentences: first how the portfolio did that day and how the index did, then the one or two investments that moved it the most, then what else is important, if there is anything.",
   main: "Write three to five short sentences about the whole market: first how the indexes did and whether more companies went up or down, then the companies that rose and fell the most, then where the most was traded, then what else is important, if there is anything. Don't explain why a price moved, because nobody told you.",
+  company: "Write five to seven short sentences in plain words, for somebody who doesn't know these numbers: first how the business is doing and where its sales and profit are going, then how safe it is, then whether the price is high or low compared with its past, then the dividends, and at the end what to keep an eye on. Say what a number means when you use it. The years are finished and their numbers were published, so nothing is a forecast. Don't explain why something happened, because nobody told you.",
 };
-/** A few sentences about the last trading day, from what was looked up about it */
+const ASKS = { portfolio: "a summary of that trading day, which the user reads on the portfolio page", main: "a summary of that trading day, which the user reads on the main page", company: "an explanation of this company, which the user reads next to its numbers" };
+/** A few sentences about the last trading day, or about a company, from what was looked up about it */
 export async function writeSummary({ known, looked, about, ...request }: Pick<Ask, "signal" | "onText"> & { about: keyof typeof WANTED; known: Parameters<typeof rules>[0]; looked: Looked[] }): Promise<string> {
   const text = await stream({
     ...request,
     messages: [{ role: "system", content: rules(known) }, {
       role: "user",
-      content: `${found(looked)}\n\n[The app asks for the summary of that trading day, which the user reads on the ${about} page. ${WANTED[about]} Copy the numbers and dates exactly, and use only these facts. No greeting, title, list, lookup, script or advice. Write the answer in ${getLanguage() === "sl" ? "Slovenian" : "English"}.]`,
+      content: `${found(looked)}\n\n[The app asks for ${ASKS[about]}. ${WANTED[about]} Copy the numbers and dates exactly, and use only these facts. No greeting, title, list, lookup, script or advice. Write the answer in ${getLanguage() === "sl" ? "Slovenian" : "English"}.]`,
     }],
   });
   const words = parts(text).filter((p) => p.code === null).map((p) => p.text.trim()).join("\n\n");

@@ -90,7 +90,7 @@ fn days<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<(Day, f64)>, D
 /// A dividend does not fall on the same day every year, so the one of a year ago counts a bit longer than a year...
 const DIVIDEND_LASTS: Day = 400;
 /// ...but not together with the new one
-const DIVIDENDS_OF_A_YEAR: Day = 330;
+const DIVIDENDS_OF_A_YEAR: Day = 300;
 /// Results are this old when the next ones are long overdue
 const RESULT_LASTS: Day = 550;
 
@@ -112,6 +112,102 @@ impl Reported {
         let past = &self.results[..self.results.partition_point(|(published, _)| *published <= day)];
         past.last().filter(|(published, _)| day - published <= RESULT_LASTS).map_or(f64::NAN, |(_, eps)| *eps)
     }
+}
+
+/// The main numbers of one yearly report, in euros. The same words have the same formulas as in frontend/src/lib/fundamentals.ts.
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(default)]
+pub struct Year {
+    pub year: i32,
+    #[serde(deserialize_with = "day")]
+    pub published: Option<Day>,
+    /// "company", "bank" or "insurer"
+    pub kind: String,
+    /// Those that others than the company itself own, as shares of today
+    pub shares: Option<f64>,
+    pub revenue: Option<f64>,
+    pub operating_profit: Option<f64>,
+    pub depreciation: Option<f64>,
+    pub owners_profit: Option<f64>,
+    pub assets: Option<f64>,
+    pub current_assets: Option<f64>,
+    pub cash: Option<f64>,
+    pub equity: Option<f64>,
+    pub owners_equity: Option<f64>,
+    pub current_liabilities: Option<f64>,
+    pub debt: Option<f64>,
+    pub leases: Option<f64>,
+    pub operating_cash: Option<f64>,
+    pub investments: Option<f64>,
+}
+
+/// Says nothing when the second one isn't above zero: a company with negative equity has no return on it
+fn ratio(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    b.filter(|b| *b > 0.0).and_then(|b| Some(a? / b))
+}
+fn percent(a: Option<f64>, b: Option<f64>) -> Option<f64> {
+    ratio(a, b).map(|r| r * 100.0)
+}
+/// A loss in one of the years can't be a part of the other
+fn growth(before: Option<f64>, now: Option<f64>) -> Option<f64> {
+    now.filter(|now| *now >= 0.0).and_then(|_| ratio(now, before)).map(|r| (r - 1.0) * 100.0)
+}
+
+impl Year {
+    fn ebitda(&self) -> Option<f64> {
+        Some(self.operating_profit? + self.depreciation?)
+    }
+    fn net_debt(&self) -> Option<f64> {
+        Some(self.debt? + self.leases.unwrap_or(0.0) - self.cash?)
+    }
+    fn free_cash(&self) -> Option<f64> {
+        Some(self.operating_cash? - self.investments?)
+    }
+
+    /// A number of this year, with the price of a day and the year before
+    pub fn number(&self, word: &str, price: f64, before: Option<&Year>) -> Option<f64> {
+        // the debt of banks and insurers is the money of their customers
+        let for_companies = matches!(word, "ps" | "ev_ebitda" | "fcf_yield" | "ebitda" | "free_cash_flow" | "operating_margin" | "debt" | "net_debt" | "net_debt_ebitda" | "current_ratio");
+        if for_companies && self.kind != "company" || word == "net_margin" && self.kind == "bank" {
+            return None;
+        }
+        let value = || self.shares.map(|shares| shares * price);
+        match word {
+            "pb" => ratio(value(), self.owners_equity),
+            "ps" => ratio(value(), self.revenue),
+            "ev_ebitda" => {
+                // others own a part of its subsidiaries
+                let others = self.equity.unwrap_or(0.0) - self.owners_equity.or(self.equity).unwrap_or(0.0);
+                ratio(Some(value()? + self.net_debt()? + others), self.ebitda())
+            }
+            "fcf_yield" => percent(self.free_cash(), value()),
+            "revenue" => self.revenue,
+            "revenue_growth" => growth(before?.revenue, self.revenue),
+            "ebitda" => self.ebitda(),
+            "net_profit" => self.owners_profit,
+            "profit_growth" => growth(before?.owners_profit, self.owners_profit),
+            "free_cash_flow" => self.free_cash(),
+            "operating_margin" => percent(self.operating_profit, self.revenue),
+            "net_margin" => percent(self.owners_profit, self.revenue),
+            "roe" => percent(self.owners_profit, self.owners_equity),
+            "roa" => percent(self.owners_profit, self.assets),
+            "assets" => self.assets,
+            "equity" => self.owners_equity,
+            "cash" => self.cash,
+            "debt" => self.debt,
+            "net_debt" => self.net_debt(),
+            "net_debt_ebitda" => ratio(self.net_debt(), self.ebitda()),
+            "equity_ratio" => percent(self.equity, self.assets),
+            "current_ratio" => ratio(self.current_assets, self.current_liabilities),
+            _ => None,
+        }
+    }
+}
+
+/// The newest year that was published by a day, unless the next one is long overdue
+pub fn year_on(years: &[Year], day: Day) -> Option<&Year> {
+    let known = years.iter().filter(|y| y.published.is_some_and(|published| published <= day)).max_by_key(|y| y.year)?;
+    Some(known).filter(|y| day - y.published.unwrap() <= RESULT_LASTS)
 }
 
 /// One day of a stock or an index
@@ -233,6 +329,8 @@ pub struct Market {
     pub indexes: Vec<String>,
     /// By ISIN, if the script uses them
     pub reported: HashMap<String, Reported>,
+    /// The yearly reports by ISIN, if the script uses them
+    pub yearly: HashMap<String, Vec<Year>>,
     /// None when nothing is known about the portfolio
     pub portfolio: Option<Vec<Position>>,
 }
@@ -283,6 +381,32 @@ mod tests {
         assert_eq!(on("2023-01-25").0, 0.0);
         assert!(on("2022-11-01").1.is_nan());
         assert!(Reported::default().dividends_on(20000).is_nan());
+    }
+
+    #[test]
+    fn years_count_from_their_report() {
+        let text = r#"[{"year":2022,"published":"2024-04-10","kind":"company","revenue":80},
+            {"year":2023,"published":"2024-04-10","kind":"company","shares":10,"revenue":100,"operating_profit":12,"depreciation":8,"owners_profit":10,"assets":200,
+             "cash":5,"equity":110,"owners_equity":100,"debt":40,"leases":5,"operating_cash":18,"investments":6},
+            {"year":2024,"published":"2025-04-08","kind":"company","shares":10,"revenue":90,"owners_profit":-5,"owners_equity":95,"assets":200}]"#;
+        let years: Vec<Year> = serde_json::from_str(text).unwrap();
+        let on = |date: &str, word: &str| {
+            let year = year_on(&years, parse_day(date).unwrap())?;
+            year.number(word, 15.0, years.iter().find(|y| y.year == year.year - 1))
+        };
+        assert_eq!(on("2024-04-09", "revenue"), None);
+        assert_eq!([on("2024-04-10", "revenue"), on("2025-04-07", "revenue"), on("2025-04-08", "revenue")], [Some(100.0), Some(100.0), Some(90.0)]);
+        // the newest one is overdue
+        assert_eq!(on("2027-01-01", "revenue"), None);
+        for (word, value) in [("pb", 1.5), ("ps", 1.5), ("net_debt", 40.0), ("ebitda", 20.0), ("ev_ebitda", 10.0), ("fcf_yield", 8.0), ("revenue_growth", 25.0), ("roe", 10.0),
+            ("roa", 5.0), ("net_margin", 10.0), ("operating_margin", 12.0), ("equity_ratio", 55.0), ("net_debt_ebitda", 2.0), ("equity", 100.0)] {
+            assert!((on("2024-05-01", word).unwrap() - value).abs() < 1e-9, "{word}");
+        }
+        // no profit before, and then a loss
+        assert_eq!([on("2024-05-01", "profit_growth"), on("2025-05-01", "profit_growth"), on("2025-05-01", "net_debt")], [None, None, None]);
+        assert_eq!(on("2025-05-01", "net_profit"), Some(-5.0));
+        let bank = Year { kind: "bank".into(), ..years[1].clone() };
+        assert_eq!((bank.number("net_debt", 15.0, None), bank.number("net_margin", 15.0, None), bank.number("pb", 15.0, None)), (None, None, Some(1.5)));
     }
 
     #[test]

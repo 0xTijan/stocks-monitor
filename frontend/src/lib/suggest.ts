@@ -80,7 +80,11 @@ export function suggest(script: string, at: number, known: Known, asked = false)
   const symbols = known.instruments.map((i): Suggestion => ({ label: i.symbol, text: i.name, ...written(i.symbol) }));
   const simple = (words: Word[]) => words.map((w) => fromWord(w));
   const visible = (words: Word[]) => simple(known.only ? words.filter((w) => w.word !== "country") : words);
-  const calculations = () => [...params, ...local, ...own, ...visible(FIELDS), ...simple(FUNCTIONS)];
+  const calculations = () => {
+    const named = [...params, ...local, ...own];
+    // a name of the script or of the user goes before a word such as debt
+    return [...named, ...visible(FIELDS).filter((f) => !named.some((n) => n.word === f.word)), ...simple(FUNCTIONS)];
+  };
 
   let list: Suggestion[];
   let show = false; // also before anything is typed

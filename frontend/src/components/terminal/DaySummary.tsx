@@ -1,9 +1,9 @@
 import { Section } from "@/components/portfolio/Insights";
 import { formatDate } from "@/lib/format";
-import { t } from "@/lib/language";
+import { t, Text } from "@/lib/language";
 import AiFacts from "./AiFacts";
 import AiText, { local } from "./AiText";
-import { DaySummaryState } from "./useSummary";
+import { DaySummaryState, Summary } from "./useSummary";
 import { Button, Icon, IconButton } from "./ui";
 
 /** What the AI wrote about the last trading day */
@@ -18,15 +18,17 @@ export default function DaySummary({ summary: { current, draft, writing, error, 
 }
 
 /** The text itself, with warnings and the facts it was made from */
-export function SummaryText({ summary: { current, draft, writing, error, isOld, write }, wide }: { summary: Omit<DaySummaryState, "isDue">; /** Short and wide, above a chart */ wide?: boolean }) {
+export function SummaryText({ summary: { current, draft, writing, error, isOld, write }, wide, failed = "The summary could not be written.", waiting = "The AI is writing the summary of the day…" }: {
+  summary: Omit<DaySummaryState, "isDue" | "current"> & { current: Pick<Summary, "text" | "looked" | "strange"> | null }; /** Short and wide, above a chart */ wide?: boolean; failed?: Text; waiting?: Text;
+}) {
   const text = writing ? draft : current?.text;
   return (
     <div className={`space-y-3 text-sm ${wide ? "max-w-[110ch]" : "max-w-3xl"}`} aria-live="polite" aria-busy={writing}>
       {error && !writing && (
-        <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-down">{t("The summary could not be written.")} {error}</p>
+        <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-down">{t(failed)} {error}</p>
           {write && <Button className="border border-line" onClick={write}><Icon name="refresh" size={16} />{t("Try again")}</Button>}</div>
       )}
-      {text ? <AiText text={text} /> : writing && <p className="animate-pulse text-muted">{t("The AI is writing the summary of the day…")}</p>}
+      {text ? <AiText text={text} /> : writing && <p className="animate-pulse text-muted">{t(waiting)}</p>}
       {current && !writing && (
         <>
           {isOld && <p role="note" className="text-xs text-muted">{t("Prices or entries have changed since this was written.")}</p>}

@@ -53,6 +53,9 @@ Kaj pomeni vrstni red, izberete v meniju ob besedi »Trg«:
 | RSI | Kako močno cena v zadnjem času raste, od 0 do 100 |
 | Cena glede na dobiček (P/E) | Desno so podjetja, ki so glede na svoj dobiček najcenejša. Podjetja z izgubo nimajo P/E |
 | Dividendni donos | Dividende zadnjega leta v odstotkih cene |
+| P/B, EV/EBITDA | Desno so najcenejša podjetja glede na kapital ali glede na to, kar poslovanje zasluži |
+| ROE, čista marža, rast, izplačan delež dobička | Števila iz [zadnjega letnega poročila](#poslovanje-podjetja) |
+| Neto dolg glede na EBITDA | Desno so podjetja z malo dolga. Bank in zavarovalnic ni |
 | Lastna mera | Glejte spodaj |
 
 - Kliknite logotip in odpre se graf. Ko pokažete nanj, vidite natančno vrednost.
@@ -86,6 +89,7 @@ Ena sveča pokaže en dan ali daljši čas, če ga izberete. Barve so odvisne od
 - **Premikanje po času:** povlecite okno v traku pod grafom. Če povlečete njegova robova, graf povečate.
 - **Spreminjanje:** v postavitvi Trg vsaka podčrtana beseda stavka odpre meni. V klasični postavitvi so iste izbire v orodni vrstici.
 - **Indikatorji:** [kaj pove vsak od njih](script.sl.md#indikatorji), je razloženo s slikami. [Svojega naredite](script.sl.md#lastni-indikatorji) z gumbom **Nov indikator** v istem meniju.
+- **Števila podjetja:** v istem meniju so tudi P/E, P/B, prihodki, dobiček, dolg in druga, vsako v svojem oknu pod ceno. Spremenijo se na dan novega poročila, zato vidite, kaj je bilo takrat znano. Indeksi in kovine jih nimajo.
 
 ### Primerjave in razmerja
 **Primerjaj** nariše podjetja s črtami in spremembo v odstotkih od prvega prikazanega dne. Ko graf premaknete, se primerjava začne z novim prvim dnem. Indikatorji so medtem skriti in se vrnejo, ko primerjavo odstranite.
@@ -134,7 +138,8 @@ Brez `AI_MODEL` v aplikaciji ni nobene UI.
 
 | Vprašate | Aplikacija poišče |
 | --- | --- |
-| *Kako je šlo Krki letos? Je draga?* | Ceno, spremembe, povprečja, P/E, dividende in dobičke |
+| *Kako je šlo Krki letos? Je draga?* | Ceno, spremembe, povprečja, P/E, dividende ter letna števila z oceno |
+| *Ima Petrol veliko dolga? Mu dobiček raste?* | Isto: prihodke, dobiček, dolg in drugo za zadnjih pet let |
 | *Koliko sta od leta 2023 zrasla Krka in indeks?* | Obe ceni v istih dneh, tudi z dividendami |
 | *Kakšna je bila cena zlata 3. marca 2025?* | Ceno na ta dan |
 | *Kaj se je zgodilo na trgu?* | Indekse ter najboljša in najslabša podjetja zadnjega dne |
@@ -296,6 +301,9 @@ Banke in zavarovalnice imajo svoja pravila za ceno in varnost. Banka na primer p
 Pravilo, za katero manjka število, ne šteje, zato je ocena lahko 12 od 17. Del z manj kot tremi znanimi pravili nima ocene. Pravila so enaka za zelo različna podjetja, zato naj bo ocena začetek iskanja in ne odločitev.
 
 **Kaj izstopa** v stavkih pove najpomembnejše, na primer da je dolg visok ali da je bila dividenda znižana. Tudi to sledi iz stalnih pravil in ne iz UI. Kliknite stavek in videli boste njegova števila.
+
+#### Razloži
+Z [modelom UI](#klepet-z-ui) je na strani **Pregled** gumb **Razloži**. UI na vašem računalniku v nekaj stavkih pove, kako gre podjetju, kako varno je in ali je cena glede na preteklost visoka ali nizka. Pod **Od kod so podatki** so števila, ki jih je dobila. Aplikacija označi vsako število, ki ga ni med njimi. To je razlaga in ne nasvet.
 
 #### Moja naložba
 Če imate podjetje v portfelju, **Pregled** pokaže tudi vaš del letnega dobička ter P/E in dividendni donos pri ceni, ki ste jo plačali. Zneski ostanejo skriti, če ste jih skrili v portfelju.

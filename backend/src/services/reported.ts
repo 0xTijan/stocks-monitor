@@ -72,6 +72,9 @@ const load = async (isin?: string) => {
     };
 };
 
+/** Earnings per share of every company */
+export const allResults = async () => (await load()).results;
+
 /** For scripts (see Reported in parser/evaluator_core/src/market.rs) */
 export const allReported = async () => {
     const [{ dividends, results }, { rows: stocks }] = await Promise.all([

@@ -167,13 +167,21 @@ Pogon naloži `/api/reported` samo, kadar skripta vsebuje `pe`, `eps` ali `divid
 
 - *E* je rezultat z najnovejšim dnem objave, ki ni po *t*. Šteje 550 dni.
 - *s* je najnovejši ex-date, ki ni po *t*. Če je starejši od 400 dni, je donos 0.
-- Dividende se seštejejo za 330 dni pred *s* in ne za leto pred *t*. Sicer bi dve letni dividendi šteli hkrati, kadar ena pride nekaj dni prej kot lani.
+- Dividende se seštejejo za 300 dni pred *s* in ne za leto pred *t*. Sicer bi dve letni dividendi šteli hkrati, kadar ena pride nekaj tednov prej kot lani.
 
 ```math
 \text{pe}_t = \frac{P_t}{E_t} \;\text{ za } E_t > 0
 \qquad
-\text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 330 < d \le s} D_d
+\text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 300 < d \le s} D_d
 ```
+
+Letna števila, kot sta `revenue` in `roe`, delujejo enako, iz `/api/fundamentals`. Naloži se samo, kadar je v skripti katera od besed v `YEARLY` (`words.rs`).
+
+- `allFundamentals` pošlje glavna števila vsakega leta z dnevom poročila in številom delnic. Uporablja isto funkcijo `withFixes` kot okno, zato so popravki, kune in delnice enaki.
+- `year_on` izbere najnovejše leto, ki je bilo objavljeno do dne *t*, za največ 550 dni. Formule so v `Year::number` v `market.rs` in so enake tistim v `fundamentals.ts`.
+- Leto, ki je bilo vpisano brez poročila, dobi dan objave rezultatov ali 30. april naslednjega leta.
+- Te besede so prišle, ko so ljudje že imeli svoje skripte. Zato `check.rs` dovoli, da so imena, ime pa ima vedno prednost pred besedo.
+- `lib/reportWords.ts` jih za spletno stran našteje enkrat: za predloge, stolpce rezultatov, meni grafa in UI.
 
 ## Letni izkazi
 
@@ -246,6 +254,7 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /portfolios/close/:symbol/:date` | Ceno na izbrani dan, za obrazec |
 | `GET /reported`, `/reported/:isin` | Dividende in dobičke na delnico: vseh podjetij za pogon ali enega z viri |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Jih spremeni, tudi z `/results` |
+| `GET /fundamentals` | Glavna števila vseh podjetij in let, za pogon |
 | `GET /fundamentals/:isin` | Letni izkazi enega podjetja v evrih, najnovejše leto najprej |
 | `GET /market/last-day` | S čim se je trgovalo zadnji dan, z običajnim prometom |
 | `GET /fundamentals/:isin/news` | Povezave do poročil in objav, `?language=sl` |
@@ -302,7 +311,7 @@ Pripravljene in lastne mere so istega tipa, `Lens` v `market.ts`. Lastna mera im
 ### UI
 Model teče v Ollami. Zaledje (`services/ai.ts`) sporočila samo posreduje, zato Ollama ni odprta v omrežje, uporablja pa jo lahko tudi telefon. Vse drugo se zgodi v brskalniku.
 
-- **Kaj model prebere,** nastane v `lib/ai.ts`. `rules` opiše ves jezik: funkcije in besede iz `words.ts`, podjetja, lastne indikatorje, iskanje podatkov in primere, skupaj približno 3.500 žetonov. Med pogovorom se ne spreminja, zato ga Ollama prebere samo enkrat. Skripta iz urejevalnika in njena napaka gresta v najnovejše vprašanje, skupaj z jezikom odgovora, ker majhni modeli jezike mešajo.
+- **Kaj model prebere,** nastane v `lib/ai.ts`. `rules` opiše ves jezik: funkcije in besede iz `words.ts`, podjetja, lastne indikatorje, iskanje podatkov in primere, skupaj približno 4.500 žetonov. Med pogovorom se ne spreminja, zato ga Ollama prebere samo enkrat. Skripta iz urejevalnika in njena napaka gresta v najnovejše vprašanje, skupaj z jezikom odgovora, ker majhni modeli jezike mešajo.
 - **Odgovor** prihaja v vrsticah JSON: `{ text }`, `{ thinking }` ter `{ done }` ali `{ error }`. Prazna vrstica vsakih pet sekund ohranja povezavo, medtem ko se model nalaga. Ko brskalnik odide, zaledje ustavi model.
 - **Iskanje podatkov.** Model ne pozna nobenega števila. Kadar jih potrebuje, je ves njegov odgovor blok `lookup` z vrsticami, kot je `prices KRKG, SBITOP from=2023-01-01`, ali s skripto. `look` v `lib/facts.ts` jih naloži in izračuna, model pa z njimi odgovori, po največ treh krogih. To deluje z vsakim modelom, tudi s tistimi, ki ne znajo klicati orodij. Besede so `company`, `prices`, `market`, `portfolio`, `today`, `risks`, `entries` in `results`.
 - **En rezultat, dve obliki.** `Facts` so celice s številom in enoto. `factsText` jih za model zapiše po angleško, `AiFacts.tsx` pa pokaže v jeziku strani. Shranijo se skupaj z odgovorom.
@@ -312,16 +321,17 @@ Model teče v Ollami. Zaledje (`services/ai.ts`) sporočila samo posreduje, zato
 - **Vnosi z besedilom** pridejo kot blok `entry`, z vrsticami, kot je `buy KRKG shares=10 price=182.5 date=2026-12-30`. `lib/entryText.ts` jih prebere, izračuna, kar je treba (`total=`, `each=`, `shares=all`), in vsako število primerja s tem, kar je napisal uporabnik. Pokaže jih `AiEntries.tsx`, njihov gumb pa odpre izpolnjen `EntryDialog`. Shrani samo ta obrazec. Vnos z isto vrsto, podjetjem, datumom in številom velja za shranjenega.
 - **Trg na kratko** uporablja isti `useSummary.ts` s podatki iz `lookAtMarket` in se shrani pod `marketSummary`. `GET /market/last-day` vrne le tisto, s čimer se je zadnji dan trgovalo, ker je shranjena sprememba drugih podjetij od starejšega dne. Počaka, da je dan na kratko končan, zato model nikoli ne piše obojega hkrati.
 - **Dan na kratko** napiše `useSummary.ts`. Počaka na cene in novice skript, naloži podatke `today` in z `writeSummary` prosi za nekaj stavkov. Rezultat se shrani v `user_data` pod `summary`, z dnevom, uro, jezikom in vrednostjo portfelja. Znova se napiše za nov trgovalni dan, za drug jezik ali po 17. uri, če dan še ni bil končan in se je vrednost spremenila. Vprašanje v klepetu ga ustavi, po odgovoru pa se začne znova.
+- **Razloži** v oknu podjetja (`Explain.tsx`) z `writeSummary` pošlje podatke funkcije `business` iz `lib/facts.ts`: letno tabelo, koliko podjetje stane, oceno in kaj izstopa. Iste podatke ima iskanje `company`. Nič se ne shrani. Oba povzetka počakata, da je razlaga končana.
 - **Dva klepeta, ista pravila.** Klepeta ob skripti in na strani portfelja imata ista `rules`, zato Ollama ohrani, kar je že prebrala. Razlikujeta se le stavek o strani in portfelj, ki se pregleda.
 - **Preverjanje in popravljanje.** `ask` v odgovoru poišče skripte in jih da funkciji `check`, tako kot urejevalnik. Ob napaki dobi model sporočilo pogona in skripto napiše znova, največ dvakrat. Zamenja se samo skripta, besedilo okoli nje ostane.
 - **Nič v odgovoru ni HTML.** `AiText.tsx` iz nekaj znakov Markdowna naredi elemente Reacta. Skripta se izvede šele po kliku.
-- **Primerjava modelov:** `lib/aiTest.ts` ima 43 prošenj, 30 od njih z našo skripto. Odgovor je pravilen, če najde isto, in v istem vrstnem redu, če je naša razvrščena. Filtri se izvedejo za štiri različne dni, ker bi dva različna lahko po naključju našla isto. Grafi se primerjajo po črtah, preizkusi strategij pa po končni vrednosti in številu poslov. Pri vprašanjih o podatkih in pri vnosih vzorec pove, kaj je treba poiskati ali zapisati.
+- **Primerjava modelov:** `lib/aiTest.ts` ima 48 prošenj, 34 od njih z našo skripto. Odgovor je pravilen, če najde isto, in v istem vrstnem redu, če je naša razvrščena. Filtri se izvedejo za štiri različne dni, ker bi dva različna lahko po naključju našla isto. Grafi se primerjajo po črtah, preizkusi strategij pa po končni vrednosti in številu poslov. Pri vprašanjih o podatkih in pri vnosih vzorec pove, kaj je treba poiskati ali zapisati.
 
 `temperature` je 0,2, ker naj bo skripta pravilna in ne izvirna.
 
 ## Pogon za skripte
 
-Približno 4.300 vrstic Rusta, prevedenih v WebAssembly. Knjižnice za razčlenjevanje nima. Kaj jezik zna, je opisano v poglavju [Jezik za skripte](script.sl.md). Tukaj je, kako to naredi.
+Približno 4.500 vrstic Rusta, prevedenih v WebAssembly. Knjižnice za razčlenjevanje nima. Kaj jezik zna, je opisano v poglavju [Jezik za skripte](script.sl.md). Tukaj je, kako to naredi.
 
 <!-- figure: engine -->
 

@@ -3,9 +3,10 @@
 import { t, tData, Text } from "@/lib/language";
 import { useMemo, useState } from "react";
 import { toInstrument } from "@/lib/api";
-import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
+import { changeColor, formatCompact, formatPercent, formatPrice, formatTwo, withPercent } from "@/lib/format";
 import Logo from "./Logo";
 import { Icon } from "./ui";
+import { REPORT_WORDS, reportWord } from "@/lib/reportWords";
 import { readable } from "@/lib/script";
 import { Item } from "@/types/types";
 
@@ -14,7 +15,8 @@ interface Row { id: string; isCompany: boolean; group: string | null; cells: Rec
 
 const LABELS: Record<string, Text> = {
   symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
-  sector_id: "Sector", sector: "Sector", volume: "Volume", pe: "P/E", eps: "Earnings per share", dividend_yield: "Dividend yield in %", owned: "Shares owned", average_price: "Average price", gain: "Gain in %", share: "Part of the portfolio in %", days_held: "Days held", quantity: "Shares", mic: "Exchange", isin: "ISIN",
+  ...Object.fromEntries(REPORT_WORDS.map((w) => [w.word, w.name])),
+  sector_id: "Sector", sector: "Sector", volume: "Volume", owned: "Shares owned", average_price: "Average price", gain: "Gain in %", share: "Part of the portfolio in %", days_held: "Days held", quantity: "Shares", mic: "Exchange", isin: "ISIN",
 };
 export const columnName = (key: string) => LABELS[key] ? t(LABELS[key]) : readable(key);
 
@@ -36,7 +38,12 @@ function show(key: string, value: Cell | undefined) {
   if (typeof value === "string") return value;
   if (key === "change") return formatPercent(value);
   if (key === "market_cap" || key === "quantity" || key === "volume" || key === "turnover") return formatCompact(value);
-  return formatPrice(value);
+  switch (reportWord(key)?.unit) {
+    case "big": return formatCompact(value);
+    case "part": return withPercent(formatTwo(value));
+    case "percent": return formatPercent(value);
+    default: return formatPrice(value);
+  }
 }
 
 /** Columns of every result */

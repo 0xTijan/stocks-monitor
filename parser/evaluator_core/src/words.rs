@@ -29,6 +29,29 @@ pub const FIELDS: &[(&str, Field)] = &[
     ("pe", Field::History),
     ("eps", Field::History),
     ("dividend_yield", Field::History),
+    ("pb", Field::History),
+    ("ps", Field::History),
+    ("ev_ebitda", Field::History),
+    ("fcf_yield", Field::History),
+    ("payout", Field::History),
+    ("revenue", Field::History),
+    ("revenue_growth", Field::History),
+    ("ebitda", Field::History),
+    ("net_profit", Field::History),
+    ("profit_growth", Field::History),
+    ("free_cash_flow", Field::History),
+    ("operating_margin", Field::History),
+    ("net_margin", Field::History),
+    ("roe", Field::History),
+    ("roa", Field::History),
+    ("assets", Field::History),
+    ("equity", Field::History),
+    ("cash", Field::History),
+    ("debt", Field::History),
+    ("net_debt", Field::History),
+    ("net_debt_ebitda", Field::History),
+    ("equity_ratio", Field::History),
+    ("current_ratio", Field::History),
     ("quantity", Field::Now),
     ("country", Field::Text),
     ("symbol", Field::Text),
@@ -46,7 +69,20 @@ pub const FIELDS: &[(&str, Field)] = &[
 ];
 
 /// Words that need the dividends and results of the companies
-pub const REPORTED: &[&str] = &["pe", "eps", "dividend_yield"];
+pub const REPORTED: &[&str] = &["pe", "eps", "dividend_yield", "payout"];
+
+/// Words that need the yearly reports of the companies. They came after people had scripts of their own, so a script may still
+/// use them as names, and then its own meaning counts.
+pub const YEARLY: &[&str] = &[
+    "pb", "ps", "ev_ebitda", "fcf_yield", "revenue", "revenue_growth", "ebitda", "net_profit",
+    "profit_growth", "free_cash_flow", "operating_margin", "net_margin", "roe", "roa", "assets", "equity",
+    "cash", "debt", "net_debt", "net_debt_ebitda", "equity_ratio", "current_ratio",
+];
+
+/// Whether a script has one of these words, and not only as a part of another one
+pub fn has_word(script: &str, words: &[&str]) -> bool {
+    script.split(|c: char| !c.is_alphanumeric() && c != '_').any(|part| words.contains(&part))
+}
 
 /// Countries, to compare with `country`
 pub const COUNTRIES: &[(&str, &str)] = &[("si", "Slovenia"), ("hr", "Croatia"), ("at", "Austria")];

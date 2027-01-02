@@ -53,7 +53,7 @@ The editor helps while you type:
 
 If you would rather describe what you want in your own words, [the AI](../docs/guide.md#ai-chat) writes the script.
 
-Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has more than 70 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**. It can also [tell you when its list changes](../docs/guide.md#news-from-your-scripts), fill [a list of companies](../docs/guide.md#lists-and-saved-charts), or be [a report](../docs/guide.md#reading-the-page) on the portfolio page.
+Press `Shift` + `Enter` to run a script. The **Script library** in the script panel has about 80 ready ones, with search and an explanation of each. **Save** puts your script there too, under **My scripts**. It can also [tell you when its list changes](../docs/guide.md#news-from-your-scripts), fill [a list of companies](../docs/guide.md#lists-and-saved-charts), or be [a report](../docs/guide.md#reading-the-page) on the portfolio page.
 
 > [!TIP]
 > The chart writes scripts too. Choose a company, candles and indicators with the menus, then open **Script** to see the same chart as a script. Change it and run it, and the menus follow.
@@ -291,6 +291,7 @@ A condition compares two things. Each can be a number, an indicator, a [calculat
 | `pe` | Price divided by the earnings per share |
 | `eps` | Earnings per share of the last published year, in euros |
 | `dividend_yield` | Dividends of a year, in % of the price |
+| `revenue`, `roe`, `debt`, `pb` … | From the yearly reports, see [Yearly reports](#yearly-reports) |
 | `country` | `country = si` for Slovenia, `country = hr` for Croatia |
 | `symbol`, `name`, `sector` | Texts, compared with a text in quotes: `symbol = "KRKG"` |
 | `isin`, `mic`, `sector_id` | Codes of the share, the exchange and the sector, also in quotes: `mic = "XLJU"` |
@@ -407,6 +408,54 @@ A `dividend_yield` of 0 is a real number: the company paid nothing in the last 1
 > [!WARNING]
 > A very low `pe` or a very high yield is often a one-time event, such as a sale of property or a special dividend. Look at the years before it.
 
+### Yearly reports
+
+These are the same numbers as in the window **Fundamentals**, for the last year that was published:
+
+| Word | Meaning |
+| --- | --- |
+| `pb`, `ps` | Market value divided by the equity, or by the revenue |
+| `ev_ebitda` | Market value with the net debt, divided by EBITDA |
+| `fcf_yield` | Free cash flow, in % of the market value |
+| `payout` | Dividends of a year, in % of the earnings |
+| `revenue`, `ebitda`, `net_profit`, `free_cash_flow` | What the company earned in the year, in euros |
+| `revenue_growth`, `profit_growth` | Change from the year before, in % |
+| `operating_margin`, `net_margin` | Profit from operations, or net profit, in % of the revenue |
+| `roe`, `roa` | Net profit, in % of the equity or of all assets |
+| `assets`, `equity`, `cash`, `debt`, `net_debt` | What the company has and owes, in euros |
+| `net_debt_ebitda` | Years in which the business could pay its net debt |
+| `equity_ratio` | Equity, in % of all assets |
+| `current_ratio` | What turns into money within a year, divided by what has to be paid in it |
+
+```math
+\text{pb} = \frac{\text{close} \cdot \text{shares}}{\text{equity}}
+\qquad
+\text{ev\_ebitda} = \frac{\text{close} \cdot \text{shares} + \text{net\_debt} + \text{others’ equity}}{\text{ebitda}}
+\qquad
+\text{roe} = \frac{\text{net\_profit}}{\text{equity}} \cdot 100
+\qquad
+\text{payout} = \frac{\text{dividends of a year}}{\text{eps}} \cdot 100
+```
+
+```dsl
+# profitable, not expensive, and with little debt
+FILTER(items=[stocks], conditions=[roe > 12 AND pe < 15 AND net_debt_ebitda < 2])
+  & SORT(property=roe, dir=desc)
+```
+
+```dsl
+# the price next to sales and profit
+CHART(items=[KRKG, revenue, net_profit], from=2022-01-01, timeframe=1w)
+```
+
+- **A year counts from the day its report came out,** and until the next one, but for at most 18 months. So the lines on a chart move in steps, in spring. In `pb` and the others with a price, the price still changes every day.
+- **The first reports are from 2022,** for a few companies from 2019. A strategy test that starts earlier buys nothing until then.
+- **Money is in whole euros:** `revenue > 100000000` is more than 100 million.
+- **Banks and insurers** have no `debt`, `net_debt`, `ebitda`, `ps` or `free_cash_flow`, and banks no `net_margin`. Compare them by `pe`, `pb`, `roe` and `equity_ratio`.
+- **No number means that no condition is met.** So `net_debt_ebitda < 2` leaves out banks, and companies without a report. Growth is empty when one of the two years had a loss.
+- **Your corrections count too.** A year that you typed in without a report counts from the day of its results, or from 30 April of the next year.
+- **Your own names go first.** If your script has `debt = ...`, or you saved an indicator with such a name, that is what `debt` means.
+
 ## Names
 
 Give a calculation a name above the commands, and use the name below. The script gets shorter, every number stands in one place, and the results get a column with your name.
@@ -422,7 +471,7 @@ FILTER(items=[stocks], conditions=[trend > 1 AND dip < -3])   # at least 3% belo
 
 - A name can stand for a number (`n = 50`, then `MA(n)`), a calculation, a whole condition (`calm = BBWP(13, 252) < 20`), a list of items (`mine = [KRKG, PETG]`) or a date.
 - A name can use the names above it.
-- Use letters, digits and `_`. Words that the language already knows can't be names.
+- Use letters, digits and `_`. Words that the language already knows can't be names, apart from those of the [yearly reports](#yearly-reports).
 - Everything after `#` is a comment for people. The script ignores it.
 
 ## Your own indicators
@@ -763,6 +812,7 @@ BACKTEST(items=[...], rank=..., hold=5, every=1m, against=SBITOP)
 | Items | `stocks` `indexes` `all` `portfolio` `prev` `KRKG` `GOLD` `SILVER` `"Group"` `A / B` |
 | Candle | `open` `high` `low` `close` `volume` `turnover` `change` |
 | Company | `market_cap` `pe` `eps` `dividend_yield` `quantity` `country` `sector` `symbol` `name` |
+| Reports | `revenue` `net_profit` `ebitda` `free_cash_flow` `revenue_growth` `profit_growth` `operating_margin` `net_margin` `roe` `roa` `assets` `equity` `cash` `debt` `net_debt` `net_debt_ebitda` `equity_ratio` `current_ratio` `pb` `ps` `ev_ebitda` `fcf_yield` `payout` |
 | Portfolio | `owned` `average_price` `gain` `share` `days_held` |
 | Compare | `>` `<` `>=` `<=` `=` `!=` `AND` `OR` `NOT` `( )` |
 | Calculate | `+` `-` `*` `/` `( )` `ABS` `MIN` `MAX` |

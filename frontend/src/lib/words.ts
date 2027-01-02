@@ -1,4 +1,5 @@
 import type { Text } from "./language";
+import { REPORT_WORDS } from "./reportWords";
 
 // What every word of the script language means, for the suggestions and the short help of the editor.
 // The words themselves are in parser/evaluator_core/src/words.rs.
@@ -50,9 +51,7 @@ export const FIELDS: Word[] = [
   { word: "turnover", about: "Money traded, in euros" },
   { word: "change", about: "Change of a candle in %" },
   { word: "market_cap", about: "Value of the whole company, in euros" },
-  { word: "pe", about: "Price divided by the earnings per share of the last published year" },
-  { word: "eps", about: "Earnings per share of the last published year, in euros" },
-  { word: "dividend_yield", about: "Dividends of a year as a part of the price, in %" },
+  ...REPORT_WORDS.map(({ word, about }) => ({ word, about })),
   { word: "quantity", about: "Number of shares of the company" },
   { word: "sector", about: "Line of business, as text in quotes" },
   { word: "symbol", about: "Symbol, as text in quotes" },

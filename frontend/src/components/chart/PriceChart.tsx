@@ -8,7 +8,7 @@ import {
 } from "lightweight-charts";
 import { Candle, ChartModel, ModelLine } from "@/lib/chartModel";
 import { Drawing, Grab, Point, pointsNeeded, Tool, XY } from "@/lib/drawings";
-import { chartLocale, formatPrice } from "@/lib/format";
+import { chartLocale, formatCompact, formatPrice } from "@/lib/format";
 import { newId } from "@/lib/script";
 import { isDashed, REST, slotColor, Theme } from "@/lib/theme";
 import { DrawingLayer } from "./DrawingLayer";
@@ -76,8 +76,10 @@ function addSeries(chart: IChartApi, line: ModelLine, pane: number, style: Chart
   const color = slotColor(line.slot, theme);
   const lineStyle = isDashed(line.slot) ? LineStyle.Dashed : LineStyle.Solid;
   const last = line.candles.at(-1)?.close ?? 100;
-  const small = Math.abs(last) < 1;
-  const common = { priceFormat: { type: "custom" as const, formatter: formatPrice, minMove: small ? 0.0001 : 0.01 } };
+  // revenue and other amounts of whole companies
+  const isBig = line.candles.some((c) => Math.abs(c.close) >= 1e6);
+  const minMove = isBig ? 1 : Math.abs(last) < 1 ? 0.0001 : 0.01;
+  const common = { priceFormat: { type: "custom" as const, formatter: isBig ? formatCompact : formatPrice, minMove } };
   const plain = { ...common, priceLineVisible: false, lastValueVisible: line.kind !== "thin" && line.slot !== REST, crosshairMarkerRadius: 3 };
   const closes = line.candles.map((c) => ({ time: c.time, value: c.close }));
 
