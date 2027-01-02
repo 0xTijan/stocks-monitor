@@ -72,6 +72,8 @@ const load = async (isin?: string) => {
     };
 };
 
+/** Dividends and earnings of every company */
+export const allOfThem = () => load();
 /** Earnings per share of every company */
 export const allResults = async () => (await load()).results;
 

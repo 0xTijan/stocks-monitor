@@ -153,6 +153,9 @@ button:disabled {
     box-shadow: inset 0 -3px 6px rgb(0 0 0 / 0.16), 0 5px 10px -4px rgb(0 0 0 / 0.45);
   }
 
+  /* see-through cells would show what scrolls below them */
+  .companies thead th { background: var(--solid-panel); }
+  .companies tbody th { position: static; background: none; }
   .row, .tile { border-radius: 1rem; }
   .tile { box-shadow: var(--edge); }
   input:not(.switch) { border-radius: 99px; padding-inline: 0.9rem; }

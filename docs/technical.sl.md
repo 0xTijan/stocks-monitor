@@ -81,7 +81,7 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | Ključ | Vrednost |
 | --- | --- |
 | `workspace` | Trenutni graf: simbol, sveče, indikatorji, skripta, obdobje. Pri `SHOW_ONLY` je to `workspace:si` ali `workspace:hr` |
-| `panels` | Postavitev strani (`page`, za zaslone pod 768 pikslov pa `phonePage`), velikosti delov, izbrani seznam (`watchlist`), vrstni red na črti trga (`lens`) in stolpci seznamov (`columns`) |
+| `panels` | Poudarek strani (`focus`, za poslovanje še `businessLens` in `table`), postavitev strani (`page`, za zaslone pod 768 pikslov pa `phonePage`), velikosti delov, izbrani seznam (`watchlist`), vrstni red na črti trga (`lens`) in stolpci seznamov (`columns`) |
 | `measures` | Lastne mere: `name`, `code` z izračunom, `unit`, `middle` in `lowFirst` |
 | `indicators` | Lastni indikatorji: `name`, `code` v jeziku za skripte, `params` in `drawable`, če jih lahko pokaže meni |
 | `scripts` | Lastne skripte v knjižnici: `name`, `about`, `code` in kje se rezultati uporabljajo: `watch` (`in` ali `both`) za novice, `list` za seznam podjetij, `report` za stran portfelja |
@@ -208,6 +208,8 @@ Napake v poročilih, ki se popravijo ob branju:
 `scripts/fundamentals.json` ima leta do 2025, sestavljena z isto kodo in preverjena. Cinkarna in Equinox objavljata poročila brez oznak, zato so njuna števila prepisana ročno. Leto pred prvim poročilom je iz njegovega stolpca za primerjavo. Leto ostane, kot je bilo prvič objavljeno, tudi če ga podjetje čez eno leto spremeni.
 
 Novejša leta prebere `syncReported.ts` iz iste datoteke kot dobiček na delnico. Vrstice so `list` ali `web` kot pri dividendah, seznam pa ima prednost.
+
+Tabela v poudarku na poslovanju (`CompanyTable.tsx`) dobi vse z enim zahtevkom, `/api/fundamentals/companies`: za vsako podjetje isto, kot naloži njegovo okno, brez vrstic izkazov. Njeni stolpci so v `companyTable.ts` in uporabljajo iste vrstice ter ista `numbersOf` in `score` kot okno, zato se ne moreta razlikovati. V tem poudarku `Terminal.tsx` skripte grafa ne požene, `pickSymbol` pa odpre okno.
 
 Zneski so shranjeni v valuti poročila. `/api/fundamentals` kune pretvori v evre. Števila, ki jih vpiše uporabnik, so v `fundamental_fixes`, ki se ga noben uvoz ne dotakne, odgovor pa jih našteje v `typed`.
 

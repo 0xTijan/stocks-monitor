@@ -10,6 +10,7 @@ import { typed } from "@/lib/format";
 import { AiStatus } from "@/lib/api";
 import { Known } from "@/lib/suggest";
 import AiTest from "./AiTest";
+import { Focus, FOCUSES } from "./FocusSwitch";
 import PhoneDialog from "./PhoneDialog";
 import { Button, Dialog, Icon, inputClass } from "./ui";
 import { PAGES } from "@/components/docs/pages";
@@ -97,7 +98,9 @@ function FeesForm({ fees, onFees }: { fees: BrokerFees | null; onFees: (fees: Br
   );
 }
 
-export default function Settings({ ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+export default function Settings({ focus, onFocus, ai, summary, onSummary, recap, onRecap, known, layout, glass, marks, theme, language, metalUnit, onMetalUnit, fees, onFees, isPhone, onLanguage, onLayout, onGlass, onMarks, onTheme, onResetSizes, onClose }: {
+  focus: Focus;
+  onFocus: (f: Focus) => void;
   /** Null when no model is set */
   ai: AiStatus | null;
   /** Written by the AI, once a day */
@@ -143,6 +146,19 @@ export default function Settings({ ai, summary, onSummary, recap, onRecap, known
               </label>
             ))}
           </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 font-semibold">{t("Focus")}</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {FOCUSES.map((f) => (
+              <label key={f.value} className={`${choice} px-3 py-2`}>
+                <input type="radio" name="focus" className="sr-only" checked={f.value === focus} onChange={() => onFocus(f.value)} />
+                <span className="flex items-center gap-1.5 font-semibold"><Icon name={f.icon} size={16} />{t(f.name)}</span>
+                <span className="block text-xs text-muted">{t(f.about)}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">{t("Only the view changes. Your charts, drawings and scripts stay.")}</p>
         </fieldset>
         <fieldset>
           <legend className="mb-2 font-semibold">{t("Page layout")}</legend>

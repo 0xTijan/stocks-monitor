@@ -6,7 +6,7 @@ import { Kind, kindOf, MAIN, Main, MainNumbers, mainNumbers } from '../helpers/f
 import { InvalidInput } from '../helpers/input';
 import { Part, Statements } from '../helpers/statements';
 import { Db, HRK_PER_EUR } from './priceStore';
-import { allResults, reportedOf } from './reported';
+import { allOfThem, allResults, reportedOf } from './reported';
 
 export interface SavedLine { part: Part; name: string; label: string; depth: number; value: number }
 export interface YearNumbers { year: number; kind: Kind; currency: string; published: string; source: string | null; main: MainNumbers; lines: SavedLine[] }
@@ -111,6 +111,30 @@ export const fundamentalsOf = async (isin: string) => {
         closes: Object.fromEntries(prices.filter(p => p.year < thisYear).map(p => [p.year, p.close])),
         years: withFixes(rows, fixes, results, stock?.shares),
     };
+};
+
+/** What the window of a company loads, for all companies at once and without the lines of the statements. By ISIN. */
+export const allCompanies = async () => {
+    const where = `stock_isin IN (SELECT isin FROM stocks WHERE ${VISIBLE} AND mic <> 'METAL')`;
+    const [{ rows }, { rows: fixes }, { rows: prices }, { rows: stocks }, { dividends, results }] = await Promise.all([
+        pool.query<Report & { isin: string }>(`SELECT stock_isin AS isin, year, kind, currency, published, source, main, '[]'::jsonb AS lines FROM fundamentals WHERE ${where} ORDER BY year DESC`),
+        pool.query<Fix & { isin: string }>(`SELECT stock_isin AS isin, year, name, value::float8 FROM fundamental_fixes WHERE ${where}`),
+        pool.query<{ isin: string; year: number; close: number }>(
+            `SELECT DISTINCT ON (stock_isin, EXTRACT(YEAR FROM date)) stock_isin AS isin, EXTRACT(YEAR FROM date)::int AS year, last_price::float8 AS close FROM daily_prices
+             WHERE ${where} AND last_price > 0 ORDER BY stock_isin, EXTRACT(YEAR FROM date), date DESC`),
+        pool.query<{ isin: string; shares: number | null }>(`SELECT isin, quantity::float8 AS shares FROM stocks WHERE ${VISIBLE} AND mic <> 'METAL'`),
+        allOfThem(),
+    ]);
+    const thisYear = new Date().getFullYear();
+    return Object.fromEntries(stocks.map(({ isin, shares }) => {
+        const of = <T extends { isin: string }>(list: T[]) => list.filter(x => x.isin === isin);
+        const reported = { dividends: of(dividends).reverse(), results: of(results).reverse() };
+        return [isin, {
+            closes: Object.fromEntries(of(prices).filter(p => p.year < thisYear).map(p => [p.year, p.close])),
+            years: withFixes(of(rows), of(fixes), reported.results, shares),
+            reported,
+        }];
+    }));
 };
 
 /**

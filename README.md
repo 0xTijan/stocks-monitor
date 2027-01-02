@@ -41,6 +41,7 @@ If PostgreSQL asks for a login (usual on Linux), copy `backend/.env.example` to 
 - **Local AI:** ask about companies, prices, results and your portfolio, have a script written, or add a purchase to your portfolio with one sentence, in English or Slovenian. It also sums up each trading day for the whole market and for your portfolio. A model in [Ollama](https://ollama.com) on your computer answers, the app looks up the numbers and checks the scripts. Put `AI_MODEL=gemma4:12b` in `backend/.env` to turn it on.
 - **Strategy tests:** try a strategy on past prices, with broker fees and against an index.
 - **Your own indicators and news:** save your indicators and scripts, and let the app tell you when a company starts to match one.
+- **Fundamentals focus:** one switch turns the page from charts to a table with the profits, debts, dividends and scores of all companies.
 - **Settings:** English or Slovenian, two page layouts (Market and Classic), nineteen color themes, a glass look, and the documentation. Drag the lines between the parts of the page to resize them.
 
 More in the [guide](docs/guide.md). In the app it is at http://localhost:3000/docs, where you can search it and run the examples.

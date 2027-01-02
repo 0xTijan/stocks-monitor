@@ -256,6 +256,32 @@ Your return includes dividends. SBITOP and CBX don't, so they look a little wors
 
 Taxes are not calculated. The portfolio counts everything you own, also when `SHOW_ONLY` hides one country from the rest of the app.
 
+## The fundamentals focus
+
+The app can be about prices or about businesses. **Technical | Fundamentals** at the top of the page changes it, and so does **Settings > Focus**. On a phone it is one button at the top.
+
+Only the view changes. Your charts, drawings, indicators and scripts wait for you in the other focus.
+
+| | Technical | Fundamentals |
+| --- | --- | --- |
+| **Middle of the page** | The chart | A table with all companies |
+| **Market line** | Changes of the price, RSI, volatility and business numbers | Only business numbers |
+| **A click on a company** | Shows its chart | Opens [its business](#the-business-of-a-company) |
+| **Scripts, AI, portfolio** | The same | The same |
+
+### The table
+- **Click a heading** to order the companies by it, with the best ones first. That is the lowest P/E, but the highest return. Click again to turn it around.
+- **Columns** chooses from 23 numbers. Rest the mouse on a heading to read what it means.
+- **The name of the list** at the top left opens your own lists, your holdings and the lists of scripts.
+- **A script that finds companies** leaves only those in the table.
+- **On a phone** every company shows three numbers: the one that the list is ordered by, and the first two others.
+
+A dash means that the number isn't known or would mean nothing, such as P/E with a loss. Those companies stand at the end. The [score](#the-score) needs at least 10 known rules here.
+
+**P/E against usual** compares the P/E of today with the middle one of past years of the same company: −20% means that it costs a fifth less than usual. That can be a good price, or a sign that the business is getting worse. So look at the growth of its profit too.
+
+Gold, silver and the indexes have no business, so they are only in the technical focus.
+
 ## Dividends and company results
 
 The card of a company shows two numbers next to its market cap:
@@ -359,6 +385,7 @@ Away from home, install [Tailscale](https://tailscale.com) on both devices.
 ## Look and language
 
 - **Layouts:** Market describes the chart with a sentence and shows all companies on top. Classic has a toolbar and straight sides. Both use the same charts, lists and drawings. Phones start with Classic and keep their own choice.
+- **Focus:** charts first, or [the business of the companies](#the-fundamentals-focus) first.
 - **Themes:** nine light and ten dark ones, from quiet to loud. Paper, Black and Graphite use green and red for prices. "Same as my computer" switches between Adriatic and Black.
 - **Glass bubbles** make the Market layout see-through and shiny, in the colors of any theme.
 - **Broker fees** in **Settings** are for strategy tests. They don't change your portfolio.

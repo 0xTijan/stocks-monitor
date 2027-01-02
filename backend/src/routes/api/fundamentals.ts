@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { explainMistakes } from '../../helpers/input';
 import { companyNews } from '../../services/companyNews';
-import { allFundamentals, deleteFix, fundamentalsOf, saveFix } from '../../services/fundamentals';
+import { allCompanies, allFundamentals, deleteFix, fundamentalsOf, saveFix } from '../../services/fundamentals';
 
 const router = Router();
 
 router.get('/', async (_req, res) => { res.json(await allFundamentals()); });
+router.get('/companies', async (_req, res) => { res.json(await allCompanies()); });
 router.get('/:isin', async (req, res) => { res.json(await fundamentalsOf(req.params.isin)); });
 router.get('/:isin/news', async (req, res) => {  // ?language=sl
     try {

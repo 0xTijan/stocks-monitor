@@ -5,7 +5,7 @@ import { capital, t } from "@/lib/language";
 import { isMetal } from "@/lib/metals";
 import { CSSProperties, Fragment, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Instrument } from "@/lib/api";
-import { formatLens, lensName, Lens, LENSES, Measure, measureLens } from "@/lib/market";
+import { formatLens, lensName, Lens, Measure, measureLens } from "@/lib/market";
 import Brand from "./Brand";
 import Logo from "./Logo";
 import { Icon, IconButton, Menu, MenuItem } from "./ui";
@@ -68,9 +68,13 @@ function placeLabels(marks: { x: number; name: string }[], middle: number | null
 const quantile = (sorted: number[], q: number) => sorted[Math.round((sorted.length - 1) * q)] ?? 0;
 
 /** Every company of both exchanges on one line, in the order of a lens */
-export default function Market({ instruments, lens, measures, values, loading, group, owned, current, open, height, onOpen, onLens, onMeasure, onPick, actions, className }: {
+export default function Market({ instruments, lens, lenses, onlyCompanies, measures, values, loading, group, owned, current, open, height, onOpen, onLens, onMeasure, onPick, actions, className }: {
   instruments: Instrument[];
   lens: Lens;
+  /** To choose from */
+  lenses: Lens[];
+  /** Without the indexes and gold */
+  onlyCompanies: boolean;
   /** Made by the user */
   measures: Measure[];
   values: Map<string, number>;
@@ -126,7 +130,7 @@ export default function Market({ instruments, lens, measures, values, loading, g
   const above = lens.middle === undefined ? 0 : known.filter(([, v]) => v > lens.middle!).length;
   const below = lens.middle === undefined ? 0 : known.filter(([, v]) => v < lens.middle!).length;
   // the words at both ends need the room of the marks
-  const indexes = instruments.filter((i) => !lens.ends && (["SBITOP", "CBX"].includes(i.symbol) || i.kind === "metal") && values.has(i.symbol))
+  const indexes = instruments.filter((i) => !onlyCompanies && !lens.ends && (["SBITOP", "CBX"].includes(i.symbol) || i.kind === "metal") && values.has(i.symbol))
     .map((i) => ({ ...i, name: isMetal(i.symbol) ? i.name : i.symbol, x: toX(values.get(i.symbol)!) })).sort((a, b) => a.x - b.x);
   const labels = placeLabels(indexes, middleX, box.width);
   const byName = new Map(instruments.map((i) => [i.symbol, i]));
@@ -143,9 +147,9 @@ export default function Market({ instruments, lens, measures, values, loading, g
           <Menu label={t("Order the market by")} plain button={<span className="flex min-w-0 items-center gap-1 word border-b-2 border-ink"><span className="truncate">{lensName(lens)}</span><Icon name="down" size={16} /></span>}>
             {(close) => (
               <>
-                {LENSES.map((l) => (
+                {lenses.map((l, n) => (
                   <Fragment key={l.id}>
-                    {l.part && <p className="mt-1 border-t border-line px-3 pb-1 pt-2 text-xs font-normal text-muted">{t(l.part)}</p>}
+                    {l.part && n > 0 && <p className="mt-1 border-t border-line px-3 pb-1 pt-2 text-xs font-normal text-muted">{t(l.part)}</p>}
                     <MenuItem active={l.id === lens.id} onClick={() => { onLens(l.id); close(); }}>{capital(lensName(l))}</MenuItem>
                   </Fragment>
                 ))}

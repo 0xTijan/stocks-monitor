@@ -81,7 +81,7 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | Key | Value |
 | --- | --- |
 | `workspace` | The chart now: symbol, candles, indicators, script, range. With `SHOW_ONLY` it is `workspace:si` or `workspace:hr` |
-| `panels` | Page layout (`page`, and `phonePage` for screens under 768 pixels), sizes of the parts, chosen list (`watchlist`), the order of the market line (`lens`) and the columns of the lists (`columns`) |
+| `panels` | What the page is about (`focus`, with `businessLens` and `table` for the fundamentals), page layout (`page`, and `phonePage` for screens under 768 pixels), sizes of the parts, chosen list (`watchlist`), the order of the market line (`lens`) and the columns of the lists (`columns`) |
 | `measures` | The user's own measures: `name`, `code` of the calculation, `unit`, `middle` and `lowFirst` |
 | `indicators` | The user's own indicators: `name`, `code` in the script language, `params`, and `drawable` if the menu can show it |
 | `scripts` | The user's own scripts in the library: `name`, `about`, `code`, and where the results are used: `watch` (`in` or `both`) for news, `list` for a list of companies, `report` for the portfolio page |
@@ -208,6 +208,8 @@ Mistakes in the reports that are corrected on reading:
 `scripts/fundamentals.json` has the years up to 2025, put together with the same code and checked. Cinkarna and Equinox publish reports without marks, so their numbers were copied by hand. The year before the first report comes from its comparison column. A year stays as it was first published, even if the company changes it a year later.
 
 Newer years are read by `syncReported.ts` from the same file as the earnings per share. Rows are `list` or `web`, as with dividends, and the list goes first.
+
+The table of the fundamentals focus (`CompanyTable.tsx`) gets everything in one request, `/api/fundamentals/companies`: for each company the same as its window loads, without the lines of the statements. Its columns are in `companyTable.ts` and use the same rows and the same `numbersOf` and `score` as the window, so the two can't disagree. In this focus `Terminal.tsx` doesn't run the script of the chart, and `pickSymbol` opens the window.
 
 Amounts are saved in the currency of the report. `/api/fundamentals` turns kuna into euros. Numbers typed in by the user are in `fundamental_fixes`, which no import touches, and the answer names them in `typed`.
 

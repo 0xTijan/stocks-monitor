@@ -177,6 +177,8 @@ export const deleteReported = (isin: string, kind: "dividends" | "results", id: 
 
 /** Numbers of the yearly reports of a company, the newest year first */
 export const loadFundamentals = (isin: string) => getJson<{ years: YearNumbers[]; /** The last price of each year that is over */ closes: Record<string, number> }>(`/api/fundamentals/${isin}`);
+/** The same of every company, with its dividends and results, by ISIN. Without the lines of the statements. */
+export const loadAllFundamentals = () => getJson<Record<string, { years: YearNumbers[]; closes: Record<string, number>; reported: Reported }>>("/api/fundamentals/companies");
 /** In euros. It stays, whatever the report says. */
 export const saveNumber = (isin: string, year: number, name: Main, value: number) => send("PUT", `/fundamentals/${isin}/${year}/${name}`, { value });
 /** Back to the number of the report */

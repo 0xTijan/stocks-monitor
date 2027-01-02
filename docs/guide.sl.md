@@ -256,6 +256,32 @@ Vaš donos vključuje dividende. SBITOP in CBX jih ne, zato sta videti malo slab
 
 Davki se ne računajo. Portfelj vedno upošteva vse, kar imate, tudi kadar `SHOW_ONLY` v preostali aplikaciji skrije eno državo.
 
+## Poudarek na poslovanju
+
+Aplikacija se lahko vrti okrog cen ali okrog podjetij. To spremenite s **Tehnično | Poslovanje** na vrhu strani ali z **Nastavitve > Poudarek**. Na telefonu je to en gumb na vrhu.
+
+Spremeni se le prikaz. Grafi, risbe, indikatorji in skripte vas počakajo v drugem poudarku.
+
+| | Tehnično | Poslovanje |
+| --- | --- | --- |
+| **Sredina strani** | Graf | Tabela vseh podjetij |
+| **Črta trga** | Spremembe cene, RSI, nihanje in števila o poslovanju | Samo števila o poslovanju |
+| **Klik na podjetje** | Pokaže njegov graf | Odpre [njegovo poslovanje](#poslovanje-podjetja) |
+| **Skripte, UI, portfelj** | Enako | Enako |
+
+### Tabela
+- **Kliknite naslov stolpca** in podjetja se razvrstijo po njem, najboljša najprej. To pomeni najnižji P/E, a najvišjo donosnost. Še en klik vrstni red obrne.
+- **Stolpci** ponudijo 23 števil. Z miško počakajte na naslovu in preberite, kaj pomeni.
+- **Ime seznama** levo zgoraj odpre vaše sezname, vaše naložbe in sezname skript.
+- **Skripta, ki išče podjetja,** v tabeli pusti samo najdena.
+- **Na telefonu** ima vsako podjetje tri števila: tisto, po katerem je seznam razvrščen, in prvi dve od drugih.
+
+Črtica pomeni, da število ni znano ali ne bi nič povedalo, na primer P/E ob izgubi. Taka podjetja so na koncu. [Ocena](#ocena) potrebuje tu vsaj 10 znanih pravil.
+
+**P/E glede na običajnega** današnji P/E primerja s srednjim iz preteklih let istega podjetja: −20 % pomeni, da stane petino manj kot običajno. To je lahko dobra cena ali pa znak, da gre poslu slabše. Zato poglejte še rast dobička.
+
+Zlato, srebro in indeksi nimajo poslovanja, zato so samo v tehničnem poudarku.
+
 ## Dividende in rezultati podjetij
 
 Kartica podjetja poleg tržne vrednosti pokaže dve števili:
@@ -359,6 +385,7 @@ Zdoma na obe napravi namestite [Tailscale](https://tailscale.com).
 ## Videz in jezik
 
 - **Postavitvi:** Trg graf opiše s stavkom in na vrhu pokaže vsa podjetja. Klasična ima orodno vrstico in ravne robove. Obe uporabljata iste grafe, sezname in risbe. Telefoni začnejo s Klasično in imajo svojo izbiro.
+- **Poudarek:** najprej grafi ali najprej [poslovanje podjetij](#poudarek-na-poslovanju).
 - **Teme:** devet svetlih in deset temnih, od umirjenih do živih. Papir, Črna in Grafit imajo za cene zeleno in rdečo. »Enako kot računalnik« preklaplja med temama Jadran in Črna.
 - **Stekleni mehurčki** naredijo postavitev Trg prosojno in sijočo, v barvah katerekoli teme.
 - **Stroški posrednika** v **Nastavitvah** so za preizkuse strategij. Portfelja ne spremenijo.

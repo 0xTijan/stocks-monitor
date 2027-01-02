@@ -1,7 +1,7 @@
 "use client";
 
 import { capital, t, Text } from "@/lib/language";
-import { useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import { Instrument, onlyCountry } from "@/lib/api";
 import { formatPrice, perUnit } from "@/lib/format";
 import { formatLens, Lens, lensColor, lensName, shortLensName, Stat } from "@/lib/market";
@@ -30,6 +30,8 @@ const BUILT_IN: { id: string; name: Text; test: (i: Instrument) => boolean }[] =
 ];
 
 export const COUNTRY_LISTS = ["si", "hr"];
+/** Without any company */
+export const OTHER_LISTS = ["indexes", "metals"];
 
 /** Lists that the app fills in: what is owned, and the companies found by the last script */
 export const HOLDINGS = "holdings";
@@ -63,60 +65,29 @@ type Order = "best" | "worst" | "name" | "script";
 const orderNames = (lens: Lens): Record<Order, Text> =>
   lens.lowFirst ? { best: "Lowest first", worst: "Highest first", name: "A to Z", script: "As in the script" } : { best: "Highest first", worst: "Lowest first", name: "A to Z", script: "As in the script" };
 
-export default function Watchlist({ instruments, lists, automatic, active, current, lenses, columns, values, stats, onActive, onLists, onPick, onAdd, onColumns, onFill, onOpenScript, onRemoveScript }: {
+export interface ListTools {
   instruments: Instrument[];
   lists: WatchlistData[];
   automatic: AutomaticList[];
   active: string;
-  current: string;
-  /** What to show about every item, and whether the user chose that for the lists */
-  lenses: Lens[];
-  columns: boolean;
-  /** By the id of the lens */
-  values: Map<string, Map<string, number>>;
-  stats: Map<string, Stat>;
   onActive: (id: string) => void;
   onLists: (lists: WatchlistData[]) => void;
-  onPick: (symbol: string) => void;
   onAdd: () => void;
-  onColumns: () => void;
   /** Chooses a script that fills a list */
   onFill: () => void;
   onOpenScript: (script: OwnScript) => void;
   onRemoveScript: (script: OwnScript) => void;
-}) {
-  const filled = automatic.find((l) => l.id === active && l.script);
-  const usual: Order = filled ? "script" : "best";
-  const [chosen, setChosen] = useState<Order | null>(null);
-  const [by, setBy] = useState<string | null>(null);
-  const order = chosen === "script" && !filled ? "best" : chosen ?? usual;
-  const lens = lenses.find((l) => l.id === by) ?? lenses[0];
-  const short = lenses.length > 1;
-  // another list starts in its own order
-  useEffect(() => setChosen((o) => (o === "name" ? o : null)), [active]);
-  const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
-  const [query, setQuery] = useState("");
-  const [deleting, setDeleting] = useState(false);
+}
 
+/** The name of the open list, and everything that can be done with lists. `children` stand on the right. */
+export function ListHead({ instruments, lists, automatic, active, children, onActive, onLists, onAdd, onFill, onOpenScript, onRemoveScript, companies }: ListTools & { children?: ReactNode; /** Without the lists of indexes and metals */ companies?: boolean }) {
+  const filled = automatic.find((l) => l.id === active && l.script);
+  const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   // with a single country, its list would be the same as all companies
-  const builtIn = BUILT_IN.filter((l) => !onlyCountry(instruments) || !COUNTRY_LISTS.includes(l.id)).map((l) => ({ id: l.id, name: t(l.name) }));
+  const builtIn = BUILT_IN.filter((l) => !(companies && OTHER_LISTS.includes(l.id)) && (!onlyCountry(instruments) || !COUNTRY_LISTS.includes(l.id))).map((l) => ({ id: l.id, name: t(l.name) }));
   const own = lists.find((l) => l.id === active);
   const name = listName(active, lists, automatic);
-
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const bySymbol = new Map(instruments.map((i) => [i.symbol, i]));
-    const found = listSymbols(active, lists, instruments, automatic)
-      .flatMap((s) => bySymbol.get(s) ?? [])
-      .filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
-    if (order === "script") return found;
-    if (order === "name") return found.sort((a, b) => a.name.localeCompare(b.name));
-    // companies without a value go last either way
-    const highFirst = (order === "best") !== !!lens.lowFirst;
-    const missing = highFirst ? -Infinity : Infinity;
-    const value = (i: Instrument) => values.get(lens.id)?.get(i.symbol) ?? missing;
-    return found.sort((a, b) => (value(a) === value(b) ? 0 : highFirst ? value(b) - value(a) : value(a) - value(b)));
-  }, [instruments, active, lists, automatic, order, query, values, lens]);
 
   const saveName = () => {
     const name = naming?.name.trim();
@@ -131,7 +102,7 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
   };
 
   return (
-    <div className="surface flex min-h-0 flex-1 flex-col">
+    <>
       <div className="flex h-12 shrink-0 items-center justify-between px-3 max-md:h-11 max-md:px-2">
         <Menu label={t("Choose a list")} plain button={<span className="flex items-center gap-1 word border-b-2 border-ink/35 font-display text-lg group-hover:border-accent"><span className="max-w-40 truncate">{name}</span><Icon name="down" size={16} /></span>}>
           {(close) => (
@@ -153,16 +124,9 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
             </>
           )}
         </Menu>
-        <div className="flex items-center">
+        <div className="flex min-w-0 items-center">
         {own && <IconButton icon="plus" label={t("Add a symbol to {name}", { name: own.name })} onClick={onAdd} />}
-        <Menu label={t("Order of the list")} align="right" button={<Icon name="sort" />}>
-          {(close) => (
-            <>
-              {([...(filled ? ["script"] as const : []), "best", "worst", "name"] as const).map((o) => <MenuItem key={o} active={o === order} onClick={() => { setChosen(o); close(); }}>{t(orderNames(lens)[o])}</MenuItem>)}
-              <div className="mt-1 border-t border-line pt-1"><MenuItem onClick={() => { onColumns(); close(); }}><Icon name="table" size={16} />{t("Choose columns…")}</MenuItem></div>
-            </>
-          )}
-        </Menu>
+        {children}
         </div>
       </div>
 
@@ -182,6 +146,61 @@ export default function Watchlist({ instruments, lists, automatic, active, curre
           <button type="button" className="h-9 rounded px-3 hover:bg-raised" onClick={() => setDeleting(false)}>{t("Keep")}</button>
         </div>
       )}
+    </>
+  );
+}
+
+export default function Watchlist({ instruments, lists, automatic, active, current, lenses, columns, values, stats, onActive, onLists, onPick, onAdd, onColumns, onFill, onOpenScript, onRemoveScript }: ListTools & {
+  current: string;
+  /** What to show about every item, and whether the user chose that for the lists */
+  lenses: Lens[];
+  columns: boolean;
+  /** By the id of the lens */
+  values: Map<string, Map<string, number>>;
+  stats: Map<string, Stat>;
+  onPick: (symbol: string) => void;
+  onColumns: () => void;
+}) {
+  const filled = automatic.find((l) => l.id === active && l.script);
+  const usual: Order = filled ? "script" : "best";
+  const [chosen, setChosen] = useState<Order | null>(null);
+  const [by, setBy] = useState<string | null>(null);
+  const order = chosen === "script" && !filled ? "best" : chosen ?? usual;
+  const lens = lenses.find((l) => l.id === by) ?? lenses[0];
+  const short = lenses.length > 1;
+  // another list starts in its own order
+  useEffect(() => setChosen((o) => (o === "name" ? o : null)), [active]);
+  const [query, setQuery] = useState("");
+
+  const own = lists.find((l) => l.id === active);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const bySymbol = new Map(instruments.map((i) => [i.symbol, i]));
+    const found = listSymbols(active, lists, instruments, automatic)
+      .flatMap((s) => bySymbol.get(s) ?? [])
+      .filter((i) => !q || i.symbol.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
+    if (order === "script") return found;
+    if (order === "name") return found.sort((a, b) => a.name.localeCompare(b.name));
+    // companies without a value go last either way
+    const highFirst = (order === "best") !== !!lens.lowFirst;
+    const missing = highFirst ? -Infinity : Infinity;
+    const value = (i: Instrument) => values.get(lens.id)?.get(i.symbol) ?? missing;
+    return found.sort((a, b) => (value(a) === value(b) ? 0 : highFirst ? value(b) - value(a) : value(a) - value(b)));
+  }, [instruments, active, lists, automatic, order, query, values, lens]);
+
+  return (
+    <div className="surface flex min-h-0 flex-1 flex-col">
+      <ListHead instruments={instruments} lists={lists} automatic={automatic} active={active} onActive={onActive} onLists={onLists} onAdd={onAdd} onFill={onFill} onOpenScript={onOpenScript} onRemoveScript={onRemoveScript}>
+        <Menu label={t("Order of the list")} align="right" button={<Icon name="sort" />}>
+          {(close) => (
+            <>
+              {([...(filled ? ["script"] as const : []), "best", "worst", "name"] as const).map((o) => <MenuItem key={o} active={o === order} onClick={() => { setChosen(o); close(); }}>{t(orderNames(lens)[o])}</MenuItem>)}
+              <div className="mt-1 border-t border-line pt-1"><MenuItem onClick={() => { onColumns(); close(); }}><Icon name="table" size={16} />{t("Choose columns…")}</MenuItem></div>
+            </>
+          )}
+        </Menu>
+      </ListHead>
 
       <div className="px-3 pb-2 max-md:px-2">
         <input className={inputClass} placeholder={t("Filter this list")} aria-label={t("Filter this list")} value={query} onChange={(e) => setQuery(e.target.value)} />

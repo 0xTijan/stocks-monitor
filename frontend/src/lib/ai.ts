@@ -292,8 +292,8 @@ export async function ask({ symbols, look, onLooked, question = "", given: has =
     request.onStep?.("waiting");
     text = await stream(request);
   }
-  // what is left of a lookup next to an answer
-  if (parts(text).some((p) => p.code === null)) for (const p of parts(text).reverse()) if (p.code !== null && p.kind !== "entry" && !isScript(p.code) && lookupsIn(`\`\`\`\n${p.code}\n\`\`\``).length > 0) text = without(text, p);
+  // what is left of a lookup next to an answer. The comparison of models looks nothing up, and counts it.
+  if (look && parts(text).some((p) => p.code === null)) for (const p of parts(text).reverse()) if (p.code !== null && p.kind !== "entry" && !isScript(p.code) && lookupsIn(`\`\`\`\n${p.code}\n\`\`\``).length > 0) text = without(text, p);
   // a block with nothing but a comment, such as "# no script needed"
   for (const p of parts(text).reverse()) if (p.code !== null && !bare(p.code).trim()) text = without(text, p);
   // the items of a later command are always those that are left, but small models like to write them

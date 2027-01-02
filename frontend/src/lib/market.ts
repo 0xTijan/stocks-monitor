@@ -2,6 +2,7 @@ import { t, Text } from "@/lib/language";
 import { Item } from "@/types/types";
 import { Instrument } from "./api";
 import { formatPercent, formatPrice, formatTwo, withPercent } from "./format";
+import { reportWord } from "./reportWords";
 
 export type Period = "week" | "month" | "quarter" | "half" | "ytd" | "year";
 
@@ -70,6 +71,9 @@ export const LENSES: Lens[] = [
   { id: "debt", name: "net debt against EBITDA", short: "Net debt / EBITDA", unit: "number", lowFirst: true, ends: ["Much debt", "Little debt"], script: "net_debt_ebitda" },
   { id: "payout", name: "share of the profit paid out", short: "Share of the profit paid out", unit: "part", script: "payout" },
 ];
+
+/** Orders by the business of the companies, for the fundamentals focus */
+export const BUSINESS_LENSES = LENSES.filter((l) => l.script && reportWord(l.script));
 
 const customLens = (script: string): Lens => ({ id: `= ${script}`, name: null, unit: "number", script });
 export const measureLens = ({ id, name, code, unit, middle, lowFirst }: Measure): Lens =>
