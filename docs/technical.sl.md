@@ -203,6 +203,22 @@ Novejša leta prebere `syncReported.ts` iz iste datoteke kot dobiček na delnico
 
 Zneski so shranjeni v valuti poročila. `/api/fundamentals` kune pretvori v evre. Števila, ki jih vpiše uporabnik, so v `fundamental_fixes`, ki se ga noben uvoz ne dotakne, odgovor pa jih našteje v `typed`.
 
+### Okno
+V `frontend/src/lib/fundamentals.ts` je vsaka vrstica okna z razlago in formulo. Vse razen 18 glavnih števil se izračuna v brskalniku, rezultat, ki mu manjka katero od števil, pa manjka. S ceno *P* in številom delnic *N*:
+
+```math
+\text{P/B} = \frac{P \cdot N}{\text{kapital lastnikov}}
+\qquad
+\text{neto dolg} = \text{dolg} + \text{najemi} - \text{denar}
+\qquad
+\text{EV/EBITDA} = \frac{P \cdot N + \text{neto dolg} + \text{manjšinski}}{\text{dobiček iz poslovanja} + \text{amortizacija}}
+```
+
+- **Danes** je najnovejša cena z najnovejšim letom in dividendami zadnjih 365 dni. Preteklo leto ima svojo zadnjo ceno in svoja števila.
+- **Število delnic** je današnje, brez tistih v lasti podjetja samega. Izhaja iz dobička lastnikov, deljenega z dobičkom na delnico. Kadar za starejše leto ni znano, P/B in druge vrednosti, ki ga potrebujejo, manjkajo, ker je bilo delnic morda več ali manj.
+- **Slovenska imena** vrstic v `lineNames.json` so večinoma uradna, iz poročil. Vrstice hrvaških podjetij, ki ga nimajo, ostanejo v angleščini.
+- **Poročila in objave** prebere `companyNews.ts` s SEOneta in EHO, ko odprete zavihek. Zapomni si jih za tri ure in jih ne shrani.
+
 ## API zaledja
 
 Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate `?from=` in `?until=`.
@@ -221,6 +237,7 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /reported`, `/reported/:isin` | Dividende in dobičke na delnico: vseh podjetij za pogon ali enega z viri |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Jih spremeni, tudi z `/results` |
 | `GET /fundamentals/:isin` | Letni izkazi enega podjetja v evrih, najnovejše leto najprej |
+| `GET /fundamentals/:isin/news` | Povezave do poročil in objav, `?language=sl` |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Popravi eno glavno število ali popravek razveljavi |
 | `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
 | `GET /logos`, `/logos/:isin` | Kateri logotipi obstajajo in enega od njih |

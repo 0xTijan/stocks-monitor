@@ -6,6 +6,7 @@ import { Kind, kindOf, MAIN, Main, MainNumbers, mainNumbers } from '../helpers/f
 import { InvalidInput } from '../helpers/input';
 import { Part, Statements } from '../helpers/statements';
 import { Db, HRK_PER_EUR } from './priceStore';
+import { reportedOf } from './reported';
 
 export interface SavedLine { part: Part; name: string; label: string; depth: number; value: number }
 export interface YearNumbers { year: number; kind: Kind; currency: string; published: string; source: string | null; main: MainNumbers; lines: SavedLine[] }
@@ -51,12 +52,31 @@ export const importFundamentals = async (client: PoolClient, file: FundamentalsF
     }
 };
 
-/** One company, the newest year first. Everything is in euros. */
+/**
+ * How many shares the owners really had at the end of a year, in shares of today: without those that the company itself owns.
+ * No report says it in a way that can be read, but the profit and the profit for one share do. Of an older year without them
+ * nobody knows whether there were as many shares as today, so there is no answer.
+ */
+const sharesOf = (profit: number | undefined, eps: number | undefined, today: number, newest: boolean) => {
+    const part = profit && eps ? profit / eps / today : null;
+    const unsure = 0.01 + (eps ? 0.006 / Math.abs(eps) : 0); // the profit for one share is rounded to a cent
+    if (part !== null && Math.abs(part - 1) <= unsure) return today;
+    // of a year in which new shares were sold, the report has an average
+    if (newest) return part !== null && part > 0.85 && part < 1 ? Math.round(part * today) : today;
+    return part !== null && part > 0.1 && part < 1.5 ? Math.round(part * today) : null;
+};
+
+/** One company, the newest year first. Everything is in euros, and prices and shares are those of today's shares. */
 export const fundamentalsOf = async (isin: string) => {
     const where = `stock_isin = $1 AND stock_isin IN (SELECT isin FROM stocks WHERE ${VISIBLE})`;
-    const [{ rows }, { rows: fixes }] = await Promise.all([
+    const [{ rows }, { rows: fixes }, { rows: prices }, { rows: [stock] }, { results }] = await Promise.all([
         pool.query<YearNumbers>(`SELECT year, kind, currency, published, source, main, lines FROM fundamentals WHERE ${where} ORDER BY year DESC`, [isin]),
         pool.query<{ year: number; name: Main; value: number }>(`SELECT year, name, value::float8 FROM fundamental_fixes WHERE ${where}`, [isin]),
+        pool.query<{ year: number; close: number }>(
+            `SELECT DISTINCT ON (EXTRACT(YEAR FROM date)) EXTRACT(YEAR FROM date)::int AS year, last_price::float8 AS close FROM daily_prices
+             WHERE ${where} AND last_price > 0 ORDER BY EXTRACT(YEAR FROM date), date DESC`, [isin]),
+        pool.query<{ shares: number | null }>(`SELECT quantity::float8 AS shares FROM stocks WHERE isin = $1 AND ${VISIBLE}`, [isin]),
+        reportedOf(isin),
     ]);
     const years = new Map(rows.map(r => {
         const rate = r.currency === 'HRK' ? HRK_PER_EUR : 1;
@@ -68,7 +88,21 @@ export const fundamentalsOf = async (isin: string) => {
         if (y) { y.main[name] = value; y.typed.push(name); }
         else years.set(year, { year, kind: rows[0]?.kind ?? 'company', currency: 'EUR', published: null as never, source: null, main: { [name]: value }, lines: [], typed: [name] });
     }
-    return { years: [...years.values()].sort((a, b) => b.year - a.year) };
+    const all = [...years.values()].sort((a, b) => b.year - a.year);
+    const thisYear = new Date().getFullYear();
+    return {
+        /** The last price of every year that is over, also of those without a report */
+        closes: Object.fromEntries(prices.filter(p => p.year < thisYear).map(p => [p.year, p.close])),
+        years: all.map((y, i) => {
+            // the numbers of a year that only the next report repeats can differ from the profit for one share of that time
+            const repeated = y.source !== null && all[i - 1]?.source === y.source;
+            const eps = results.find(r => r.year === y.year)?.now;
+            return {
+                ...y,
+                shares: stock?.shares ? (repeated && eps !== undefined ? stock.shares : sharesOf(y.main.owners_profit, eps, stock.shares, i === 0)) : null,
+            };
+        }),
+    };
 };
 
 const place = async (isin: string, year: string, name: string): Promise<[string, number, string]> => {

@@ -5,11 +5,12 @@ import { useMemo, useState } from "react";
 import { toInstrument } from "@/lib/api";
 import { changeColor, formatCompact, formatPercent, formatPrice } from "@/lib/format";
 import Logo from "./Logo";
+import { Icon } from "./ui";
 import { readable } from "@/lib/script";
 import { Item } from "@/types/types";
 
 type Cell = string | number | null;
-interface Row { id: string; group: string | null; cells: Record<string, Cell> }
+interface Row { id: string; isCompany: boolean; group: string | null; cells: Record<string, Cell> }
 
 const LABELS: Record<string, Text> = {
   symbol: "Symbol", name: "Name", price: "Price", change: "Change", market_cap: "Market cap", country: "Country",
@@ -21,10 +22,10 @@ function toRow({ item, extra_data }: Item): Row {
   const extra: Record<string, Cell> = {};
   for (const [key, value] of extra_data) extra[key] = "Number" in value ? value.Number : value.Text;
   const { group = null, ...rest } = extra;
-  if ("Derived" in item) return { id: item.Derived.id, group: group as string | null, cells: { symbol: item.Derived.id, ...rest } };
+  if ("Derived" in item) return { id: item.Derived.id, isCompany: false, group: group as string | null, cells: { symbol: item.Derived.id, ...rest } };
   const i = toInstrument(item);
   return {
-    id: i.symbol,
+    id: i.symbol, isCompany: i.kind === "stock",
     group: group as string | null,
     cells: { ...rest, symbol: i.symbol, name: tData(i.name), price: i.price, change: i.change, market_cap: i.marketCap, country: i.country && tData(i.country) },
   };
@@ -41,7 +42,7 @@ function show(key: string, value: Cell | undefined) {
 /** Columns of every result */
 const KEYS = ["symbol", "name", "price", "change", "market_cap", "country"];
 
-export default function ResultsTable({ items, current, hideNumbers, onPick }: { items: Item[] | null; current: string; /** What the script calculated could show how much money there is */ hideNumbers?: boolean; onPick: (symbol: string) => void }) {
+export default function ResultsTable({ items, current, hideNumbers, onPick, onNumbers }: { items: Item[] | null; current: string; /** What the script calculated could show how much money there is */ hideNumbers?: boolean; onPick: (symbol: string) => void; /** Opens the window with the business of a company */ onNumbers?: (symbol: string) => void }) {
   const [sort, setSort] = useState<{ key: string; down: boolean; items: Item[] | null } | null>(null);
   const rows = useMemo(() => (items ?? []).map(toRow), [items]);
   // a new result comes in the order of its script
@@ -95,7 +96,8 @@ export default function ResultsTable({ items, current, hideNumbers, onPick }: { 
                     ${k === "name" ? "max-w-60 truncate" : ""}
                     ${k === "symbol" ? `sticky left-0 font-medium ${r.id === current ? "bg-selected" : "bg-panel group-hover:bg-raised"}` : ""}`}>
                     {k === "symbol"
-                      ? <button type="button" className="flex items-center gap-2 hover:underline" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{!r.id.includes("/") && <Logo symbol={r.id} size={22} />}{r.id}</button>
+                      ? <span className="flex items-center justify-between gap-2"><button type="button" className="flex items-center gap-2 hover:underline" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{!r.id.includes("/") && <Logo symbol={r.id} size={22} />}{r.id}</button>
+                        {r.isCompany && onNumbers && <button type="button" aria-label={`${t("Fundamentals")}: ${r.id}`} title={t("Fundamentals")} className="-my-1 rounded p-1 text-muted hover:text-ink" onClick={(e) => { e.stopPropagation(); onNumbers(r.id); }}><Icon name="ledger" size={16} /></button>}</span>
                       : hideNumbers && !KEYS.includes(k) && typeof r.cells[k] === "number" ? "•••" : show(k, r.cells[k])}
                   </td>
                 ))}

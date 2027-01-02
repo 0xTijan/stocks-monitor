@@ -21,6 +21,7 @@ Charts, screens and your portfolio for the Ljubljana and Zagreb stock exchanges,
 | compare several companies | **Compare** on the chart, see [Comparing](#comparing-and-ratios) |
 | find companies by my own rules | [Script language](../parser/docs.md), or a ready one from the **Script library** |
 | know if a company is cheap, and what it pays | [Dividends and company results](#dividends-and-company-results) |
+| read its revenue, profit, debt and reports | [The business of a company](#the-business-of-a-company) |
 | know if a strategy would have worked | [Strategy test](../parser/docs.md#testing-a-strategy) |
 | know how my investments are doing | [Portfolio](#portfolio) |
 | hear when a company starts to match my rules | [News from your scripts](#news-from-your-scripts) |
@@ -255,11 +256,31 @@ The card of a company shows two numbers next to its market cap:
 - **P/E** is the price divided by the yearly earnings for one share. At 10, the price is ten years of earnings. It is missing after a loss.
 - **Dividend yield** is what the company paid in a year, in percent of the price, before tax.
 
-The button **Dividends and results** shows the numbers behind them, each with a link to its source. Use the same numbers in [scripts](../parser/docs.md#dividends-and-results), to find companies or to test a strategy.
+The button **Fundamentals** opens [a window with the numbers behind them](#the-business-of-a-company). Use P/E, earnings and the yield in [scripts](../parser/docs.md#dividends-and-results) too, to find companies or to test a strategy.
 
-**The app comes with the past numbers** of 36 companies: for Slovenian ones mostly since 2014 to 2018, for Croatian ones since 2021. It looks for new dividends and yearly results by itself, on the websites of the exchanges.
+### The business of a company
+Open it with **Fundamentals** on the card of a company, in the details of a holding in the portfolio, with the small bars next to a symbol in the results of a script, or with the key `0` for the company on the chart.
 
-**Add or correct a number** in the same window. Three things matter:
+| Tab | What it shows |
+| --- | --- |
+| **Overview** | The most important numbers of today, and how the business has grown |
+| **Valuation** | P/E, P/B, EV/EBITDA, yields: today and at the end of each past year |
+| **Results** | Revenue, profit, margins and cash |
+| **Balance sheet** | What the company has, what it owes, and how safe that is |
+| **Dividends** | By year, the share of the profit, and every single one |
+| **About the company** | A description, its reports as PDF and its latest announcements |
+
+- **Click a row** to see what the number means, and a chart of it over the years.
+- **Click a year** to open the yearly report that the numbers come from.
+- **Show the whole statement** lists every line of the report.
+- **Correct the numbers** lets you click any number and type in another one. It gets a star, and the app never changes it. **Back to the number of the report** takes it back. Here you can also add a year.
+
+The numbers are for the whole group and for whole years, from the official yearly reports, mostly since 2019 or 2020. Reports of quarters are only linked. Banks and insurers have other rows, because debt is their business. Of 14 companies in Zagreb there is no report that a computer can read, so you can only type their numbers in.
+
+### Dividends and earnings per share
+**The app comes with past dividends and earnings per share** of 36 companies: for Slovenian ones mostly since 2014 to 2018, for Croatian ones since 2021. It looks for new dividends and yearly results by itself, on the websites of the exchanges.
+
+**Add or correct one** in the tabs Dividends and Results. Three things matter:
 
 1. Type the earnings **per share**, of the whole group. Yearly reports call it "basic earnings per share".
 2. The day of publishing decides from when scripts may know the number.
@@ -305,6 +326,7 @@ Away from home, install [Tailscale](https://tailscale.com) on both devices.
 | --- | --- |
 | Any letter | Find a company |
 | `1` to `5` | Daily, weekly, monthly, quarterly, yearly candles |
+| `0` | Fundamentals of the company on the chart |
 | `Shift` + `Enter` | Run the script |
 | `Ctrl` + `Space` | Show what can be written in the script |
 | `Delete` | Remove the selected drawing |
@@ -352,7 +374,7 @@ These go in `backend/.env`. Start the app again after a change.
 
 **A company has a short history.** The app can only show what the exchange publishes. Companies that were listed recently have few prices, and the long indicators have nothing to draw yet.
 
-**A company has no P/E or dividend yield.** It had a loss, or the app has no source for it. Open **Dividends and results** on its card and add the numbers from its yearly report.
+**A company has no P/E or dividend yield.** It had a loss, or the app has no source for it. Open **Fundamentals** on its card, and add the earnings per share under **Results** or the dividend under **Dividends**.
 
 **The portfolio says that a purchase is missing.** You sold more shares than you had on that day. Look for a missing purchase, a wrong date or a share split.
 

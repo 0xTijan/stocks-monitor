@@ -64,7 +64,7 @@ function PortfolioForm({ start, onSave, onDelete, children }: { start?: Portfoli
   );
 }
 
-export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, chat, summary, reports, entry, onEntry, onReload, onOpenChart, onCharts, onNotice, onUndo }: {
+export default function PortfolioPage({ data, error, view, onView, instruments, theme, actions, chat, summary, reports, entry, onEntry, onReload, onOpenChart, onNumbers, onCharts, onNotice, onUndo }: {
   data: PortfolioData | null;
   /** Why there is no data */
   error: string | null;
@@ -82,7 +82,7 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
   entry: Omit<EntryStart, "portfolio"> | null;
   onEntry: (start: Omit<EntryStart, "portfolio"> | null) => void;
   onReload: () => Promise<void>;
-  onOpenChart: (symbol: string) => void;
+  onOpenChart: (symbol: string) => void; /** Opens the window with the business of a company */ onNumbers: (symbol: string) => void;
   onCharts: () => void;
   onNotice: (text: string) => void;
   onUndo: (text: string, run: () => void) => void;
@@ -259,9 +259,9 @@ export default function PortfolioPage({ data, error, view, onView, instruments, 
 
         {chatCard}
 
-        <Section title={t("Holdings")}><Holdings track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onAdd={add} /></Section>
+        <Section title={t("Holdings")}><Holdings track={all} nameOf={nameOf} canOpen={(s) => instruments.some((i) => i.symbol === s)} money={money} onOpen={onOpenChart} onNumbers={onNumbers} onAdd={add} /></Section>
 
-        <Reports tools={reports} positions={owned} hideMoney={view.hideMoney} onOpen={onOpenChart} />
+        <Reports tools={reports} positions={owned} hideMoney={view.hideMoney} onOpen={onOpenChart} onNumbers={onNumbers} />
 
         <div className="cells grid gap-3 max-md:gap-2 lg:grid-cols-2">
           <Contributions track={all} start={start} period={t(PERIOD_NAMES[view.period])} nameOf={nameOf} money={money} />

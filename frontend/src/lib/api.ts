@@ -3,6 +3,7 @@ import { Index, Stock } from "@/types/types";
 import type { Looked } from "./facts";
 import { shortName, Stat } from "./market";
 import { isMetal, MetalUnit, setMetalUnit } from "./metals";
+import type { Main, YearNumbers } from "./fundamentals";
 import { NewEntry, Portfolio, PortfolioData } from "./portfolio";
 import { Country } from "./script";
 
@@ -164,6 +165,19 @@ export const saveResult = (isin: string, r: Pick<Result, "year" | "eps" | "publi
 export const deleteReported = (isin: string, kind: "dividends" | "results", id: number) => send("DELETE", `/reported/${isin}/${kind}/${id}`);
 
 // ---- the local AI
+
+/** Numbers of the yearly reports of a company, the newest year first */
+export const loadFundamentals = (isin: string) => getJson<{ years: YearNumbers[]; /** The last price of each year that is over */ closes: Record<string, number> }>(`/api/fundamentals/${isin}`);
+/** In euros. It stays, whatever the report says. */
+export const saveNumber = (isin: string, year: number, name: Main, value: number) => send("PUT", `/fundamentals/${isin}/${year}/${name}`, { value });
+/** Back to the number of the report */
+export const deleteNumber = (isin: string, year: number, name: Main) => send("DELETE", `/fundamentals/${isin}/${year}/${name}`);
+
+export interface Announcement { title: string; published: string; url: string; /** How many older ones have the same title */ more?: number }
+/** Without a title, it is the report of a quarter, or of the year (0) */
+export interface ReportLink { title: string | null; year?: number; quarter?: number; published: string; url: string }
+export interface CompanyNews { page: string; announcements: Announcement[]; reports: ReportLink[] }
+export const loadCompanyNews = (isin: string, language: string) => getJson<CompanyNews>(`/api/fundamentals/${isin}/news?language=${language}`);
 
 export interface AiStatus {
   model: string | null;

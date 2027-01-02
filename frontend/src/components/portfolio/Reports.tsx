@@ -22,7 +22,7 @@ export interface ReportTools {
 /** Can a script tell how much money there is? */
 const showsMoney = (code: string) => [code, ...ownIn(code).map((x) => x.code)].some((c) => /\bowned\b/.test(bare(c)));
 
-function Report({ script, positions, tools, hideMoney, onOpen }: { script: OwnScript; positions: Position[]; tools: ReportTools; hideMoney: boolean; onOpen: (symbol: string) => void }) {
+function Report({ script, positions, tools, hideMoney, onOpen, onNumbers }: { script: OwnScript; positions: Position[]; tools: ReportTools; hideMoney: boolean; onOpen: (symbol: string) => void; onNumbers: (symbol: string) => void }) {
   const found = useScript(script, { ready: true, portfolio: positions, own: tools.own, refresh: tools.refresh });
   return (
     <Section title={script.name} about={script.about || undefined} actions={(
@@ -33,18 +33,18 @@ function Report({ script, positions, tools, hideMoney, onOpen }: { script: OwnSc
     )}>
       {!found ? <p className="text-sm text-muted">{t("Calculating…")}</p>
         : found.error ? <div className="text-sm"><Mistake error={found.error} /></div>
-        : <ResultsTable items={found.items} current="" onPick={onOpen} hideNumbers={hideMoney && showsMoney(script.code)} />}
+        : <ResultsTable items={found.items} current="" onPick={onOpen} onNumbers={onNumbers} hideNumbers={hideMoney && showsMoney(script.code)} />}
     </Section>
   );
 }
 
 /** Scripts of the user that are shown on the portfolio page */
-export default function Reports({ tools, positions, hideMoney, onOpen }: { tools: ReportTools; positions: Position[]; hideMoney: boolean; onOpen: (symbol: string) => void }) {
+export default function Reports({ tools, positions, hideMoney, onOpen, onNumbers }: { tools: ReportTools; positions: Position[]; hideMoney: boolean; onOpen: (symbol: string) => void; onNumbers: (symbol: string) => void }) {
   const [choosing, setChoosing] = useState(false);
   const reports = useMemo(() => tools.scripts.filter((s) => s.report && canWatch(s.code)), [tools.scripts]);
   return (
     <>
-      {reports.map((s) => <Report key={s.id} script={s} positions={positions} tools={tools} hideMoney={hideMoney} onOpen={onOpen} />)}
+      {reports.map((s) => <Report key={s.id} script={s} positions={positions} tools={tools} hideMoney={hideMoney} onOpen={onOpen} onNumbers={onNumbers} />)}
       <div className="flex flex-wrap items-center gap-3 px-1 text-sm">
         <Button className="border border-line" onClick={() => setChoosing(true)}><Icon name="plus" size={16} />{t("Add a report")}</Button>
         {reports.length === 0 && <span className="text-muted">{t("Show the results of your scripts here, for example what you own with a falling trend.")}</span>}

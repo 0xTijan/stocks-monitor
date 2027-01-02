@@ -31,9 +31,9 @@ const Gain = ({ euros, percent, money }: { euros: number; percent: number | null
 );
 
 /** What is owned now. A row opens for the details and the usual actions. */
-export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd }: {
+export default function Holdings({ track, nameOf, canOpen, money, onOpen, onNumbers, onAdd }: {
   track: Track; nameOf: (symbol: string) => string; canOpen: (symbol: string) => boolean; money: Money;
-  onOpen: (symbol: string) => void; onAdd: (type: EntryType, symbol: string) => void;
+  onOpen: (symbol: string) => void; onNumbers: (symbol: string) => void; onAdd: (type: EntryType, symbol: string) => void;
 }) {
   const [sort, setSort] = useState<{ key: Key; down: boolean }>({ key: "value", down: true });
   const [open, setOpen] = useState<string | null>(null);
@@ -105,6 +105,7 @@ export default function Holdings({ track, nameOf, canOpen, money, onOpen, onAdd 
                   </dl>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onOpen(r.h.symbol)}><Icon name="chart" size={16} />{t("Chart")}</Button>}
+                    {canOpen(r.h.symbol) && !isMetal(r.h.symbol) && <Button className="border border-line" onClick={() => onNumbers(r.h.symbol)}><Icon name="ledger" size={16} />{t("Fundamentals")}</Button>}
                     {canOpen(r.h.symbol) && <Button className="border border-line" onClick={() => onAdd("buy", r.h.symbol)}>{t("Buy more")}</Button>}
                     <Button className="border border-line" onClick={() => onAdd("sell", r.h.symbol)}>{t("Sell")}</Button>
                     {!isMetal(r.h.symbol) && <Button className="border border-line" onClick={() => onAdd("dividend", r.h.symbol)}>{t("Dividend")}</Button>}

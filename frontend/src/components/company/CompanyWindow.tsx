@@ -1,0 +1,182 @@
+"use client";
+
+import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { Instrument, loadFundamentals, loadReported, Reported } from "@/lib/api";
+import { changeColor, formatDate, formatPercent, formatPrice } from "@/lib/format";
+import {
+  BALANCE, dividendMoments, DIVIDENDS, Group, Moment, moments, Part, RESULTS, Row, rowsFor, scaleFor, show, today, VALUATION, YearNumbers,
+} from "@/lib/fundamentals";
+import { t, Text } from "@/lib/language";
+import Logo from "../terminal/Logo";
+import { Button, Dialog, Icon } from "../terminal/ui";
+import About from "./About";
+import Bars from "./Bars";
+import NumbersTable, { toBars } from "./NumbersTable";
+import ReportedLists from "./ReportedLists";
+import Statement from "./Statement";
+
+export type CompanyTab = "overview" | "valuation" | "results" | "balance" | "dividends" | "about";
+const TABS: [CompanyTab, Text][] = [
+  ["overview", "Overview"], ["valuation", "Valuation"], ["results", "Results"], ["balance", "Balance sheet"], ["dividends", "Dividends"], ["about", "About the company"],
+];
+const INCOME: Part[] = ["income", "cash"];
+const POSITION: Part[] = ["balance"];
+/** What the first page shows, and in which tab there is more */
+const TILES: [CompanyTab, string][] = [
+  ["valuation", "market_value"], ["valuation", "pe"], ["valuation", "pb"], ["valuation", "dividend_yield"],
+  ["results", "roe"], ["results", "net_margin"], ["results", "roa"], ["balance", "equity_ratio"], ["balance", "net_debt_ebitda"],
+];
+const DRAWN: [CompanyTab, string][] = [["results", "revenue"], ["results", "owners_profit"], ["results", "free_cash"], ["balance", "owners_equity"], ["dividends", "dividend"]];
+
+/** Everything the app knows about the business of a company */
+export default function CompanyWindow({ instrument, start = "overview", onReported, onClose }: {
+  instrument: Instrument; start?: CompanyTab;
+  /** Dividends or earnings per share were changed, which scripts use too */ onReported: () => void;
+  onClose: () => void;
+}) {
+  const { isin, price } = instrument;
+  const [data, setData] = useState<{ years: YearNumbers[]; closes: Record<string, number>; reported: Reported } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState(start);
+  const [picked, setPicked] = useState<Partial<Record<CompanyTab, string>>>({});
+  const [editing, setEditing] = useState(false);
+  /** Years without any number yet, to type in */
+  const [added, setAdded] = useState<number[]>([]);
+
+  const load = useCallback(async () => {
+    const [numbers, reported] = await Promise.all([loadFundamentals(isin), loadReported(isin)]);
+    return { ...numbers, reported };
+  }, [isin]);
+  useEffect(() => {
+    let active = true;
+    load().then((d) => active && setData(d), () => active && setFailed(true));
+    return () => { active = false; };
+  }, [load]);
+  const reload = async () => setData(await load());
+
+  const shown = useMemo(() => {
+    if (!data) return null;
+    const { reported, closes } = data;
+    const kind = data.years[0]?.kind ?? "company";
+    const empty = (year: number): YearNumbers => ({ year, kind, currency: "EUR", published: null, source: null, main: {}, lines: [], typed: [], shares: null });
+    const years = [...data.years, ...added.filter((y) => data.years.every((d) => d.year !== y)).map(empty)].sort((a, b) => b.year - a.year);
+    const all = moments(years, reported, closes);
+    const total = instrument.marketCap && price ? instrument.marketCap / price : null;
+    return {
+      kind, years, all, total, now: today(all, reported, price, total), dividends: dividendMoments(all, reported, closes), scale: scaleFor(data.years, instrument.marketCap),
+      sources: Object.fromEntries(years.map((y) => [y.year, y.source])),
+    };
+  }, [data, added, instrument.marketCap, price]);
+
+  const go = (to: CompanyTab, row?: string) => { setTab(to); if (row) setPicked((p) => ({ ...p, [to]: row })); };
+  const heading = (
+    <div className="flex min-w-0 items-center gap-3">
+      <Logo symbol={instrument.symbol} size={36} />
+      <div className="min-w-0">
+        <h2 className="truncate font-display text-lg font-semibold leading-tight">{instrument.name}</h2>
+        <p className="text-sm tabular-nums leading-tight">
+          {price === null ? <span className="text-muted">{t("No price yet")}</span> : <>{formatPrice(price)} € {instrument.change !== null && <span className={changeColor(instrument.change)}>{formatPercent(instrument.change)}</span>}</>}
+        </p>
+      </div>
+    </div>
+  );
+
+  let content: ReactNode = <p className={failed ? "text-down" : "text-muted"}>{failed ? t("Could not reach the backend. Is the app still running?") : t("Loading…")}</p>;
+  if (shown && data) {
+    const { kind, years, all, now, dividends, scale, sources } = shown;
+    const withToday = [now, ...all];
+    const groups: Record<Exclude<CompanyTab, "overview" | "about">, Group[]> =
+      { valuation: rowsFor(VALUATION, kind), results: rowsFor(RESULTS, kind), balance: rowsFor(BALANCE, kind), dividends: rowsFor(DIVIDENDS, kind) };
+    const columns: Record<keyof typeof groups, Moment[]> = { valuation: withToday, results: all, balance: all, dividends };
+    const table = (of: keyof typeof groups, canEdit = false) => (
+      <NumbersTable isin={isin} groups={groups[of]} columns={columns[of]} scale={scale} sources={of === "dividends" ? {} : sources} picked={picked[of] ?? null}
+        onPick={(key) => go(of, key)} editing={canEdit && editing} onChanged={reload} />
+    );
+    const oldest = all.at(-1)?.year as number | undefined;
+    const newest = all[0]?.year as number | undefined;
+    const lastYear = new Date().getFullYear() - 1;
+    const years_ = [newest === undefined ? lastYear : newest < lastYear ? newest + 1 : null, oldest === undefined ? null : oldest - 1].flatMap((y) => y ?? []);
+    const correct = (
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button active={editing} className={editing ? "" : "border border-line"} onClick={() => { setEditing(!editing); setAdded([]); }}><Icon name="pencil" size={16} />{editing ? t("Done") : t("Correct the numbers")}</Button>
+        {editing && years_.map((y) => <Button key={y} className="border border-line" onClick={() => setAdded([...added, y])}><Icon name="plus" size={16} />{t("Add {year}", { year: y })}</Button>)}
+      </div>
+    );
+    const nothing = (
+      <div className="max-w-prose rounded-xl border border-line p-4">
+        <p>{t("The app has no numbers of this company. It did not publish a yearly report that a computer can read, or there is none yet.")}</p>
+        <p className="mt-2 text-muted">{t("Look for its report under About the company, and type in the numbers that you need.")}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button className="border border-line" onClick={() => { go("results"); setEditing(true); setAdded([lastYear]); }}><Icon name="pencil" size={16} />{t("Type in numbers")}</Button>
+          <Button className="border border-line" onClick={() => go("about")}>{t("About the company")}</Button>
+        </div>
+      </div>
+    );
+
+    if (tab === "overview") {
+      const find = ([of, key]: [CompanyTab, string]) => {
+        const row = groups[of as keyof typeof groups].flatMap((g) => g.rows).find((r) => r.key === key);
+        return row ? [{ of, row }] : [];
+      };
+      const latest = years.find((y) => y.published);
+      const tile = ({ of, row }: { of: CompanyTab; row: Row }) => (
+        <button key={row.key} type="button" title={t(row.about)} onClick={() => go(of, row.key)} className="tile rounded-xl bg-raised px-3 py-2.5 text-left hover:bg-selected">
+          <span className="block text-xs text-muted">{t(row.label)}</span>
+          <span className="mt-0.5 block text-lg font-semibold tabular-nums">{show(row.of(now), row.unit, scale, true)}</span>
+        </button>
+      );
+      content = (
+        <div className="space-y-5">
+          {all.length === 0 && nothing}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{TILES.flatMap(find).map(tile)}</div>
+          <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            {DRAWN.flatMap(find).filter(({ of, row }) => columns[of as keyof typeof groups].some((m) => row.of(m) !== null)).slice(0, 4).map(({ of, row }) => (
+              <section key={row.key}>
+                <h3 className="mb-1"><button type="button" title={t(row.about)} onClick={() => go(of, row.key)} className="font-display text-base font-semibold hover:text-accent hover:underline">{t(row.label)}</button></h3>
+                <Bars bars={toBars(columns[of as keyof typeof groups].slice(0, 7), row)} format={(v) => show(v, row.unit, scale, true)} label={t(row.label)} height={120} />
+              </section>
+            ))}
+          </div>
+          {latest && (
+            <p className="text-xs text-muted">
+              {t("Numbers of {year}, published on {date}, with the price of today.", { year: latest.year, date: formatDate(latest.published!) })}{" "}
+              {latest.source && <a className="text-accent underline" href={latest.source} target="_blank" rel="noopener noreferrer">{t("Source")}</a>}
+            </p>
+          )}
+        </div>
+      );
+    } else if (tab === "about") content = <About instrument={instrument} shares={shown.total} />;
+    else if (tab === "dividends") content = (
+      <>
+        {dividends.length > 0 && <div className="mb-6">{table("dividends")}</div>}
+        <ReportedLists isin={isin} kind="dividends" data={data.reported} onChanged={async () => { onReported(); await reload(); }} />
+      </>
+    );
+    else if (tab === "results") content = (
+      <>
+        {all.length > 0 ? <>{table("results", true)}{correct}<Statement years={data.years} parts={INCOME} scale={scale} /></> : nothing}
+        <div className="mt-6"><ReportedLists isin={isin} kind="results" data={data.reported} onChanged={async () => { onReported(); await reload(); }} /></div>
+      </>
+    );
+    else if (all.length === 0) content = nothing;
+    else if (tab === "balance") content = <>{table("balance", true)}{correct}<Statement years={data.years} parts={POSITION} scale={scale} /></>;
+    else content = (
+      <>
+        {table("valuation")}
+        <p className="mt-4 max-w-prose text-xs text-muted">{t("Years use the last price of that year with the numbers of the same year. Today uses the newest numbers. A dash means that a number is missing, or that the result would say nothing, as with a loss.")}</p>
+      </>
+    );
+  }
+
+  return (
+    <Dialog title={t("Fundamentals of {name}", { name: instrument.name })} heading={heading} size="max-w-5xl" tall onClose={onClose}>
+      <div className="swipe flex shrink-0 gap-1 overflow-x-auto border-b border-line px-2">
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={(e) => { go(id); setEditing(false); setAdded([]); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }}
+            className={`h-10 shrink-0 rounded-none! border-b-2 px-2.5 text-sm ${tab === id ? "border-accent font-semibold" : "border-transparent text-muted hover:text-ink"}`}>{t(label)}</button>
+        ))}
+      </div>
+      <div key={tab} className="min-h-0 flex-1 overflow-y-auto p-5 text-sm max-md:p-3">{content}</div>
+    </Dialog>
+  );
+}

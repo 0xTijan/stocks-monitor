@@ -31,7 +31,7 @@ import Legend from "./Legend";
 import { Logos } from "./Logo";
 import Market from "./Market";
 import NewsDialog from "./NewsDialog";
-import ReportedDialog from "./ReportedDialog";
+import CompanyWindow from "@/components/company/CompanyWindow";
 import { useDownloads, useNews } from "./useNews";
 import { Summary, useSummary } from "./useSummary";
 import DaySummary from "./DaySummary";
@@ -105,7 +105,7 @@ const TABS: { tab: Tab; label: Text; icon: IconName }[] = [
 ];
 
 type Popup =
-  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" } | { kind: "reported" } | { kind: "columns" } | { kind: "fill" }
+  | { kind: "symbol"; initial: string } | { kind: "compare" } | { kind: "watch" } | { kind: "about" } | { kind: "preferences" } | { kind: "indicators" } | { kind: "news" } | { kind: "company"; symbol: string } | { kind: "columns" } | { kind: "fill" }
   | { kind: "measure"; measure?: Measure; code?: string; from: "market" | "columns" }
   | { kind: "settings"; indicator: string } | { kind: "own"; indicator?: OwnIndicator; code?: string };
 
@@ -643,20 +643,22 @@ export default function Terminal({ language: saved }: { language: Language }) {
   }, [undo]);
   useEffect(() => setUndo(null), [item]);
 
-  // ---- keyboard: type a symbol, Delete, Escape
+  // ---- keyboard: type a symbol, a number, Delete, Escape
+  const chartCompany = !script && instruments.some((i) => i.symbol === config.symbol && i.kind === "stock") ? config.symbol : null;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (popup || document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || target.closest("input, textarea, dialog, [role=menu]")) return;
       const timeframe = page === "charts" && TIMEFRAMES[Number(e.key) - 1];
       if (timeframe) setTimeframeRef.current(timeframe.value);
+      else if (e.key === "0" && page === "charts" && chartCompany) setPopup({ kind: "company", symbol: chartCompany });
       else if (e.key === "Escape") { setTool("cursor"); setSelected(null); }
       else if ((e.key === "Delete" || e.key === "Backspace") && chosen) deleteSelected();
       else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); setPopup({ kind: "symbol", initial: e.key.toUpperCase() }); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [popup, chosen, deleteSelected, page]);
+  }, [popup, chosen, deleteSelected, page, chartCompany]);
 
   // ---- layouts
   const openLayout = (id: string) => {
@@ -671,11 +673,13 @@ export default function Terminal({ language: saved }: { language: Language }) {
   const current = script ? "" : config.symbol;
   const card = instrument && <CompanyCard key={instrument.symbol} instrument={instrument} stat={stats.get(instrument.symbol)}
     holding={holdings.find((h) => h.symbol === instrument.symbol)} hideMoney={panels.portfolio.hideMoney} refresh={refresh}
-    onReported={() => setPopup({ kind: "reported" })}
+    onNumbers={() => openCompany(instrument.symbol)}
     onPortfolio={() => { setPopup(null); showPortfolio(); }}
     onAddTrade={() => { setPopup(null); showPortfolio(); setEntry({ type: "buy", symbol: instrument.symbol }); }} />;
   const single = panels.marks && model?.item && !model.percent ? model.item : null;
   const average = holdings.find((h) => h.symbol === single);
+  const companyOf = (symbol: string) => instruments.find((i) => i.symbol === symbol && i.kind === "stock");
+  const openCompany = (symbol: string) => setPopup({ kind: "company", symbol });
   const nameOf = (symbol: string) => instruments.find((i) => i.symbol === symbol)?.name ?? symbol;
   const setRange = (range: Range) => {
     setWork((w) => ({ ...w, range }));
@@ -760,7 +764,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
             onInsert={(code) => { showCharts(); insertScript(code); }} onRun={(code) => { showCharts(); setEditor(code); runScript(code); }} />}
           summary={hasAi && panels.summary && <DaySummary summary={daySummary} several={(portfolio.data?.portfolios.length ?? 0) > 1} />}
           reports={{ scripts, onScripts: changeScripts, own, refresh, only, onRun: (code) => { showCharts(); setEditor(code); runScript(code); }, onEditor: () => { showCharts(); showPanel("script"); } }}
-          entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onCharts={showCharts}
+          entry={entry} onEntry={setEntry} onOpenChart={pickSymbol} onNumbers={openCompany} onCharts={showCharts}
           onNotice={setNotice} onUndo={(text, run) => setUndo({ text, run })}
         />
       ) : <>
@@ -923,7 +927,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
               {bottomTab === "script"
                 ? <ScriptEditor value={editor} known={known} scripts={scripts} onScripts={changeScripts} onIndicator={(code) => setPopup({ kind: "own", code })} only={only} symbol={current} running={running} error={error} notes={notes} helpWidth={sizes.help} onHelpWidth={(w) => setSize("help", w)} onChange={setEditor} onRun={runScript} onFix={ai?.state === "ready" ? () => { showChat(); chat.send(t("Fix the mistake in my script")); } : undefined} />
                 : test ? <BacktestResult key={language} test={test.result} nameOf={nameOf} feesSet={fees !== null} onFees={() => setPopup({ kind: "preferences" })} onPick={pickSymbol} />
-                : <ResultsTable items={results} current={current} onPick={pickSymbol} />}
+                : <ResultsTable items={results} current={current} onPick={pickSymbol} onNumbers={openCompany} />}
             </div>
             {hasAi && panels.chat && <Splitter label={t("Width of the chat")} direction="x" target="after" min={260} minOther={320} className="max-md:hidden"
               onResize={(size) => setSize("chat", size)} onReset={() => setSize("chat", undefined)} />}
@@ -961,7 +965,7 @@ export default function Terminal({ language: saved }: { language: Language }) {
           onLayout={(page) => { setPanels((p) => ({ ...p, [isPhone ? "phonePage" : "page"]: page })); setDrawing(false); setTool("cursor"); }} />
       )}
       {popup?.kind === "about" && instrument && <Dialog title={instrument.kind === "metal" ? t("Gold and silver") : t("Company")} onClose={() => setPopup(null)}>{card}</Dialog>}
-      {popup?.kind === "reported" && instrument && <ReportedDialog instrument={instrument} onChanged={() => { clearPriceCache(); setRefresh((n) => n + 1); }} onClose={() => setPopup(null)} />}
+      {popup?.kind === "company" && companyOf(popup.symbol) && <CompanyWindow instrument={companyOf(popup.symbol)!} onReported={() => { clearPriceCache(); setRefresh((n) => n + 1); }} onClose={() => setPopup(null)} />}
       {popup?.kind === "compare" && (
         <SymbolSearch title={t("Compare {name} with", { name: config.symbol })} onClose={() => setPopup(null)}
           instruments={instruments.filter((i) => i.symbol !== config.symbol && !config.compare.includes(i.symbol))}

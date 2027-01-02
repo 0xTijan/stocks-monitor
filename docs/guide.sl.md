@@ -21,6 +21,7 @@ Grafi, iskanje in vaš portfelj za ljubljansko in zagrebško borzo, skupaj z zla
 | primerjati več podjetij | **Primerjaj** na grafu, glejte [Primerjave](#primerjave-in-razmerja) |
 | najti podjetja po svojih pravilih | [Jezik za skripte](script.sl.md) ali pripravljena skripta iz **Knjižnice skript** |
 | vedeti, ali je podjetje poceni in koliko izplača | [Dividende in rezultati podjetij](#dividende-in-rezultati-podjetij) |
+| prebrati prihodke, dobiček, dolg in poročila | [Poslovanje podjetja](#poslovanje-podjetja) |
 | vedeti, ali bi strategija delovala | [Preizkus strategije](script.sl.md#preizkus-strategije) |
 | vedeti, kako gre mojim naložbam | [Portfelj](#portfelj) |
 | izvedeti, ko podjetje začne ustrezati mojim pravilom | [Novice iz vaših skript](#novice-iz-vaših-skript) |
@@ -255,11 +256,31 @@ Kartica podjetja poleg tržne vrednosti pokaže dve števili:
 - **P/E** je cena, deljena z letnim dobičkom na delnico. Pri 10 je cena enaka desetim letom dobička. Po izgubi ga ni.
 - **Dividendni donos** je, koliko je podjetje izplačalo v enem letu, v odstotkih cene in pred davkom.
 
-Gumb **Dividende in rezultati** pokaže števila za njima, vsako s povezavo do vira. Ista števila lahko uporabite v [skriptah](script.sl.md#dividende-in-rezultati), za iskanje podjetij ali preizkus strategije.
+Gumb **Poslovanje** odpre [okno s števili za njima](#poslovanje-podjetja). P/E, dobiček in donos lahko uporabite tudi v [skriptah](script.sl.md#dividende-in-rezultati), za iskanje podjetij ali preizkus strategije.
 
-**Aplikacija ima že vpisana pretekla števila** za 36 podjetij: za slovenska večinoma od let 2014 do 2018, za hrvaška od leta 2021. Nove dividende in letne rezultate poišče sama na straneh borz.
+### Poslovanje podjetja
+Odprete ga z gumbom **Poslovanje** na kartici podjetja ali v podrobnostih delnice v portfelju, z malimi stolpci ob simbolu v rezultatih skripte ali s tipko `0` za podjetje na grafu.
 
-**Število dodate ali popravite** v istem oknu. Pomembne so tri stvari:
+| Zavihek | Kaj pokaže |
+| --- | --- |
+| **Pregled** | Najpomembnejša števila danes in kako je podjetje raslo |
+| **Vrednotenje** | P/E, P/B, EV/EBITDA in donose: danes in ob koncu vsakega preteklega leta |
+| **Rezultati** | Prihodke, dobiček, marže in denar |
+| **Bilanca** | Kaj podjetje ima, koliko dolguje in kako varno je |
+| **Dividende** | Po letih, delež dobička in vsako posebej |
+| **O podjetju** | Opis, poročila v obliki PDF in zadnje objave |
+
+- **Kliknite vrstico** in videli boste, kaj število pomeni, ter njegov graf po letih.
+- **Kliknite leto** in odprlo se bo letno poročilo, iz katerega so števila.
+- **Pokaži celoten izkaz** našteje vse vrstice poročila.
+- **Popravi števila** omogoči, da kliknete katero koli število in vpišete drugega. Dobi zvezdico, aplikacija pa ga nikoli ne spremeni. **Nazaj na število iz poročila** popravek prekliče. Tu lahko dodate tudi leto.
+
+Števila veljajo za celo skupino in za cela leta, iz uradnih letnih poročil, večinoma od leta 2019 ali 2020. Četrtletna poročila so samo povezave. Banke in zavarovalnice imajo druge vrstice, ker je dolg njihov posel. Za 14 podjetij v Zagrebu ni poročila, ki bi ga računalnik znal prebrati, zato lahko njihova števila le vpišete.
+
+### Dividende in dobiček na delnico
+**Aplikacija že ima pretekle dividende in dobičke na delnico** za 36 podjetij: za slovenska večinoma od let 2014 do 2018, za hrvaška od leta 2021. Nove dividende in letne rezultate poišče sama na straneh borz.
+
+**Dodate ali popravite jih** v zavihkih Dividende in Rezultati. Pomembne so tri stvari:
 
 1. Vpišite dobiček **na delnico** za celotno skupino. V letnih poročilih je to »osnovni dobiček na delnico«.
 2. Dan objave določa, od kdaj smejo skripte poznati število.
@@ -305,6 +326,7 @@ Zdoma na obe napravi namestite [Tailscale](https://tailscale.com).
 | --- | --- |
 | Katerakoli črka | Poišče podjetje |
 | Od `1` do `5` | Dnevne, tedenske, mesečne, četrtletne, letne sveče |
+| `0` | Poslovanje podjetja na grafu |
 | `Shift` + `Enter` | Zažene skripto |
 | `Ctrl` + `preslednica` | Pokaže, kaj lahko napišete v skripto |
 | `Delete` | Odstrani izbrano risbo |
@@ -352,7 +374,7 @@ Te spadajo v `backend/.env`. Po spremembi aplikacijo zaženite znova.
 
 **Podjetje ima kratko zgodovino.** Aplikacija lahko pokaže samo to, kar objavi borza. Podjetja, ki so na borzi kratek čas, imajo malo cen, zato dolgi indikatorji še nimajo česa narisati.
 
-**Podjetje nima P/E ali dividendnega donosa.** Imelo je izgubo ali pa aplikacija zanj nima vira. Na kartici odprite **Dividende in rezultati** in dodajte števila iz letnega poročila.
+**Podjetje nima P/E ali dividendnega donosa.** Imelo je izgubo ali pa aplikacija zanj nima vira. Na kartici odprite **Poslovanje** in pod **Rezultati** dodajte dobiček na delnico ali pod **Dividende** dividendo.
 
 **Portfelj pravi, da manjka nakup.** Prodali ste več delnic, kot ste jih tisti dan imeli. Poiščite manjkajoči nakup, napačen datum ali delitev delnic.
 

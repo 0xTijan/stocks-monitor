@@ -1,10 +1,19 @@
 import { Router } from 'express';
 import { explainMistakes } from '../../helpers/input';
+import { companyNews } from '../../services/companyNews';
 import { deleteFix, fundamentalsOf, saveFix } from '../../services/fundamentals';
 
 const router = Router();
 
 router.get('/:isin', async (req, res) => { res.json(await fundamentalsOf(req.params.isin)); });
+router.get('/:isin/news', async (req, res) => {  // ?language=sl
+    try {
+        const news = await companyNews(req.params.isin, req.query.language === 'sl' ? 'sl' : 'en');
+        if (news) res.json(news); else res.status(404).json({ error: 'This company does not exist.' });
+    } catch {
+        res.status(502).json({ error: 'The website of the exchange did not answer. Try again later.' });
+    }
+});
 router.put('/:isin/:year/:name', async (req, res) => { await saveFix(req.params.isin, req.params.year, req.params.name, req.body?.value); res.sendStatus(204); });  // body: { value }
 router.delete('/:isin/:year/:name', async (req, res) => { await deleteFix(req.params.isin, req.params.year, req.params.name); res.sendStatus(204); });
 router.use(explainMistakes);

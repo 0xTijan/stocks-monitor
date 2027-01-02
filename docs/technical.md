@@ -203,6 +203,22 @@ Newer years are read by `syncReported.ts` from the same file as the earnings per
 
 Amounts are saved in the currency of the report. `/api/fundamentals` turns kuna into euros. Numbers typed in by the user are in `fundamental_fixes`, which no import touches, and the answer names them in `typed`.
 
+### The window
+`frontend/src/lib/fundamentals.ts` has every row of the window with its explanation and its formula. Everything apart from the 18 main numbers is calculated in the browser, and a result without one of its numbers is missing. With the price *P* and the number of shares *N*:
+
+```math
+\text{P/B} = \frac{P \cdot N}{\text{owners' equity}}
+\qquad
+\text{net debt} = \text{debt} + \text{leases} - \text{cash}
+\qquad
+\text{EV/EBITDA} = \frac{P \cdot N + \text{net debt} + \text{minority}}{\text{operating profit} + \text{depreciation}}
+```
+
+- **Today** is the newest price with the newest year, and dividends of the last 365 days. A past year has its last price and its own numbers.
+- **The number of shares** is that of today without those the company itself owns. It follows from the owners' profit divided by the earnings per share. If those of an older year are not known, its P/B and other values that need the shares are missing, because there may have been more or fewer.
+- **Slovenian names** of the lines in `lineNames.json` are mostly the official ones from the reports. Lines of Croatian companies without one keep their English name.
+- **Reports and announcements** come from `companyNews.ts`, which reads SEOnet and EHO when the tab is opened. They are remembered for three hours and not saved.
+
 ## Backend API
 
 Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `?from=` and `?until=`.
@@ -221,6 +237,7 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /reported`, `/reported/:isin` | Dividends and earnings per share: of all companies for the engine, or of one with its sources |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Changes them, also with `/results` |
 | `GET /fundamentals/:isin` | The yearly statements of one company, the newest year first, in euros |
+| `GET /fundamentals/:isin/news` | Links to its reports and announcements, `?language=sl` |
 | `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Corrects one main number, or takes the correction back |
 | `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
 | `GET /logos`, `/logos/:isin` | Which logos there are, and one of them |

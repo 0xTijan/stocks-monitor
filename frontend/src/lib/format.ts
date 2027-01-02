@@ -8,10 +8,10 @@ const FORMATS = Object.fromEntries((["en", "sl"] as const).map((language) => {
   const useGrouping = "always" as unknown as boolean;
   const digits = (min: number, max = min) => new Intl.NumberFormat(locale, { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping });
   return [language, {
-    one: digits(1), two: digits(2), four: digits(4), upToSix: digits(0, 6),
+    zero: digits(0), one: digits(1), two: digits(2), four: digits(4), upToSix: digits(0, 6),
     compact: new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 }),
   }];
-})) as Record<Language, Record<"one" | "two" | "four" | "upToSix" | "compact", Intl.NumberFormat>>;
+})) as Record<Language, Record<"zero" | "one" | "two" | "four" | "upToSix" | "compact", Intl.NumberFormat>>;
 const use = () => FORMATS[getLanguage()];
 const inSlovenian = () => getLanguage() === "sl";
 
@@ -20,6 +20,8 @@ export const withEuro = (text: string) => (inSlovenian() ? `${text}\u00a0€` : 
 
 export const formatPrice = (v: number) => (Math.abs(v) > 0 && Math.abs(v) < 1 ? use().four : use().two).format(v).replace("-", "−");
 export const formatTwo = (v: number) => use().two.format(v).replace("-", "−");
+/** With a fixed number of decimals */
+export const formatDigits = (v: number, digits: 0 | 1 | 2) => use()[(["zero", "one", "two"] as const)[digits]].format(v).replace("-", "−").replace(/^−(?=[0.,]+$)/, "");
 export const formatCompact = (v: number) => use().compact.format(v);
 export const formatPercent = (v: number) => withPercent(`${v > 0 ? "+" : v < 0 ? "−" : ""}${use().two.format(Math.abs(v))}`);
 /** One decimal, without a sign */

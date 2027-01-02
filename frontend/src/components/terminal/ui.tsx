@@ -27,6 +27,7 @@ const PATHS = {
   book: "M5 5.5A1.5 1.5 0 0 1 6.5 4H19v13H6.5A1.5 1.5 0 0 0 5 18.5zM5 18.5A1.5 1.5 0 0 0 6.5 20H19v-3",
   gear: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M10.5 3h3l.5 2.6 1.9 1.1 2.5-.9 1.5 2.6-2 1.7v2.2l2 1.7-1.5 2.6-2.5-.9-1.9 1.1-.5 2.6h-3l-.5-2.6-1.9-1.1-2.5.9L3.6 14l2-1.7v-2.2l-2-1.7 1.5-2.6 2.5.9L9.5 5.6z",
   bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4",
+  ledger: "M5 20V11M10 20V6M15 20v-7M20 20V9M3 20h18",
   info: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 11v5M12 8v.1",
   portfolio: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
   download: "M12 4v11M7 11l5 5 5-5M5 20h14",
@@ -101,7 +102,8 @@ export function PrimaryButton({ className = "", ...rest }: ButtonHTMLAttributes<
 export const inputClass =
   "h-9 w-full rounded-lg border border-line bg-panel px-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none";
 
-export function Dialog({ title, onClose, children, size = "max-w-md" }: { title: string; onClose: () => void; children: ReactNode; size?: string }) {
+/** `tall` always has the same height, and fills the screen of a phone */
+export function Dialog({ title, heading, onClose, children, size = "max-w-md", tall }: { title: string; /** Shown instead of the title */ heading?: ReactNode; onClose: () => void; children: ReactNode; size?: string; tall?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
@@ -116,12 +118,12 @@ export function Dialog({ title, onClose, children, size = "max-w-md" }: { title:
       aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onMouseDown={(e) => e.target === ref.current && onClose()}
-      className={`m-auto mt-[8dvh] w-[calc(100%-1.5rem)] rounded-2xl border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-page/75 ${size}`}
+      className={`m-auto rounded-2xl border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-page/75 ${size} ${tall ? "tall mt-[4dvh] w-[calc(100%-1.5rem)] max-md:m-0 max-md:max-h-none max-md:w-screen max-md:max-w-none" : "mt-[8dvh] w-[calc(100%-1.5rem)]"}`}
     >
       {/* relative: hidden radio buttons scroll with their part, instead of giving the whole window a second scrollbar */}
-      <div className="flex max-h-[80dvh] flex-col *:relative">
+      <div className={`flex flex-col *:relative ${tall ? "h-[90dvh] max-md:h-dvh" : "max-h-[80dvh]"}`}>
         <div className="flex items-center justify-between border-b border-line py-1.5 pl-4 pr-2">
-          <h2 className="font-display text-lg font-semibold">{title}</h2>
+          {heading ?? <h2 className="font-display text-lg font-semibold">{title}</h2>}
           <IconButton icon="close" label={t("Close")} onClick={onClose} />
         </div>
         {children}

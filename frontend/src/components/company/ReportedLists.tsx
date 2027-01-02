@@ -1,11 +1,11 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useState } from "react";
-import { deleteReported, Dividend, Instrument, loadReported, Reported, Result, saveDividend, saveResult } from "@/lib/api";
+import { FormEvent, ReactNode, useState } from "react";
+import { deleteReported, Dividend, Reported, Result, saveDividend, saveResult } from "@/lib/api";
 import { formatDate, formatPrice, typed, withEuro } from "@/lib/format";
 import { t } from "@/lib/language";
 import { parseNumber } from "@/lib/portfolio";
-import { Button, Dialog, Icon, IconButton, inputClass, PrimaryButton } from "./ui";
+import { Button, Icon, IconButton, inputClass, PrimaryButton } from "../terminal/ui";
 
 const KUNA = 7.5345; // for one euro, the official rate
 const FIRST = 6;
@@ -68,31 +68,23 @@ function ResultForm({ old, onSave, children }: { old?: Result; onSave: (r: { yea
   );
 }
 
-/** Dividends and yearly results of one company: where they come from, and a place to correct or add them */
-export default function ReportedDialog({ instrument, onChanged, onClose }: { instrument: Instrument; onChanged: () => void; onClose: () => void }) {
-  const [data, setData] = useState<Reported | null>(null);
+/** The dividends or the earnings per share of one company: where they come from, and a place to correct or add them */
+export default function ReportedLists({ isin, kind: shown, data, onChanged }: { isin: string; kind: Kind; data: Reported; /** Loads the lists again */ onChanged: () => Promise<void> }) {
   const [form, setForm] = useState<Form | null>(null);
   /** The row to delete, when it waits for a yes */
   const [asked, setAsked] = useState<string | null>(null);
   const [all, setAll] = useState<Partial<Record<Kind, boolean>>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { isin } = instrument;
-  useEffect(() => {
-    let active = true;
-    loadReported(isin).then((d) => active && setData(d)).catch(() => active && setError(t("Could not reach the backend. Is the app still running?")));
-    return () => { active = false; };
-  }, [isin]);
 
   const change = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
     try {
       await action();
+      await onChanged();
       setForm(null);
       setAsked(null);
-      onChanged();
-      setData(await loadReported(isin));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -152,25 +144,20 @@ export default function ReportedDialog({ instrument, onChanged, onClose }: { ins
   );
 
   return (
-    <Dialog title={`${instrument.name}: ${t("dividends and results")}`} size="max-w-xl" onClose={onClose}>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm">
-        {error && !form && <p role="alert" className="mb-3 text-down">{error}</p>}
-        {data && (
-          <>
-            {section("dividends", t("Dividends"), t("For one share, before tax. A dividend counts from the first day without it."), t("The app knows of no dividends. Add those that you know."),
-              data.dividends.map((d) => form?.kind === "dividends" && form.old?.id === d.id
-                ? <li key={d.id}><DividendForm old={d} onSave={(v) => change(() => saveDividend(isin, v, d.id))}>{buttons}</DividendForm></li>
-                : row("dividends", d, formatDate(d.ex), d.pay ? t("Paid on {date}", { date: formatDate(d.pay) }) : "", d.now, original(d.amount, d.currency, d.now), () => open({ kind: "dividends", old: d }))),
-              form?.kind === "dividends" && !form.old && <DividendForm onSave={(v) => change(() => saveDividend(isin, v))}>{buttons}</DividendForm>)}
-            {section("results", t("Earnings per share"), t("The profit of a year for one share. It counts from the day it was published."), t("The app knows of no results. Add those that you know."),
-              data.results.map((r) => form?.kind === "results" && form.old?.id === r.id
-                ? <li key={r.id}><ResultForm old={r} onSave={(v) => change(() => saveResult(isin, v, r.id))}>{buttons}</ResultForm></li>
-                : row("results", r, String(r.year), t("Published on {date}", { date: formatDate(r.published) }), r.now, original(r.eps, r.currency, r.now), () => open({ kind: "results", old: r }))),
-              form?.kind === "results" && !form.old && <ResultForm onSave={(v) => change(() => saveResult(isin, v))}>{buttons}</ResultForm>)}
-            <p className="text-xs text-muted">{t("The app looks for new ones by itself. What you change or delete here stays that way.")}</p>
-          </>
-        )}
-      </div>
-    </Dialog>
+    <div className="max-w-2xl">
+      {error && !form && <p role="alert" className="mb-3 text-down">{error}</p>}
+      {shown === "dividends"
+        ? section("dividends", t("Every dividend"), t("For one share, before tax. A dividend counts from the first day without it."), t("The app knows of no dividends. Add those that you know."),
+          data.dividends.map((d) => form?.kind === "dividends" && form.old?.id === d.id
+            ? <li key={d.id}><DividendForm old={d} onSave={(v) => change(() => saveDividend(isin, v, d.id))}>{buttons}</DividendForm></li>
+            : row("dividends", d, formatDate(d.ex), d.pay ? t("Paid on {date}", { date: formatDate(d.pay) }) : "", d.now, original(d.amount, d.currency, d.now), () => open({ kind: "dividends", old: d }))),
+          form?.kind === "dividends" && !form.old && <DividendForm onSave={(v) => change(() => saveDividend(isin, v))}>{buttons}</DividendForm>)
+        : section("results", t("Earnings per share"), t("The profit of a year for one share. It counts from the day it was published."), t("The app knows of no results. Add those that you know."),
+          data.results.map((r) => form?.kind === "results" && form.old?.id === r.id
+            ? <li key={r.id}><ResultForm old={r} onSave={(v) => change(() => saveResult(isin, v, r.id))}>{buttons}</ResultForm></li>
+            : row("results", r, String(r.year), t("Published on {date}", { date: formatDate(r.published) }), r.now, original(r.eps, r.currency, r.now), () => open({ kind: "results", old: r }))),
+          form?.kind === "results" && !form.old && <ResultForm onSave={(v) => change(() => saveResult(isin, v))}>{buttons}</ResultForm>)}
+      <p className="text-xs text-muted">{t("The app looks for new ones by itself. What you change or delete here stays that way.")}</p>
+    </div>
   );
 }
