@@ -168,3 +168,25 @@ CREATE TABLE IF NOT EXISTS ai_chats (
     messages JSONB NOT NULL,     -- [{ role: 'user' | 'assistant', text }]
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Table: fundamentals (the statements of each yearly report, for the whole group)
+CREATE TABLE IF NOT EXISTS fundamentals (
+    stock_isin CHAR(12) NOT NULL REFERENCES stocks(isin) ON DELETE CASCADE,
+    year SMALLINT NOT NULL,
+    kind TEXT NOT NULL,           -- company, bank or insurer
+    currency CHAR(3) NOT NULL DEFAULT 'EUR',
+    published DATE NOT NULL,      -- scripts see the numbers from this day on
+    source TEXT,
+    main JSONB NOT NULL,          -- { revenue: 2041025000, ... }, the same names for every company, in whole units of the currency
+    lines JSONB NOT NULL,         -- [{ part, name, label, depth, value }], as the company published them
+    origin TEXT NOT NULL CHECK (origin IN ('list', 'web')),  -- scripts/fundamentals.json, or downloaded
+    PRIMARY KEY (stock_isin, year)
+);
+-- Table: fundamental_fixes (main numbers typed in by the user, in euros; they stay when new reports come)
+CREATE TABLE IF NOT EXISTS fundamental_fixes (
+    stock_isin CHAR(12) NOT NULL REFERENCES stocks(isin) ON DELETE CASCADE,
+    year SMALLINT NOT NULL,
+    name TEXT NOT NULL,
+    value NUMERIC(20, 2) NOT NULL,
+    PRIMARY KEY (stock_isin, year, name)
+);

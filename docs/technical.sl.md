@@ -34,6 +34,7 @@ Večino kode pojasnijo štiri odločitve:
 | `parser/evaluator_core` | Jih preveri in izračuna |
 | `scripts` | Zgodovina cen za prvi zagon v obliki JSON in orodja, ki so jo pripravila |
 | `scripts/reported.json` | Pretekle dividende in dobički na delnico z viri |
+| `scripts/fundamentals.json` | Pretekli letni izkazi z viri |
 | `sql/schema.sql` | Vse tabele |
 | `docs`, `parser/docs.md` | Ta dokumentacija |
 
@@ -62,6 +63,8 @@ Mape `analysis`, `cli` in `test` so starejši poskusi, ki jih aplikacija ne upor
 | `sync_state` | Do kod so prenesene cene | `isin` |
 | `dividends` | Dividenda na eno delnico | `id` |
 | `results` | Dobiček na delnico enega leta | `stock_isin`, `year` |
+| `fundamentals` | Izkazi enega letnega poročila: v `main` so glavna števila, v `lines` vsa | `stock_isin`, `year` |
+| `fundamental_fixes` | Glavno število, ki ga je vpisal uporabnik | `stock_isin`, `year`, `name` |
 | `portfolios` | Portfelj | `id` |
 | `portfolio_entries` | Nakup, prodaja, dividenda, delitev, polog, dvig, obresti ali strošek | `id` |
 | `user_data` | Ena nastavitev strani kot JSON | `key` |
@@ -172,6 +175,34 @@ Pogon naloži `/api/reported` samo, kadar skripta vsebuje `pe`, `eps` ali `divid
 \text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 330 < d \le s} D_d
 ```
 
+## Letni izkazi
+
+Izkaz poslovnega izida, bilanca stanja in izkaz denarnih tokov vsakega podjetja, za vsako leto ena vrstica v `fundamentals`. Števila veljajo za celo skupino.
+
+### Kako se prebere poročilo
+Poročila ESEF vsako število označijo z imenom iz skupnega slovarja, na primer `ifrs-full:Revenue`. Obvezna so od rezultatov za leto 2021.
+
+1. `esef.ts` odpre zip, tudi zip v njem, in vzame spletne strani ter datoteki, ki povesta vrstni red vrstic (`_pre.xml`) in njihova imena (`_lab-en.xml`).
+2. `statements.ts` prebere vsako označeno število s predznakom, merilom in letom. Števila za del podjetja izpusti. Kadar ima poročilo skupino in matično podjetje drugo ob drugem, šteje skupina.
+3. `fundamentals.ts` v `helpers` poišče 18 glavnih števil, na primer `revenue`, `equity` in `operating_cash`. Podjetja isto stvar imenujejo različno, zato ima vsako število seznam imen, dolg pa je vsota vseh posojil in obveznic brez najemov.
+
+Napake v poročilih, ki se popravijo ob branju:
+
+- **Kune po letu 2022.** Število je v evrih, napačna je samo oznaka.
+- **Tisočice, ki jih poročilo ne omeni.** Dobiček je takrat tisočkrat premajhen za dobiček na delnico, zato se vsi zneski pomnožijo.
+
+### Kaj lahko manjka
+- **`kind`** je `company`, `bank` ali `insurer`. Banke imajo za `revenue` čiste obresti in čiste opravnine, zavarovalnice prihodke iz zavarovanj, pred letom 2023 pa čiste prihodke od premij. Oboje so brez `debt`, ker je izposojen denar njihov posel.
+- **Število, ki ga poročilo ne pove, manjka in ni 0.** Dolg je 0 samo, kadar v bilanci ni posojil in denarni tok ne pokaže novih.
+- **`liabilities`** se izračuna iz sredstev in kapitala, kadar ni zapisan, delež lastnikov pa iz celote brez manjšinskih lastnikov.
+
+### Od kod so leta
+`scripts/fundamentals.json` ima leta do 2025, sestavljena z isto kodo in preverjena. Cinkarna in Equinox objavljata poročila brez oznak, zato so njuna števila prepisana ročno. Leto pred prvim poročilom je iz njegovega stolpca za primerjavo. Leto ostane, kot je bilo prvič objavljeno, tudi če ga podjetje čez eno leto spremeni.
+
+Novejša leta prebere `syncReported.ts` iz iste datoteke kot dobiček na delnico. Vrstice so `list` ali `web` kot pri dividendah, seznam pa ima prednost.
+
+Zneski so shranjeni v valuti poročila. `/api/fundamentals` kune pretvori v evre. Števila, ki jih vpiše uporabnik, so v `fundamental_fixes`, ki se ga noben uvoz ne dotakne, odgovor pa jih našteje v `typed`.
+
 ## API zaledja
 
 Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate `?from=` in `?until=`.
@@ -189,6 +220,8 @@ Vse je pod `/api` v obliki JSON. Datumi so `LLLL-MM-DD`, pri cenah lahko dodate 
 | `GET /portfolios/close/:symbol/:date` | Ceno na izbrani dan, za obrazec |
 | `GET /reported`, `/reported/:isin` | Dividende in dobičke na delnico: vseh podjetij za pogon ali enega z viri |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Jih spremeni, tudi z `/results` |
+| `GET /fundamentals/:isin` | Letni izkazi enega podjetja v evrih, najnovejše leto najprej |
+| `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Popravi eno glavno število ali popravek razveljavi |
 | `GET /user-data`, `PUT` ali `DELETE /user-data/:key` | Nastavitve strani |
 | `GET /logos`, `/logos/:isin` | Kateri logotipi obstajajo in enega od njih |
 | `GET /ai`, `/ai/models` | Model in ali je dosegljiv, ter vse nameščene |
@@ -464,6 +497,8 @@ git checkout ../../frontend/public/wasm/package.json
 | Delitev delnic | `SPLITS` v `priceStore.ts`. Že shranjene cene popravi naslednji zagon |
 | Nov ISIN po delitvi | `NEW_ISINS` v `priceStore.ts` in novo število delnic v `scripts/metadata_stocks` |
 | Pretekla dividenda ali rezultat | `scripts/reported.json`. Prevzame ga naslednji zagon |
+| Pretekli letni izkaz | `scripts/fundamentals.json`, enako |
+| Ime, pod katerim podjetje skriva glavno število | `FIRST`, `REVENUE` ali `DEBT` v `helpers/fundamentals.ts` |
 | Indikator | `indicators.rs`, `FUNCTIONS` v `words.rs`, `indicator()` v `calc.rs`. Za meni še `INDICATORS` v `script.ts` |
 | Beseda, kot je `volume` | `FIELDS` v `words.rs`, `field()` v `calc.rs` |
 | Kaj urejevalnik predlaga za besedo | `words.ts`, slovensko besedilo v `sl.ts` |
@@ -484,6 +519,7 @@ git checkout ../../frontend/public/wasm/package.json
 - **Dividend v cenah ni,** zato graf na ex-date pade, preizkusi strategij pa jih ne štejejo v dobiček.
 - **Vsa podjetja nimajo dividend in rezultatov.** Nekatera ne objavijo berljivega poročila, na ljubljanski strani pa se lahko dividenda izgubi, če prideta dve med dvema preverjanjema.
 - **Popravljenih poročil aplikacija ne opazi.** Ostane prvo objavljeno število.
+- **Letni izkazi se začnejo med letoma 2019 in 2021.** Starejša poročila nimajo oznak. Od 34 podjetij v Zagrebu jih 14 ne objavi nobenega, ki bi ga aplikacija znala prebrati.
 - **Število delnic je današnje,** zato je `market_cap` v preteklosti ocena.
 - **Cene so samo dnevne.** Kaj se je dogajalo med dnevom, ni znano.
 - **Samo ena oseba hkrati.** Dve odprti strani si prepisujeta nastavitve, obvelja zadnja.

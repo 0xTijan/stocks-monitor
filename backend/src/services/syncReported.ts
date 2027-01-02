@@ -1,7 +1,8 @@
 // Looks on the websites of the exchanges for new dividends and yearly results
 import axios from 'axios';
 import { pool } from '../config/db';
-import { earningsPerShare } from '../helpers/esef';
+import { earningsPerShare, readReport } from '../helpers/esef';
+import { saveYear, yearOf } from './fundamentals';
 import { addDividend, addResult, Dividend } from './reported';
 
 const HOUR = 60 * 60 * 1000;
@@ -9,7 +10,7 @@ const TIMEOUT_MS = 60_000;
 const LARGEST_REPORT = 200_000_000;
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible)' };
 
-interface Company { isin: string; symbol: string; shares: number | null; newest_year: number | null; dividends_at: number; results_at: number; tried: string | null }
+interface Company { isin: string; symbol: string; shares: number | null; newest_year: number | null; newest_numbers: number | null; dividends_at: number; results_at: number; tried: string | null }
 
 const LJUBLJANA = 'https://ljse.si';
 const SEONET = 'https://seonet.ljse.si';
@@ -98,19 +99,23 @@ const zagrebReports = async ({ symbol }: Company, year: number): Promise<Report[
     });
 };
 
-/** Looks for the yearly report when it can be expected, and reads the earnings per share in it */
+/** Looks for the yearly report when it can be expected, and reads its statements and the earnings per share */
 const findResult = async (company: Company, now: Date) => {
     const year = now.getFullYear() - 1;
-    if (!company.shares || (company.newest_year ?? 0) >= year || now.getMonth() < 1) return;
+    const [hasEarnings, hasNumbers] = [company.newest_year, company.newest_numbers].map(y => (y ?? 0) >= year);
+    if (!company.shares || (hasEarnings && hasNumbers) || now.getMonth() < 1) return;
     const tried = new Set(company.tried?.split(' '));
     const reports = await (company.isin.startsWith('HR') ? zagrebReports : ljubljanaReports)(company, year);
     for (const report of reports.filter(r => !tried.has(r.id))) {
         for (const url of await report.files()) {
             const data = await file(url);
             if (data.toString('latin1', 0, 2) !== 'PK') continue; // a zip file starts with this
-            const eps = earningsPerShare(data, year, company.shares);
+            const statements = readReport(data, year, company.shares);
+            if (!statements) continue;
+            const [eps, found] = [earningsPerShare(statements.numbers, company.shares), yearOf(statements, report.published, report.source)];
+            if (!hasNumbers && await saveYear(pool, company.isin, found, 'web')) console.log(`  ${company.symbol}: numbers of the yearly report of ${year}`);
             if (eps === null) continue;
-            if (await addResult(pool, company.isin, { year, eps, published: report.published, source: report.source }, 'web')) {
+            if (await addResult(pool, company.isin, { year, eps, currency: statements.currency, published: report.published, source: report.source }, 'web')) {
                 console.log(`  ${company.symbol}: results of ${year}, ${eps} € for each share`);
             }
             return;
@@ -130,7 +135,8 @@ const findDividends = async (company: Company) => {
 const run = async () => {
     const { rows } = await pool.query<Company>(
         `SELECT s.isin, s.symbol, s.quantity AS shares, st.dividends_checked_at AS dividends_at, st.results_checked_at AS results_at, st.results_tried AS tried,
-                (SELECT MAX(year) FROM results r WHERE r.stock_isin = s.isin) AS newest_year
+                (SELECT MAX(year) FROM results r WHERE r.stock_isin = s.isin) AS newest_year,
+                (SELECT MAX(year) FROM fundamentals f WHERE f.stock_isin = s.isin) AS newest_numbers
          FROM stocks s JOIN sync_state st ON st.isin = s.isin WHERE s.mic IN ('XLJU', 'XZAG') ORDER BY s.symbol`);
     const failed: string[] = [];
     // one after another, because nothing here is urgent

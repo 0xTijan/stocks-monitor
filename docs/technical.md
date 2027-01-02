@@ -34,6 +34,7 @@ Four decisions explain most of the code:
 | `parser/evaluator_core` | Checks and calculates them |
 | `scripts` | Price history for the first start, as JSON, and the tools that made it |
 | `scripts/reported.json` | Past dividends and earnings per share, with their sources |
+| `scripts/fundamentals.json` | Past yearly statements, with their sources |
 | `sql/schema.sql` | All tables |
 | `docs`, `parser/docs.md` | This documentation |
 
@@ -62,6 +63,8 @@ The folders `analysis`, `cli` and `test` are older experiments, which the app do
 | `sync_state` | How far the prices of an item are downloaded | `isin` |
 | `dividends` | A dividend for one share | `id` |
 | `results` | Earnings per share of one year | `stock_isin`, `year` |
+| `fundamentals` | The statements of one yearly report: `main` has the main numbers, `lines` all of them | `stock_isin`, `year` |
+| `fundamental_fixes` | A main number typed in by the user | `stock_isin`, `year`, `name` |
 | `portfolios` | A portfolio | `id` |
 | `portfolio_entries` | A purchase, sale, dividend, split, deposit, withdrawal, interest or fee | `id` |
 | `user_data` | One setting of the website, as JSON | `key` |
@@ -172,6 +175,34 @@ The engine loads `/api/reported` only when a script has `pe`, `eps` or `dividend
 \text{dividend\_yield}_t = \frac{100}{P_t} \sum_{s - 330 < d \le s} D_d
 ```
 
+## Yearly statements
+
+The income statement, balance sheet and cash flow statement of each company, one row in `fundamentals` for a year. The numbers are for the whole group.
+
+### How a report is read
+ESEF reports mark every number with a name from a common dictionary, such as `ifrs-full:Revenue`. They have been required since the results for 2021.
+
+1. `esef.ts` opens the zip, also a zip inside it, and takes the web pages and the two files that say how the lines are ordered (`_pre.xml`) and called (`_lab-en.xml`).
+2. `statements.ts` reads each marked number with its sign, its scale and its year. Numbers of a part of the company are left out. When a report has the group and the parent company side by side, the group counts.
+3. `fundamentals.ts` in `helpers` finds the 18 main numbers, for example `revenue`, `equity` and `operating_cash`. Companies use different names for the same thing, so each has a list of names, and debt is the sum of all loans and bonds without the leases.
+
+Mistakes in the reports that are corrected on reading:
+
+- **Kuna after 2022.** The number is in euros, only its mark is wrong.
+- **Thousands that the report doesn't mention.** The profit is then a thousand times too small for the earnings per share, and all amounts are multiplied.
+
+### What can be missing
+- **`kind`** is `company`, `bank` or `insurer`. Banks have net interest and net fees as `revenue`, insurers the insurance revenue, before 2023 the net premiums earned. Both have no `debt`, because borrowed money is their business.
+- **A number that the report doesn't say is missing, and not 0.** Debt is 0 only when the balance sheet has no loans and the cash flow shows no new ones.
+- **`liabilities`** follows from assets and equity when it isn't written, and the owners' part from the total without minority owners.
+
+### Where the years come from
+`scripts/fundamentals.json` has the years up to 2025, put together with the same code and checked. Cinkarna and Equinox publish reports without marks, so their numbers were copied by hand. The year before the first report comes from its comparison column. A year stays as it was first published, even if the company changes it a year later.
+
+Newer years are read by `syncReported.ts` from the same file as the earnings per share. Rows are `list` or `web`, as with dividends, and the list goes first.
+
+Amounts are saved in the currency of the report. `/api/fundamentals` turns kuna into euros. Numbers typed in by the user are in `fundamental_fixes`, which no import touches, and the answer names them in `typed`.
+
 ## Backend API
 
 Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `?from=` and `?until=`.
@@ -189,6 +220,8 @@ Everything is under `/api`, in JSON. Dates are `YYYY-MM-DD`, and prices accept `
 | `GET /portfolios/close/:symbol/:date` | The price on a day, for the entry form |
 | `GET /reported`, `/reported/:isin` | Dividends and earnings per share: of all companies for the engine, or of one with its sources |
 | `POST`, `PUT`, `DELETE /reported/:isin/dividends…` | Changes them, also with `/results` |
+| `GET /fundamentals/:isin` | The yearly statements of one company, the newest year first, in euros |
+| `PUT`, `DELETE /fundamentals/:isin/:year/:name` | Corrects one main number, or takes the correction back |
 | `GET /user-data`, `PUT` or `DELETE /user-data/:key` | Settings of the website |
 | `GET /logos`, `/logos/:isin` | Which logos there are, and one of them |
 | `GET /ai`, `/ai/models` | The model and if it can be reached, and all installed ones |
@@ -464,6 +497,8 @@ git checkout ../../frontend/public/wasm/package.json
 | A split | `SPLITS` in `priceStore.ts`. The next start corrects the prices that are already saved |
 | A new ISIN after a split | `NEW_ISINS` in `priceStore.ts`, and the new number of shares in `scripts/metadata_stocks` |
 | A past dividend or result | `scripts/reported.json`. The next start takes it over |
+| A past yearly statement | `scripts/fundamentals.json`, the same way |
+| A name under which a company hides a main number | `FIRST`, `REVENUE` or `DEBT` in `helpers/fundamentals.ts` |
 | An indicator | `indicators.rs`, `FUNCTIONS` in `words.rs`, `indicator()` in `calc.rs`. For the menu also `INDICATORS` in `script.ts` |
 | A word such as `volume` | `FIELDS` in `words.rs`, `field()` in `calc.rs` |
 | What the editor suggests for a word | `words.ts`, and its Slovenian text in `sl.ts` |
@@ -484,6 +519,7 @@ git checkout ../../frontend/public/wasm/package.json
 - **Dividends are not in the prices,** so charts fall on the ex-date, and strategy tests don't count them as gain.
 - **Not every company has dividends and results.** Some publish no readable report, and on the page of Ljubljana a dividend can be missed if two come between two checks.
 - **Corrected reports are not noticed.** The first published number stays.
+- **Yearly statements start with 2019 to 2021.** Older reports have no marks. Of the 34 companies in Zagreb, 14 publish none that the app can read.
 - **The number of shares is today's,** so `market_cap` in the past is an estimate.
 - **Prices are only daily.** What happened during a day is not known.
 - **Only one person at a time.** Two open pages overwrite each other's settings, and the last one wins.

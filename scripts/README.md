@@ -15,3 +15,6 @@ Kuna to euro conversion and stock splits are applied during import. For a new sp
 
 `reported.json` has past dividends and earnings per share, with their sources. It is written by hand, and the backend takes over what is new
 at the next start. Newer ones are found by the app itself, see [the technical page](../docs/technical.md#dividends-and-results).
+
+`fundamentals.json` has the yearly statements of every company: the main numbers and all lines of each report, in the currency of the report.
+The backend takes it over at every start and adds new years itself, see [the technical page](../docs/technical.md#yearly-statements).

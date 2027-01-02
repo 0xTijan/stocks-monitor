@@ -5,6 +5,7 @@ import type { PoolClient } from 'pg';
 import { DB_NAME, DB_SERVER, pool } from '../config/db';
 import { inTransaction } from '../helpers/transaction';
 import { seedMetals } from './metals';
+import { importFundamentals } from './fundamentals';
 import { importReported } from './reported';
 import { NEW_ISINS, saveIndexValues, saveStockPrices, SPLITS } from './priceStore';
 
@@ -150,4 +151,6 @@ export const initDatabase = async () => {
     await seedMetals();
     const reported = await readJson('reported.json');
     await inTransaction(client => importReported(client, reported));
+    const fundamentals = await readJson('fundamentals.json');
+    await inTransaction(client => importFundamentals(client, fundamentals));
 };
